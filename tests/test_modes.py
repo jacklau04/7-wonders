@@ -1,4 +1,4 @@
-"""House rules, the daily challenge, the campaign, games over several days and the review after a game."""
+"""House rules, games over several days and the review after a game."""
 
 import json
 import re
@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from seven_wonders import accounts, campaign, review, server
+from seven_wonders import accounts, review, server
 from seven_wonders.engine.rules.variants import AMBITION_POINTS, AMBITIONS, CLASHES
 from seven_wonders.table import Table
 
@@ -164,44 +164,17 @@ class Rooms(unittest.TestCase):
             self.assertNotIn("error", view)
         return view
 
-    def test_everyone_gets_the_same_daily_deal_once(self):
-        ada, ben = self.send("daily"), self.send("daily", "Ben")
-        self.assertEqual((ada["hand"], ada["cities"][0]["wonder"]), (ben["hand"], ben["cities"][0]["wonder"]))
-        self.assertNotEqual(ada["code"], ben["code"])
-        self.assertNotIn("coach", ada)
-        self.assertNotIn("suggestion", ada)
-        self.assertNotIn("seed", json.dumps(ada))
-        self.assertEqual(self.send("daily")["code"], ada["code"])
-        done = self.finish(ada)
-        self.assertIn("one attempt", self.send("rematch", code=ada["code"])["error"])
-        board = self.send("directory", "Ben")["daily"]
-        self.assertEqual([p["name"] for p in board["done"]], ["Ada"])
-        self.assertEqual(board["mine"]["status"], "playing")
-        self.assertEqual(board["done"][0]["vp"], done["cities"][0]["score_breakdown"]["total"])
-        self.assertEqual(self.send("directory")["leaders"], [])
-
-    def test_leaving_the_daily_challenge_uses_the_attempt(self):
-        code = self.send("daily")["code"]
-        self.send("leave", code=code)
-        self.assertIn("error", self.send("daily"))
-        self.assertEqual(self.send("directory")["daily"]["mine"]["status"], "closed")
-
-    def test_the_campaign_goes_on_or_tries_again(self):
-        view = self.send("campaign")
-        self.assertEqual((view["campaign"]["number"], view["variants"], len(view["players"])), (1, ["quick"], 3))
-        self.assertEqual(self.send("campaign")["code"], view["code"])
-        view = self.finish(view)
-        self.assertIn("error", self.send("rematch", code=view["code"]))
-        for passed, number, purse in ((False, 1, 0), (True, 2, 3), (True, 3, 3), (True, 4, 3), (True, 5, 3)):
-            told = campaign.describe
-            with patch.object(campaign, "describe", lambda *a: dict(told(*a), passed=passed, reward=3)):
-                view = self.send("chapter", code=view["code"])
-            self.assertEqual((view["campaign"]["number"], view["campaign"]["purse"]), (number, purse))
-            self.assertEqual(len(view["players"]), 1 + len(campaign.CHAPTERS[number - 1]["bots"]))
-            view = self.finish(view)
-        with patch.object(campaign, "describe", lambda *a: dict(passed=True, last=True, reward=0)):
-            self.assertEqual(self.send("chapter", code=view["code"]), dict(left=True))
-        self.assertEqual(self.send("campaign")["campaign"]["number"], 1)
+    def test_games_of_the_former_campaign_and_challenge_can_still_be_played(self):
+        for extra in (dict(daily=dict(day="2026-12-25", seed=7)), dict(campaign=dict(chapter=1), purse=3)):
+            view = self.send("practice", capacity=3)
+            path = server.DATA / f"{view['code']}.json"
+            path.write_text(json.dumps(json.loads(path.read_text()) | extra))
+            server.games.clear()
+            view = self.finish(self.send("sync", code=view["code"], version=None))
+            self.assertEqual(view["phase"], "finished")
+            again = self.send("rematch", code=view["code"])
+            self.assertEqual((again["phase"], again["opening"][0]), ("playing", again["opening"][1]))
+            self.assertIn("error", self.send("daily"))
 
     def test_another_try_starts_at_your_choice_and_changes_nothing_else(self):
         view = self.finish(self.send("practice", capacity=3))

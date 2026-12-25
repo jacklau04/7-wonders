@@ -177,7 +177,7 @@ const chapters = {
   house: [
     "House rules",
     () => `<p>These are our own additions, not part of the printed game. The host turns them on under <b>House rules</b>. Those games are not ranked.</p><ul><li><b>Quick game</b> ends after Age II.</li><li><b>Secret ambitions</b> gives everyone a goal that only they see. Reach it by the end for 6 points.</li><li><b>Age decrees</b> adds one rule for everyone in Age II and another in Age III. You learn each one an Age ahead.</li><li><b>Siege</b> replaces the military conflicts. At the end of each Age an empire attacks every city. Yours holds if your shields, plus half of each neighbor’s, reach its strength. The table starts with two more walls than players and loses one for each city that falls. While a wall stands at the end, everyone wins.</li></ul>
- <h4>Other ways to play</h4><ul><li>The <b>daily challenge</b> deals the same cards to everyone. You have one try, without the coach.</li><li>The <b>campaign</b> is five linked games against bots. First place gives you 3 extra coins in the next one, second place 1.</li><li><b>Over days</b> gives everyone up to 24 hours for each turn. The lobby shows where it is your turn.</li><li>The <b>Warlord</b>, the <b>Merchant</b> and the <b>Scholar</b> play as well as a Hard bot, each in their own way.</li></ul>`,
+ <h4>Other ways to play</h4><ul><li><b>Over days</b> gives everyone up to 24 hours for each turn. The lobby shows where it is your turn.</li><li>The <b>Warlord</b>, the <b>Merchant</b> and the <b>Scholar</b> play as well as a Hard bot, each in their own way.</li></ul>`,
   ],
   online: [
     "Playing online",

@@ -271,7 +271,6 @@ function reviewPanel(r) {
 function modeChips(s) {
   const chip = (cls, label, head, note = "", title = "") => `<div class="expansion mode ${cls}" title="${esc(title)}"><span><small>${label}</small><strong>${head}</strong></span>${note ? `<span class="mode-note">${note}</span>` : ""}</div>`;
   const out = [];
-  if (s.campaign) out.push(chip("", `Chapter ${s.campaign.number} of ${s.campaign.total}`, esc(s.campaign.title), goalText(s.campaign), s.campaign.story));
   if (s.ambition) out.push(chip(s.ambition.met ? "met" : "", `Secret ambition · ${s.ambition.points} VP`, esc(s.ambition.text), `${s.ambition.met ? "✓ " : ""}${s.ambition.now} of ${s.ambition.target}`, "Only you see this. It counts at the end of the game."));
   for (const d of (s.decrees || []).filter((d) => d.age >= s.age)) out.push(chip(d.age === s.age ? "met" : "", `Decree · Age ${names[d.age]}${d.age === s.age ? " · now" : ""}`, esc(d.name), esc(d.text)));
   if (s.siege) {
@@ -280,38 +279,8 @@ function modeChips(s) {
   }
   return out.join("");
 }
-const goalText = (c) => (c.goal === "siege" ? "Hold the walls" : c.goal === 1 ? "Win" : `Finish ${ordinal(c.goal)} or better`);
-// Each chapter opens with its story, once.
-function chapterIntro(s, previous) {
-  const c = s.campaign;
-  if (!c || s.phase !== "playing" || s.age !== 1 || s.turn !== 1 || (previous?.code === s.code && previous.round === s.round && previous.phase === "playing")) return;
-  modal(`<div class="recap"><small>Chapter ${c.number} of ${c.total}</small><h2>${esc(c.title)}</h2><p>${esc(c.story)}</p><p><b>Goal: ${goalText(c).toLowerCase()}.</b>${s.variants?.length ? ` ${ruleNames(s.variants)}.` : ""}${c.purse ? ` You start with ${count(c.purse, "extra coin")}.` : ""}</p><div class="actions">${btn("Begin", "closePanel", "primary")}</div></div>`);
-}
-// What comes after the result of a campaign chapter or the daily challenge.
-function afterGame(s) {
-  if (s.daily) return btn("Today’s ranking", "nav:lobby", "primary");
-  const c = s.campaign;
-  if (!c) return "";
-  if (!c.passed) return btn("Try this chapter again", "nextChapter", "primary");
-  return c.last ? btn("Finish the campaign", "nextChapter", "primary") : btn(`Chapter ${c.number + 1} ›`, "nextChapter", "primary");
-}
-const chapterResult = (c) =>
-  c ? `<p class="chapter-result"><b>Chapter ${c.number}: ${c.passed ? "done" : "not yet"}.</b> ${c.passed ? (c.last ? "You finished the campaign." : c.reward ? `You start the next chapter with ${count(c.reward, "extra coin")}.` : "On to the next chapter.") : `The goal is: ${goalText(c).toLowerCase()}.`}</p>` : "";
 
 // -- The lobby -----------------------------------------------------------------------------
-function specialGames() {
-  const d = hub.daily;
-  if (!d) return "";
-  const mine = d.mine, me = d.done.find((p) => p.me);
-  const label = mine ? { playing: "Resume", finished: "See my game" }[mine.status] : "Play";
-  const run = hub.rooms.find((r) => r.mine && r.special === "campaign" && r.status !== "closed");
-  const shown = d.done.slice(0, 5);
-  if (me && !shown.includes(me)) shown.push(me);
-  return `<section class="special"><h2>Daily challenge</h2><p>The same cards for everyone. One try, no coach. New at midnight UTC.</p>
- ${shown.length ? `<ol>${map(shown, (p) => `<li class="${p.me ? "mine" : ""}"><span>${p.place}</span>${avatar(p.avatar)}<b>${esc(p.name)}</b><strong>${p.vp}</strong></li>`)}</ol>` : "<p>Nobody has finished today’s game yet.</p>"}
- ${label ? btn(label, "daily") : "<p><b>You left today’s game.</b> Come back tomorrow.</p>"}</section>
- <section class="special"><h2>Campaign</h2><p>Five linked games against bots. Each one adds a rule, and a good place gives you coins for the next.</p>${btn(run ? "Continue" : "Start", "campaign")}</section>`;
-}
 // Say so when it becomes your turn in a game that runs over days.
 let turnsBefore;
 function turnNews(rooms) {

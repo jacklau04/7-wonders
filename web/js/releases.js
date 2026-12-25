@@ -2,6 +2,15 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.34.8",
+    date: "2026-12-25T17:05:00-05:00",
+    title: "A simpler lobby",
+    notes: [
+      "The daily challenge and the campaign are gone. Use Play against bots in the lobby, with or without house rules.",
+      "Games you already started in them are still there to finish.",
+    ],
+  },
+  {
     version: "1.34.7",
     date: "2026-12-25T16:59:00-05:00",
     title: "Clearer prices",

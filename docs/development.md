@@ -35,7 +35,6 @@ Three more to run by hand:
 | Search results and link previews | The top of `web/index.html`, `web/preview.jpg` (raise its `?v=` when it changes, because other sites keep the old picture) and `web/robots.txt` | the unit tests |
 | What a player may see | `Table.view` in `seven_wonders/table.py` | the unit tests |
 | A house rule | `seven_wonders/engine/rules/variants.py`, and `modeChips` in `web/js/modes.js`. The C rules and the trained network do not know them | `python3 -S -m unittest tests.test_modes` |
-| A campaign chapter | `seven_wonders/campaign.py` | `python3 -S -m unittest tests.test_modes` |
 | Room settings | `room_options` in `seven_wonders/server.py` and `gameForm` in `web/js/room.js` | `python3 -S tests/settings.py` |
 | The look | `web/css/theme.css` | Look at every page, also on a phone |
 | What a Leader says | `web/js/voices.js` | Record it again as an MP3 with their name in `web/voices` |

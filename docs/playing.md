@@ -21,10 +21,8 @@ How the rooms, the table and the scores work. For the rules of the game itself, 
 
 ## Other ways to play
 
-- **Daily challenge** in the lobby deals the same cards against the same bots to everyone, with a new game at midnight UTC. You have one try, without the coach. The ranking orders points first and then coins.
-- **Campaign** is five linked games against bots. Each has a goal and adds a rule. First place starts the next chapter with 3 extra coins, second place with 1. You can repeat a chapter until you reach its goal.
 - **House rules** in **Create game** are our own additions. **Quick game** ends after Age II and does not work with Edifice, Babel or Armada. **Secret ambitions** gives everyone a private goal for 6 points. **Age decrees** adds one rule in Age II and one in Age III, each announced an Age ahead. **Siege** replaces the military conflicts with attacks on every city, and everyone wins or loses together. It does not work with Cities, Babel, Armada or teams.
-- Daily, campaign and house-rule games do not change the leaderboard.
+- Games with house rules do not change the leaderboard.
 - **Warlord**, **Merchant** and **Scholar** are bots about as strong as **Hard**, each with a favorite kind of card.
 
 ## Your turn

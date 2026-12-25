@@ -1,4 +1,4 @@
-/* Tips, the end of an Age, the story after a game, the review, house rules and the special games. */
+/* Tips, the end of an Age, the story after a game, the review and house rules. */
 .tip-buttons {
   display: flex;
   flex-shrink: 0;
@@ -88,8 +88,7 @@
 .goals b {
   display: block;
 }
-.goals .portrait,
-.special .portrait {
+.goals .portrait {
   flex: none;
   width: 1.75rem;
   height: 1.75rem;
@@ -147,53 +146,6 @@
 #practice {
   grid-column: 1 / -1;
 }
-#special-games {
-  display: grid;
-  grid-template-columns: 1.9fr minmax(16rem, 1fr);
-  gap: 0.75rem;
-  margin-bottom: 1.5rem;
-}
-#special-games:empty {
-  display: none;
-}
-.special {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 1.25rem;
-  border: 1px solid var(--line);
-  border-radius: var(--r-l);
-  background: var(--surface);
-}
-.special p {
-  margin: 0;
-}
-.special > button {
-  margin-top: auto;
-}
-.special ol {
-  display: grid;
-  gap: 0.25rem;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.special li {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  padding: 0.25rem 0.5rem;
-  border-radius: var(--r-m);
-}
-.special li.mine {
-  background: var(--accent-soft);
-}
-.special li b {
-  flex: 1;
-  overflow-wrap: anywhere;
-}
 .your-turn {
   padding: 0.125rem 0.5rem;
   border-radius: var(--r-s);
@@ -211,11 +163,6 @@
 .more-list button {
   justify-content: flex-start;
   gap: 0.75rem;
-}
-@media (max-width: 800px) {
-  #special-games {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 @media (max-width: 660px), (max-height: 500px) and (pointer: coarse) {
   #rail .extra {

@@ -160,7 +160,7 @@ class Table(Session):
         self.env.game.pass_leaders_right = revision >= 4
         self.env.game.teams = room.get("teams", False)
         self.env.game.set_variants(room.get("variants", []), room["seed"])
-        self.env.game.players[0].coins += room.get("purse", 0)  # what a campaign saved from its last chapter
+        self.env.game.players[0].coins += room.get("purse", 0)  # saved games of the former campaign
         self.timeouts = room.get("timeouts", {})
         self.covered = room.get("covered", {})
         self.events = []

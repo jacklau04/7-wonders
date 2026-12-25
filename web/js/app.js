@@ -295,7 +295,6 @@ async function api(op, props = {}, background = false) {
       fitHand();
       effects(s, previous);
       ageRecap(s, previous);
-      chapterIntro(s, previous);
       keepPeek(peeking);
       document.fonts.ready.then(fitHand);
     }
@@ -636,8 +635,6 @@ document.addEventListener("click", async (e) => {
       return playVideo(arg);
     case "videos":
       return modal(`<h2>Videos</h2>${videoList()}`);
-    case "nextChapter":
-      return api("chapter");
     case "chapter":
       return $("#rules-" + arg).scrollIntoView({ behavior: "smooth" });
     case "preset":
@@ -661,9 +658,6 @@ document.addEventListener("click", async (e) => {
       return api("branch", { step: +arg });
     case "sharePicture":
       return sharePicture(s);
-    case "daily":
-    case "campaign":
-      return api(cmd, { version: null });
     case "allowNotices":
       await Notification.requestPermission();
       el.remove();

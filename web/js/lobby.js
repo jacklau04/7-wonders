@@ -31,7 +31,6 @@ function directory() {
  <form id="quick"><label for="room-code">Join by code</label>
  <div><input id="room-code" required aria-label="Room code" name="code" placeholder="ABCDE" minlength="5" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>Join</button></div></form>
  </section>
- <div id="special-games"></div>
  <div class="filters"><div>${map(Object.entries(tabs), ([key, n]) => `<button type="button" data-cmd="filter:${key}" aria-pressed="${key === filter}" class="${key === filter ? "selected" : ""}">${n}</button>`)}</div>
  <div><label for="sort">Sort by</label><select id="sort">${map(["Newest", "Name", "Players"], (n) => `<option ${sort === n ? "selected" : ""}>${n}</option>`)}</select><button type="button" aria-label="Refresh" title="Refresh" data-cmd="refresh">${icon("refresh")}</button></div></div>
  <div id="rooms"></div>
@@ -62,12 +61,7 @@ function showCounts() {
 }
 function roomList() {
   showCounts();
-  const special = specialGames();
-  if ($("#special-games").lastListing !== special) {
-    $("#special-games").innerHTML = special;
-    $("#special-games").lastListing = special;
-  }
-  const practice = hub.rooms.find((r) => r.solo && !r.special && r.mine && r.status === "playing");
+  const practice = hub.rooms.find((r) => r.solo && r.mine && r.status === "playing");
   const launch = $("#practice");
   launch.dataset.cmd = practice ? "open:" + practice.code : "practice";
   launch.textContent = practice ? "Resume practice" : "Play now";
