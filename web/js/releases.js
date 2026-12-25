@@ -2,6 +2,15 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.34.5",
+    date: "2026-12-25T16:53:00-05:00",
+    title: "Shorter action menu",
+    notes: [
+      "Moves that also move a fleet are together under one heading, which says once what the fleet gives.",
+      "A Wonder stage shows its reward once, also when you can join the project or move a fleet with it.",
+    ],
+  },
+  {
     version: "1.34.4",
     date: "2026-12-25T16:37:00-05:00",
     title: "Losing a card costs no coins",

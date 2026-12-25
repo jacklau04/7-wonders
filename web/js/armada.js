@@ -142,8 +142,7 @@ const fleetChoices = (s) =>
   })}</section>`;
 const islandChoices = (s) =>
   `<section class="settle island-choices">${map(s.actions, (a) => `<div>${card(a.name, "pick:" + a.index, true, s, s.pick === a.index)}<p>${map(cardLines(a.name, s).slice(1), (l) => `<span>${esc(l)}</span>`)}</p></div>`)}</section>`;
-const sailNote = (s, a) =>
-  `${ship(a.sail)} ${spaceText(a.sail, s.cities[s.me].shipyard.fleets[a.sail] + 1)}`;
+const nextSpace = (s, track) => spaceText(track, s.cities[s.me].shipyard.fleets[track] + 1);
 // What happened at sea, for the log.
 function seaEvents(s, e, show) {
   const who = (i) => logName(s, i);

@@ -121,25 +121,26 @@ function cardActions(s, n, build) {
   const chosen = (a) => s.pick === a.index;
   const pickButton = (a, content, look) =>
     btn(chosen(a) ? `<em>✓ Chosen</em>${content}` : content, "pick:" + a.index, look + (chosen(a) ? " chosen" : ""), chosen(a));
+  // What a move gives. Later moves with the same effect do not repeat it.
+  const told = new Set();
+  const gives = (a) => {
+    const key = [a.stage, a.detail].join();
+    if (told.has(key)) return "";
+    told.add(key);
+    const reward = (a.stage && stageRewards(s, a.stage, a.detail)) || txt(a.detail);
+    return reward && `<div>${reward}</div>` + (a.kind === "wonder" && !s.discard_size && /discarded card/.test(a.detail)
+      ? '<div class="careful">There is no discarded card yet. This part gives you nothing unless someone discards a card this turn.</div>'
+      : "");
+  };
   const row = (a) => {
-    const reward = a.stage ? stageRewards(s, a.stage, a.detail) : "";
-    if (a.blocked) return blockedAction(actionName(s, a, build), a.blocked, reward);
     const notes = [
-      reward ||
-        (a.kind === "penalty"
-          ? a.loses
-            ? `This costs you ${count(a.loses, "point")} now`
-            : "This costs you no points now"
-          : txt(a.detail)),
-      a.kind === "wonder" && !s.discard_size && /discarded card/.test(a.detail) &&
-        '<span class="careful">There is no discarded card yet. This part gives you nothing unless someone discards a card this turn.</span>',
+      a.kind === "penalty" && (a.loses ? `This costs you ${count(a.loses, "point")} now` : "This costs you no points now"),
       s.decision === "entomb_leader" && `Scores ${count(a.points, "point")}`,
-      a.sail && sailNote(s, a),
       a.join && `${pawn(s.age)} ${coinCount(a.join)} of this joins the project`,
     ].filter(Boolean);
     return pickButton(
       a,
-      `<b>${actionName(s, a, build)}${a.cost ? " · " + coinCount(a.cost) : ""}</b>${map(notes, (l) => `<div>${l}</div>`)}${payees(s, a)}`,
+      `<b>${actionName(s, a, build)}${a.cost ? " · " + coinCount(a.cost) : ""}</b>${a.kind === "penalty" ? "" : gives(a)}${map(notes, (l) => `<div>${l}</div>`)}${payees(s, a)}`,
       "wide " + (a.kind === "discard" ? "" : "action"),
     );
   };
@@ -154,31 +155,32 @@ function cardActions(s, n, build) {
     groups.set(key, [...(groups.get(key) || []), a]);
   }
   const blocked = [...groups.values()].filter(([a]) => a.blocked);
+  const open = [...groups.values()].filter(([a]) => !a.blocked).map((ways) => ways.sort((a, b) => a.cost - b.cost));
+  const fleets = fleetTracks.filter((track) => open.some(([a]) => a.sail === track));
   return (
     (!buildings.length && canUseCard ? blockedAction(build, hintFor(n)) : "") +
-    map([...groups.values()].filter(([a]) => !a.blocked), (ways) => {
-      const [first, ...others] = ways.sort((a, b) => a.cost - b.cost);
+    map(open.filter(([a]) => !a.sail), (ways) => {
+      const [first, ...others] = ways;
       if (!others.length) return row(first);
-      const reward = first.kind === "wonder" ? stageRewards(s, first.stage, first.detail) : "";
-      return `<section class="ways"><header><b>${actionName(s, first, build)}</b>${reward}${first.sail ? `<div>${sailNote(s, first)}</div>` : ""}<small>Choose who you buy from</small></header>${map(ways, (a) =>
+      return `<section class="ways"><header><b>${actionName(s, first, build)}</b>${gives(first)}<small>Choose who you buy from</small></header>${map(ways, (a) =>
         pickButton(a, `<b>${coinCount(a.cost)}${a.cost === first.cost ? "" : `<small>+${a.cost - first.cost}</small>`}</b>${payees(s, a)}`, "way action"),
       )}</section>`;
     }) +
+    map(fleets, (track) => `<section class="ways fleet-ways"><header>${ship(track)}<b>Move the ${track} fleet</b><small>${nextSpace(s, track)}</small></header>${map(open.filter(([a]) => a.sail === track).flat(), row)}</section>`) +
     (tiles.length ? `<section class="ways tile-ways"><header><b>Discard to lay a tile</b><small>It scores up to 10 points and changes the rules for everyone</small></header>${map(tiles, (a) => pickButton(a, tileLine(a.tile), "way action"))}</section>` : "") +
-    (blocked.length ? `<details class="not-now"${groups.size === blocked.length ? " open" : ""}><summary>Not possible now · ${count(blocked.length, "Wonder stage")}</summary>${map(blocked, ([a]) => row(a))}</details>` : "")
+    (blocked.length ? `<details class="not-now"${groups.size === blocked.length ? " open" : ""}><summary>Not possible now · ${count(blocked.length, "Wonder stage")}</summary>${map(blocked, ([a]) => blockedAction(actionName(s, a, build), a.blocked, a.stage ? stageRewards(s, a.stage, a.detail) : ""))}</details>` : "")
   );
 }
-const actionName = (s, a, build) =>
-  a.sail && a.kind === "discard" ? "Discard to move the yellow fleet" : ({
+const actionName = (s, a, build) => ({
     build: build + (a.stage ? " and build stage " + a.stage : ""),
     free: "Build for free",
     wonder:
       "Build Wonder" +
       (a.stage ? " · Stage " + a.stage : "") +
       (a.join ? " and join " + s.projects[s.age - 1].name : ""),
-    discard: "Discard for " + coinCount(3),
+    discard: a.sail ? "Discard for no coins" : "Discard for " + coinCount(3),
     penalty: "Lose this card",
-  })[a.kind] + (a.sail ? ` and move the ${a.sail} fleet` : "");
+  })[a.kind];
 // Who sells what, and for how much. Your left neighbor always stands on the left.
 function payees(s, a) {
   if (!a.goods?.length) return "";

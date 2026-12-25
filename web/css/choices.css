@@ -888,6 +888,10 @@ button.ping:hover:not(:disabled) {
   letter-spacing: 0;
   text-transform: none;
 }
+.fleet-ways header small {
+  flex-basis: auto;
+  margin-left: auto;
+}
 .play .way {
   display: grid;
   grid-template-columns: 5.25rem minmax(0, 1fr);

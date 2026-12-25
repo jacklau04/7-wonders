@@ -516,6 +516,28 @@ assert.deepEqual(brickyard.match(/pick:[0-9]+/g), ["pick:1", "pick:2"]);
 assert.equal(brickyard.match(/Build Wonder/g).length, 1);
 assert.match(brickyard, /2 more coins needed/);
 
+// Fleet moves share one heading, and a stage shows its reward once.
+Object.assign(state, {
+  decision: "draft",
+  blocked_stages: [],
+  actions: [
+    { name: "Well", kind: "build", index: 0, cost: 0 },
+    { name: "Well", kind: "wonder", index: 1, stage: 1, cost: 0, detail: "3 points" },
+    { name: "Well", kind: "discard", index: 2, cost: 0 },
+    { name: "Well", kind: "build", index: 3, cost: 0, sail: "yellow" },
+    { name: "Well", kind: "discard", index: 4, cost: 0, sail: "yellow" },
+    { name: "Well", kind: "wonder", index: 5, stage: 1, cost: 1, detail: "3 points", sail: "red" },
+  ],
+});
+state.cities[state.me].shipyard = { fleets: { red: 0, yellow: 0, blue: 0, green: 0 } };
+const fleetMenu = menu();
+assert.deepEqual(fleetMenu.match(/pick:[0-9]+/g), ["pick:0", "pick:1", "pick:2", "pick:5", "pick:3", "pick:4"]);
+assert.equal(fleetMenu.match(/Move the yellow fleet/g).length, 1);
+assert.equal(fleetMenu.match(/Move the red fleet/g).length, 1);
+const stageOne = (html) => html.slice(html.indexOf("pick:1"), html.indexOf("pick:2"));
+const reward = stageOne(fleetMenu).match(/<\/b><div>(.+?)<\/div>/)[1];
+assert.equal(fleetMenu.split(reward).length, 2);
+
 // The script docks the hand on exactly the screens the phone styles are for.
 const phoneScreen = read("web/js/table.js").match(/phoneScreen =\s*"([^"]+)"/)[1];
 assert.ok(read("web/css/phone.css").includes(`@media ${phoneScreen} {`));
