@@ -263,8 +263,9 @@ class Table(Session):
                         detail="Chain" if g._chained(i, a.card) else "",
                     )
             else:
-                # A free build saves the price, never the tower's tax.
-                add(a, g.build_tax(a.card) if a.kind.value == "free" and a.card.name in self.cards else 0)
+                # A free build saves the price, never the tower's tax. Losing a card is not a build.
+                builds = a.kind.value == "free" and a.card.name in self.cards and self.env.decision.value != "penalty"
+                add(a, g.build_tax(a.card) if builds else 0)
         # These come last, so moves already saved by index keep their meaning.
         for card in {c.name: c for c in self.env.options(i)}.values():
             for tile in g.players[i].tiles:

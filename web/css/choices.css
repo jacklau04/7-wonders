@@ -860,6 +860,10 @@ button.ping:hover:not(:disabled) {
 .settle button em {
   margin: 0;
 }
+/* The first button is green itself. */
+.play .play-head + .action em {
+  color: inherit;
+}
 .ways {
   margin-top: 0.625rem;
   padding: 0.75rem;

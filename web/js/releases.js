@@ -2,6 +2,15 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.34.4",
+    date: "2026-12-25T16:37:00-05:00",
+    title: "Losing a card costs no coins",
+    notes: [
+      "When an Edifice project fails and you choose a card to lose, the button no longer shows a price from the Tower of Babel. No coins were ever taken.",
+      "✓ Chosen is readable on the green button.",
+    ],
+  },
+  {
     version: "1.34.3",
     date: "2026-12-25T16:32:00-05:00",
     title: "One bot for everything",

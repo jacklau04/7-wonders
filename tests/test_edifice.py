@@ -1,5 +1,6 @@
 import random
 import unittest
+from unittest.mock import patch
 
 from seven_wonders import server  # noqa: F401  (sets the import path of the engine)
 from seven_wonders.table import Table, lobby_boards
@@ -140,6 +141,20 @@ class Edifice(unittest.TestCase):
         self.assertEqual(
             failed["penalties"], [dict(seat=1, card=brown[0].name), dict(seat=2, debt=2)]
         )
+
+    def test_losing_a_card_never_shows_the_price_of_building_it(self):
+        table, room, game = self.table("Belvedere", "Factory", "Agora")
+        self.free_stages(table)
+        for card in [c for c in CONTENT.cards if c.color is Color.BROWN and c.age == 1][:2]:
+            game.players[1].add_card(card)
+        self.play(table, room, [0])
+        self.finish_age(table, room)
+        coins = game.players[1].coins
+        with patch.object(game, "build_tax", lambda *a: 2):  # as with tile 6 of Babel and blue cards
+            self.assertEqual([a["cost"] for a in table.view(1, {})["actions"]], [0, 0])
+        room["pending"]["1"] = 1
+        table.resolve(room)
+        self.assertEqual(game.players[1].coins, coins)
 
     def test_the_player_chooses_which_card_to_lose(self):
         table, room, game = self.table("Belvedere", "Factory", "Agora")
