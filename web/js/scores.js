@@ -29,33 +29,6 @@ const teamLine = (scores) =>
   scores[0].team == null
     ? ""
     : `<p>${teamsIn(scores).map((pair) => `${pair.map((p) => esc(p.name)).join(" & ")} <b>${pair.reduce((sum, p) => sum + p.vp, 0)}</b>${pair[0].won ? " ★" : ""}`).join(" &nbsp; ")}</p>`;
-// What a card in hand would do for you with the table as it stands.
-function valueNow(s, n) {
-  const o = s.outlook?.[n];
-  if (!o) return "";
-  const me = s.cities[s.me],
-    rows = [];
-  const name = (i) => (i === s.me ? "You" : esc(s.cities[i].name));
-  if (o.ends)
-    rows.push(
-      `<div class="warning"><b>${warPoints(o.points)} VP</b><span>${esc(o.ends)} gives 7 VP only while she is your one Leader. A second Leader ends that.</span></div>`,
-    );
-  else if (o.coins || (o.points && !["blue", "green"].includes(s.cards[n].color)))
-    rows.push(
-      `<div>${[o.coins && medallion(o.coins, "gold"), o.points && medallion(o.points)].filter(Boolean).join("")}${Object.keys(o.counts || {}).length > 1 ? `<span class="tally">${map(Object.entries(o.counts), ([i, k]) => `<span>${name(+i)} <b>${k}</b></span>`)}</span>` : ""}</div>`,
-    );
-  if (o.science[0] !== o.science[1])
-    rows.push(
-      `<div><span class="tally"><span>Science <b>${o.science[0]}</b> → <b>${o.science[1]}</b></span></span>${medallion(o.science[1] - o.science[0])}</div>`,
-    );
-  if (o.shields)
-    rows.push(
-      `<div class="wars"><span>You <b>${me.shields + o.shields}</b> ${piece("shield")}</span>${map([seatOn(s, "left"), seatOn(s, "right")].filter((i) => i !== mateOf(s, s.me)), (i) => `<span>${name(i)} ${conflictTag(s, i, o.shields)}</span>`)}</div>`,
-    );
-  return rows.length
-    ? `<div class="for-you"><b>Worth now</b>${rows.join("")}</div>`
-    : "";
-}
 const pointsGained = (n) => (n ? `<strong>${signed(n)} VP</strong>` : "");
 // Starts from the symbols you can see on the cards and the Wonder, then adds each
 // flexible effect with the points it brings. The server has already picked the best use.

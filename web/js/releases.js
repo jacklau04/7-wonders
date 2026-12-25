@@ -2,6 +2,12 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.32.2",
+    date: "2026-12-25T16:02:00-05:00",
+    title: "Fewer notes on cards",
+    notes: ["The green Worth now box is gone from the cards in your hand."],
+  },
+  {
     version: "1.32.1",
     date: "2026-12-25T16:01:00-05:00",
     title: "A new picture for links",

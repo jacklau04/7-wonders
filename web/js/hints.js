@@ -35,7 +35,7 @@ function showPeek(target) {
     peek.innerHTML = stageDetails(s.cities[seat].board.stages[i], i);
   } else {
     const name = cmd === "card" ? s.hand[first] : s.cities[first].cards[second];
-    peek.innerHTML = details(name, s, cmd === "card" ? hintNote(name) + valueNow(s, name) : s === state ? countsNow(s, s.cities[first], name) : "");
+    peek.innerHTML = details(name, s, cmd === "card" ? hintNote(name) : s === state ? countsNow(s, s.cities[first], name) : "");
   }
   peek.hidden = false;
   const rect = target.getBoundingClientRect();

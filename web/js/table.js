@@ -217,8 +217,8 @@ const seatOn = (s, side) =>
   (s.me + (side === "left" ? 1 : s.cities.length - 1)) % s.cities.length;
 const sideOf = (s, i) =>
   ["left", "right"].find((side) => seatOn(s, side) === i);
-// How the next conflict with one neighbor stands, with extra shields for a card.
-function conflictWith(s, i, extra = 0) {
+// How the next conflict with one neighbor stands.
+function conflictWith(s, i) {
   const mine = s.cities[s.me],
     theirs = s.cities[i];
   if (i === mateOf(s, s.me))
@@ -227,7 +227,7 @@ function conflictWith(s, i, extra = 0) {
   const tokens = s.teams ? 2 - !!mine.diplomacy - !!theirs.diplomacy : 1;
   if (s.teams ? !tokens : mine.diplomacy || theirs.diplomacy)
     return { state: "peace", result: emblem("c37"), label: "Diplomacy: no conflict between you this Age" };
-  const lead = mine.shields + extra - theirs.shields,
+  const lead = mine.shields - theirs.shields,
     prize = tokens * (2 * (s.age || 1) - 1);
   return lead > 0
     ? { state: "win", result: "Win +" + prize, label: `Ahead by ${lead}, worth ${count(prize, "point")}` }
@@ -235,8 +235,8 @@ function conflictWith(s, i, extra = 0) {
       ? { state: "lose", result: "Lose −" + tokens, label: `Behind by ${-lead}, costing ${count(tokens, "point")}` }
       : { state: "tie", result: "Tie", label: "Tied, so nobody scores" };
 }
-const conflictTag = (s, i, extra) => {
-  const d = conflictWith(s, i, extra);
+const conflictTag = (s, i) => {
+  const d = conflictWith(s, i);
   return `<span class="duel ${d.state}" title="${d.label}"><span class="sr">${d.label}</span><span aria-hidden="true">${s.cities[i].shields} ${piece("shield")}<b>${d.result}</b></span></span>`;
 };
 // The coming war is a forecast, so it stays apart from points already scored.
@@ -700,6 +700,6 @@ function play(i, suggestion) {
     <button data-cmd="browse:1" aria-label="Next card" aria-describedby="card-position">→</button></nav>` : "";
   const hint = suggestion ? `<div class="practice-hint"><b>${s.coach ? "Coach" : "Bot’s pick"}</b> ${practiceHint(s, suggestion)}</div>` : "";
   speak(n);
-  modal(`${browse}${hint}<div class="play">${card(n, "info")}<div class="play-info">${details(n)}${valueNow(s, n)}</div><div class="play-actions"><div class="play-head"><h3>${s.pick == null ? "Choose action" : s.actions[s.pick].name === n ? "Your choice" : "Choose this instead"}</h3><span>You have ${coinCount(s.cities[s.me].coins)}</span></div>
+  modal(`${browse}${hint}<div class="play">${card(n, "info")}<div class="play-info">${details(n)}</div><div class="play-actions"><div class="play-head"><h3>${s.pick == null ? "Choose action" : s.actions[s.pick].name === n ? "Your choice" : "Choose this instead"}</h3><span>You have ${coinCount(s.cities[s.me].coins)}</span></div>
  ${cardActions(s, n, build)}${skipButton(s)}</div></div>`);
 }
