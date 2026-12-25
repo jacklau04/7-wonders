@@ -1,12 +1,14 @@
 """Networks that people send: what is accepted, how they play, and how they are rated."""
 import http.client
 import json
+import math
 import random
 import struct
 import subprocess
 import sys
 import unittest
 from array import array
+from itertools import combinations
 from unittest import mock
 
 import test_game
@@ -98,6 +100,7 @@ class Arena(unittest.TestCase):
             self.assertGreaterEqual(rows[name]["games"], 2)
             self.assertLess(rows[name]["rating"], arena.ANCHOR)
             self.assertLess(rows[name]["ahead"], 50)
+            self.assertGreater(rows[name]["margin"], 100)
         # Anyone can look at a network and watch its games.
         about = self.ask("network", ann, id=rows["Chance"]["id"])["network"]
         self.assertEqual(sum(n["games"] for n in about["against"] if n["name"] == "Expert bot"), rows["Chance"]["games"])
@@ -178,6 +181,27 @@ class Arena(unittest.TestCase):
         # Losing or winning everything still gives a number.
         self.assertTrue(500 < arena.rate({(-1, 1): (200, 200)}, {})[1] < 1300)
         self.assertTrue(2700 < arena.rate({(-1, 1): (200, 0)}, {})[1] < 3500)
+
+    def test_the_margin_holds_the_true_strength(self):
+        inside = []
+        for season in range(60):
+            rng = random.Random(season)
+            truth = {-1: 2000, -2: 1500, -3: 1200} | {k: rng.uniform(1500, 2200) for k in range(1, 6)}
+            counts, pairs = dict.fromkeys(truth, 0), {}
+            while min(counts[k] for k in range(1, 6)) < arena.GAMES:
+                seats = arena.draw_table(counts, rng)
+                # With this kind of luck, every pair at the table follows the rating formula exactly.
+                luck = {s: truth[s] * math.log(10) / 400 - math.log(-math.log(rng.random())) for s in seats}
+                for pair in combinations(sorted(seats), 2):
+                    games, ahead = pairs.get(pair, (0, 0))
+                    pairs[pair] = games + 1, ahead + (luck[pair[0]] > luck[pair[1]])
+                for s in seats:
+                    counts[s] += 1
+            ratings = arena.rate(pairs, {})
+            margins = arena.margins(pairs, ratings)
+            inside += [abs(ratings[k] - truth[k]) < margins[k] for k in range(1, 6)]
+            self.assertTrue(all(30 < margins[k] < 65 for k in range(1, 6)), margins)
+        self.assertTrue(0.92 < sum(inside) / len(inside) < 0.985, sum(inside) / len(inside))
 
     def test_a_practice_game_against_one(self):
         ann, ben = self.register("Ann"), self.register("Ben")

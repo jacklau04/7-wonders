@@ -87,6 +87,11 @@ async function loadArena(change) {
     if (change) notify("Connection lost. Try again.");
   }
 }
+const ratingSteps = () => [
+  ["Random games", `Each network plays at least ${arena.target} games. Chance decides the opponents, seats, Wonders, cards and expansions. The Expert bot is at every table.`],
+  ["Who finishes ahead", "Only the order at the end counts, not the points. The Expert always has 2000. A network with 2400 finishes ahead of it 10 times out of 11."],
+  ["How sure it is", "The true strength is almost always within the ±. If two networks are closer than that, treat them as equal. Select a name to see how they did against each other."],
+];
 function showArena() {
   if (!arena) {
     main.innerHTML += '<div class="empty">Loading…</div>';
@@ -97,13 +102,14 @@ function showArena() {
   const row = (n) => `<tr class="${n.mine ? "me" : n.bot ? "built-in" : ""}">
  <td>${n.bot || n.rating == null ? "–" : ++place}</td>
  <th scope="row"><div>${n.bot ? `<i class="portrait bot">${icon("train")}</i>` : avatar(n.avatar)}<span>${btn(esc(n.name), "network:" + n.id, "link")}<small>${n.bot ? "Built in" : esc(n.owner)}</small></span></div></th>
- <td class="rating">${n.rating ?? "–"}</td>
+ <td class="rating">${n.rating ?? "–"}${n.margin ? ` <small>±${n.margin}</small>` : ""}</td>
  <td>${n.ahead == null ? "–" : meter(n.ahead)}</td>
  <td>${n.bot ? "–" : n.games < arena.target ? `${n.games} of ${arena.target}` : n.games}</td>
  <td>${n.bot ? "" : `<div>${btn("Play", "playNetwork:" + n.id)}${n.mine || hub.admin ? btn("Withdraw", "withdrawNetwork:" + n.id, n.mine ? "" : "admin-only") : ""}</div>`}</td></tr>`;
   main.innerHTML += `${people.length ? "" : '<div class="empty">No one has sent a network yet. Yours can be the first.</div>'}
  <div class="scroll"><table class="ranks networks"><thead><tr><th>#</th><th>Network</th><th>Rating</th><th>Ahead of the Expert</th><th>Games</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${map(arena.networks, row)}</tbody></table></div>
- <p class="ranks-note">Each network plays at least ${arena.target} games, against the others and the built-in bots, with every mix of expansions. Until then its rating can still move a lot. The Expert always has 2000. You can have ${arena.each} networks here.</p>
+ <section class="train"><h2>How the rating works</h2>
+ <ol class="train-tiles">${map(ratingSteps(), ([title, text], i) => `<li><b class="step-number">${i + 1}</b><h3>${title}</h3><p>${text}</p></li>`)}</ol></section>
  ${arena.matches.length ? `<h2>Latest games</h2>${matchList(arena.matches)}` : ""}`;
 }
 const ago = (time) => {

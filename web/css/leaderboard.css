@@ -44,6 +44,10 @@
 :where(table).ranks .rating {
   font-weight: var(--strong);
 }
+.rating small {
+  color: var(--text-2);
+  font: var(--regular) var(--text-sm) / 1 Figtree, sans-serif;
+}
 :where(table).ranks ol {
   display: flex;
   gap: 0.3125rem;

@@ -17,7 +17,7 @@ from array import array
 from collections import defaultdict
 from functools import lru_cache
 from itertools import combinations
-from math import isfinite, log10
+from math import isfinite, log, log10, sqrt
 from pathlib import Path
 
 from seven_wonders import accounts, agents
@@ -141,9 +141,11 @@ def name_of(db, number):
 
 def standings(db, user):
     """Everything the page shows, the highest rating first."""
-    against = {}
-    for a, b, games, ahead in db.execute("SELECT a,b,games,ahead FROM network_pairs WHERE a=? OR b=?", (EXPERT, EXPERT)):
-        against[b if a == EXPERT else a] = 100 * ((games - ahead) if a == EXPERT else ahead) / games
+    against, pairs = {}, {(a, b): (games, ahead) for a, b, games, ahead in db.execute("SELECT a,b,games,ahead FROM network_pairs")}
+    for (a, b), (games, ahead) in pairs.items():
+        if EXPERT in (a, b):
+            against[b if a == EXPERT else a] = 100 * ((games - ahead) if a == EXPERT else ahead) / games
+    margin = margins(pairs, dict(db.execute("SELECT id,rating FROM networks").fetchall()))
     rows = db.execute("""SELECT networks.*, users.name AS owner, COALESCE(portraits.avatar, users.id % 55) AS avatar FROM networks
         LEFT JOIN users ON users.id=networks.uid LEFT JOIN portraits ON portraits.uid=networks.uid
         WHERE active AND (networks.id<0 OR users.id IS NOT NULL) ORDER BY rating DESC, sent""").fetchall()
@@ -151,6 +153,7 @@ def standings(db, user):
         networks=[
             dict(id=r["id"], name=r["name"], owner=r["owner"], avatar=r["avatar"], bot=r["id"] < 0, mine=r["uid"] == user["id"],
                  hidden=r["hidden"], games=r["games"], rating=round(r["rating"]) if r["games"] else BOT_RATINGS[BOTS[r["id"]][1]] if r["id"] in BOTS else None,
+                 margin=round(margin[r["id"]]) if r["games"] and r["id"] != EXPERT else None,
                  ahead=round(against[r["id"]]) if r["id"] in against else None)
             for r in rows
         ],
@@ -258,6 +261,19 @@ def rate(pairs, ratings):
         if most < 1e-5:
             break
     return {n: ANCHOR + 400 * log10(s) for n, s in strength.items()}
+
+
+def margins(pairs, ratings):
+    """How far each rating can be from the true strength: 19 times out of 20 it is closer than this.
+
+    A game between equals says the most, a sure win almost nothing. The factor 1.4 is for what the players of one
+    table have in common, and for the ratings of the others, which are not exact either. test_arena.py checks it."""
+    known = defaultdict(float)
+    for (a, b), (games, _) in pairs.items():
+        chance = 1 / (1 + 10 ** ((ratings[b] - ratings[a]) / 400))
+        known[a] += games * chance * (1 - chance)
+        known[b] += games * chance * (1 - chance)
+    return {n: 1.96 * 1.4 * 400 / log(10) / sqrt(k + 0.25) for n, k in known.items()}
 
 
 def record(db, seats, results):

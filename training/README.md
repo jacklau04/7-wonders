@@ -48,6 +48,8 @@ On the site, open **Train an AI**, choose the file and give it a name. It appear
 - Select a network to see how it does against each of the others. **Watch** replays any of the last 300 games, step by step.
 - Each network plays at least 200 games at tables of 3 to 7. The Expert sits at every one, with other networks and the Hard and Medium bots. The mix of expansions is the one that `train` learns on.
 - The rating comes from who finished ahead of whom, with the Expert fixed at 2000. 400 points more means finishing ahead 10 times out of 11.
+- The ± after a rating holds the true strength 19 times out of 20. After 200 games it is about 45. Networks that are closer than that are about equal.
+- To test this, slightly changed copies of the Expert played four separate seasons of 200 games each. All twelve ratings were between 1975 and 2048, where 2000 is right.
 
 [arena.py](../seven_wonders/arena.py) does all of this. To play against a network without the leaderboard, copy it to `seven_wonders/expert.bin` and start the game. The Expert bot and the coach then use it.
 

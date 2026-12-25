@@ -2,6 +2,12 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.34.10",
+    date: "2026-12-25T17:19:36-05:00",
+    title: "How sure a rating is",
+    notes: ["The leaderboard of neural networks shows how exact each rating is, and explains how it works."],
+  },
+  {
     version: "1.34.9",
     date: "2026-12-25T17:08:00-05:00",
     title: "Who gained from trade",
