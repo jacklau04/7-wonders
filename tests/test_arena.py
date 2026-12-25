@@ -1,0 +1,171 @@
+"""Networks that people send: what is accepted, how they play, and how they are rated."""
+import http.client
+import json
+import random
+import struct
+import subprocess
+import sys
+import unittest
+from array import array
+
+import test_game
+from test_game import server
+from seven_wonders import accounts, arena, expert
+
+
+def network(seed=0, hidden=4):
+    """A small network with random numbers."""
+    mark, inputs, _, outputs = arena.shape()
+    rng = random.Random(seed)
+    numbers = array("f", (rng.gauss(0, 0.1) for _ in range((arena.size(inputs, hidden, outputs) - 16) // 4)))
+    return struct.pack("<4i", mark, inputs, hidden, outputs) + numbers.tobytes()
+
+
+class Arena(unittest.TestCase):
+    setUp, tearDown = test_game.FamilyRoom.setUp, test_game.FamilyRoom.tearDown
+    send, register = test_game.FamilyRoom.send, test_game.FamilyRoom.register
+
+    def ask(self, op, token, **data):
+        try:
+            return server.api(dict(op=op, **data), token.partition("=")[2])
+        except ValueError as error:
+            return dict(error=str(error))
+
+    def submit(self, token, name, data):
+        try:
+            return server.receive_network(token.partition("=")[2], name, data)
+        except ValueError as error:
+            return dict(error=str(error))
+
+    def row(self, token, name):
+        return next(n for n in self.ask("arena", token)["arena"]["networks"] if n["name"] == name)
+
+    def test_only_complete_networks_of_this_version(self):
+        ann = self.register("Ann")
+        good = network()
+        head = struct.unpack_from("<4i", good)
+        wide = struct.pack("<4i", *head[:2], arena.WIDEST + 1, head[3]) + good[16:]
+        old = struct.pack("<4i", head[0], head[1] - 1, *head[2:]) + good[16:]
+        broken = good[:-4] + struct.pack("<f", float("nan"))
+        for data, reason in ((b"PK", "not a network"), (b"x" * 5000, "not a network"), (old, "another version"), (wide, "wide"),
+                             (good[:-4], "incomplete"), (good + b"\0" * 4, "incomplete"), (broken, "not finite"), (expert.WEIGHTS.read_bytes(), "Expert bot itself")):
+            self.assertIn(reason, self.submit(ann, "Mine", data)["error"])
+        for name in ("", "x", "a" * 25, "<b>hi</b>", "expert BOT"):
+            self.assertIn("error", self.submit(ann, name, good), name)
+        self.assertTrue(self.submit("cookie=wrong", "Mine", good)["signedOut"])
+        self.assertFalse((server.DATA / "networks").exists())
+        self.assertEqual(expert.Network().first_bias, arena.load(expert.WEIGHTS).first_bias)
+        self.assertEqual(arena.inspect(expert.WEIGHTS.read_bytes()), 256)
+
+    def test_sending_and_withdrawing(self):
+        ann, ben = self.register("Ann"), self.register("Ben")
+        numbers = [self.submit(ann, f"Net {k}", network(k))["sent"] for k in range(arena.EACH)]
+        self.assertIn("Withdraw one", self.submit(ann, "More", network(9))["error"])
+        self.assertIn("already here", self.submit(ben, "Copy", network(0))["error"])
+        self.assertIn("has that name", self.submit(ben, "net 0", network(9))["error"])
+        self.assertIn("not yours", self.ask("withdraw", ben, id=numbers[0])["error"])
+        for wrong in (-1, "1", None, True, 999):
+            self.assertIn("error", self.ask("withdraw", ben, id=wrong))
+        file = arena.weights(server.DATA, numbers[0])
+        self.assertTrue(file.is_file())
+        names = [n["name"] for n in self.ask("withdraw", ann, id=numbers[0])["arena"]["networks"]]
+        self.assertNotIn("Net 0", names)
+        self.assertFalse(file.exists())
+        self.assertIn("Someone else", self.submit(ben, "Copy", network(0))["error"])
+        # The same file comes back with its results.
+        self.assertEqual(self.submit(ann, "Again", network(0))["sent"], numbers[0])
+        self.assertTrue(self.row(ann, "Again")["mine"])
+        self.assertFalse(self.row(ben, "Again")["mine"])
+        with accounts.database(server.DATA) as db:
+            db.execute("UPDATE networks SET active=0 WHERE uid IS NOT NULL")
+            db.execute("UPDATE networks SET uid=(SELECT uid FROM networks WHERE id=?) WHERE id>0", (numbers[0],))
+        for k in range(20, 20 + arena.SENT_A_DAY - arena.EACH):
+            number = self.submit(ann, "Daily", network(k))["sent"]
+            self.ask("withdraw", ann, id=number)
+        self.assertIn("a day", self.submit(ann, "Daily", network(99))["error"])
+
+    def test_they_play_and_are_rated(self):
+        ann = self.register("Ann")
+        self.submit(ann, "Chance", network(1))
+        self.submit(ann, "Luck", network(2))
+        self.assertTrue(arena.waiting(server.DATA))
+        self.assertIsNone(self.row(ann, "Chance")["rating"])
+        self.assertEqual(arena.play_batch(server.DATA, 4, seed=5), 4)
+        rows = {n["name"]: n for n in self.ask("arena", ann)["arena"]["networks"]}
+        self.assertEqual(rows["Expert bot"]["rating"], arena.ANCHOR)
+        for name in ("Chance", "Luck"):
+            self.assertGreaterEqual(rows[name]["games"], 2)
+            self.assertLess(rows[name]["rating"], arena.ANCHOR)
+            self.assertLess(rows[name]["ahead"], 50)
+        with accounts.database(server.DATA) as db:
+            db.execute("UPDATE networks SET games=? WHERE id>0", (arena.GAMES,))
+        self.assertFalse(arena.waiting(server.DATA))
+        self.assertEqual(arena.play_batch(server.DATA), 0)
+
+    def test_the_program_that_the_server_starts(self):
+        self.submit(self.register("Ann"), "Chance", network(1))
+        with accounts.database(server.DATA) as db:
+            db.execute("UPDATE networks SET games=? WHERE id>0", (arena.GAMES - 1,))
+        done = subprocess.run([sys.executable, "-S", "-m", "seven_wonders.arena", str(server.DATA)], cwd=server.ROOT, capture_output=True, text=True, timeout=120)
+        self.assertEqual((done.returncode, json.loads(done.stdout)), (0, dict(played=1)), done.stderr)
+        self.assertFalse(arena.waiting(server.DATA))
+
+    def test_tables(self):
+        rng = random.Random(3)
+        counts = {n: 0 for n in arena.BOTS} | {k: k for k in range(1, 9)}
+        sizes = set()
+        for _ in range(300):
+            seats = arena.draw_table(counts, rng)
+            sizes.add(len(seats))
+            self.assertEqual(len(set(seats)), len(seats))
+            self.assertLessEqual({1, arena.EXPERT}, set(seats))
+            self.assertNotIn(seats[0], (-2, -3))
+        self.assertEqual(sizes, {3, 4, 5, 6, 7})
+        self.assertIn(len(arena.draw_table({-1: 9, -2: 9, -3: 9, 4: 0}, rng)), (3, 4))
+
+    def test_ratings_find_the_true_strengths(self):
+        truth = {-1: 2000, 1: 2200, 2: 1800, 3: 1500}
+        pairs = {(a, b): (4000, 4000 / (1 + 10 ** ((truth[b] - truth[a]) / 400))) for a in truth for b in truth if a < b}
+        for n, rating in arena.rate(pairs, {}).items():
+            self.assertAlmostEqual(rating, truth[n], delta=5)
+        # Losing or winning everything still gives a number.
+        self.assertTrue(500 < arena.rate({(-1, 1): (200, 200)}, {})[1] < 1300)
+        self.assertTrue(2700 < arena.rate({(-1, 1): (200, 0)}, {})[1] < 3500)
+
+    def test_a_practice_game_against_one(self):
+        ann, ben = self.register("Ann"), self.register("Ben")
+        number = self.submit(ann, "Chance", network(1))["sent"]
+        view = self.ask("practice", ben, capacity=4, network=number)
+        self.assertEqual(view["title"], "Practice against Chance")
+        table = server.games[view["code"]]
+        self.assertEqual({len(n.first_bias) for n in table.networks.values()}, {4})
+        self.assertEqual(len(table.networks), 3)
+        self.assertIn("no longer here", self.ask("practice", ben, network=-1)["error"])
+        # Without its file the Expert takes over, also after a restart.
+        self.ask("withdraw", ann, id=number)
+        server.games.clear()
+        view = self.ask("sync", ben, code=view["code"])
+        moved = self.ask("pick", ben, code=view["code"], step=view["step"], round=view["round"], index=0)
+        self.assertGreater(moved["step"], view["step"])
+
+    def test_over_http(self):
+        cookie = self.register("Ann")
+        port = self.http.server_port
+        headers = {"Content-Type": "application/octet-stream", "Cookie": cookie}
+
+        def post(path="/api/network?name=Net+one", body=network(), **more):
+            line = http.client.HTTPConnection("127.0.0.1", port, timeout=20)
+            self.addCleanup(line.close)
+            line.request("POST", path, body, headers | more)
+            answer = line.getresponse()
+            return answer.status, answer.read()
+
+        self.assertEqual(post(Origin="https://elsewhere.example")[0], 403)
+        self.assertEqual(post(**{"Content-Type": "text/plain"})[0], 403)
+        self.assertTrue(json.loads(post(Cookie="")[1])["signedOut"])
+        self.assertIn("sent", json.loads(post()[1]))
+        self.assertIn("already here", json.loads(post()[1])["error"])
+
+
+if __name__ == "__main__":
+    unittest.main()

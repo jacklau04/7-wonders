@@ -63,7 +63,7 @@ A saved game stores its seed and its moves, and replays them when it is opened. 
 | `wonders.js`, `boards.js` | Wonder boards and cities, and boards side by side with each stage explained |
 | `hints.js` | The box that explains the card under the mouse |
 | `armada.js`, `babel.js`, `edifice.js` | What each expansion adds |
-| `replay.js`, `rules.js`, `train.js`, `sounds.js`, `releases.js` | Replays, How to play, Train an AI, sound and Version history |
+| `replay.js`, `rules.js`, `train.js`, `arena.js`, `sounds.js`, `releases.js` | Replays, How to play, Train an AI, the leaderboard of networks, sound and Version history |
 | `voices.js` | What each Leader says, and where the line comes from |
 | `card-data.js`, `card-prints.js` | Generated. Do not edit |
 

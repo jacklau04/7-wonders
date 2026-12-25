@@ -69,6 +69,38 @@
   border-color: var(--accent);
   background: var(--accent-soft);
 }
+/* Neural networks */
+.networks th > div {
+  display: flex;
+  align-items: center;
+}
+.networks tbody th span small {
+  display: block;
+  color: var(--text-2);
+  font: var(--regular) var(--text-sm) / 1.3 Figtree, sans-serif;
+}
+.networks .portrait.bot {
+  display: grid;
+  place-items: center;
+  background: var(--surface-3);
+}
+.networks .portrait.bot svg {
+  width: 60%;
+}
+.networks tbody .built-in {
+  color: var(--text-2);
+}
+.networks td:nth-child(4) {
+  width: 30%;
+}
+.networks td > div {
+  display: grid;
+  grid-template-columns: repeat(2, 6.5rem);
+  gap: 0.5rem;
+}
+.networks :is(th, td):nth-child(6) {
+  width: 1%;
+}
 .ranks-note {
   max-width: 70ch;
   font:
@@ -91,5 +123,19 @@
   }
   .ranks tbody th .portrait {
     display: none;
+  }
+  /* The buttons matter more than the count of games. */
+  .networks :is(th, td):nth-child(5),
+  .networks .meter i {
+    display: none;
+  }
+  .networks :is(th, td):nth-child(6) {
+    display: table-cell;
+  }
+  .networks td > div {
+    grid-template-columns: 5.5rem;
+  }
+  .networks :is(th, td) {
+    white-space: normal;
   }
 }

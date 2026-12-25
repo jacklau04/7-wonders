@@ -2,6 +2,18 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.32.0",
+    date: "2026-12-25T16:00:00-05:00",
+    title: "A leaderboard for neural networks",
+    notes: [
+      "Send the network you trained, and it plays everyone else’s. See the ratings under Leaderboard → Neural networks.",
+      "Play a practice game against any network on that leaderboard.",
+      "Train an AI is a guide in four steps, for Mac, Linux and Windows. You can also give the whole task to an AI agent.",
+      "The new versus program shows in seconds which of two networks is stronger.",
+      "Training no longer crashes on Linux, and it is faster there.",
+    ],
+  },
+  {
     version: "1.31.1",
     date: "2026-12-25T15:51:00-05:00",
     title: "Matching pictures",

@@ -21,7 +21,7 @@ HASHING = threading.Lock()
 def database(folder):
     with closing(sqlite3.connect(folder / "accounts.sqlite", timeout=30)) as db, db:
         db.row_factory = sqlite3.Row
-        if db.execute("PRAGMA user_version").fetchone()[0] < 2:
+        if db.execute("PRAGMA user_version").fetchone()[0] < 3:
             db.executescript("""
             CREATE TABLE IF NOT EXISTS users (
               id INTEGER PRIMARY KEY, name TEXT, normalized TEXT UNIQUE, salt BLOB, verifier BLOB);
@@ -36,7 +36,12 @@ def database(folder):
             CREATE TABLE IF NOT EXISTS guests (uid TEXT PRIMARY KEY, name TEXT);
             CREATE TABLE IF NOT EXISTS links (uid INTEGER, site TEXT, handle TEXT, PRIMARY KEY (uid, site));
             CREATE INDEX IF NOT EXISTS channel_idx ON messages(channel, id);
-            PRAGMA user_version = 2;
+            CREATE TABLE IF NOT EXISTS networks (
+              id INTEGER PRIMARY KEY, uid INTEGER, name TEXT, digest TEXT UNIQUE, hidden INT, sent INT,
+              games INT NOT NULL DEFAULT 0, rating REAL NOT NULL DEFAULT 2000, active INT NOT NULL DEFAULT 1);
+            CREATE TABLE IF NOT EXISTS network_pairs (a INTEGER, b INTEGER, games INT, ahead REAL, PRIMARY KEY (a, b));
+            INSERT OR IGNORE INTO networks (id, name) VALUES (-1, 'Expert bot'), (-2, 'Hard bot'), (-3, 'Medium bot');
+            PRAGMA user_version = 3;
             """)
         yield db
 

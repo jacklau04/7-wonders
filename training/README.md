@@ -12,18 +12,31 @@ The two must never disagree. `tests/test_native.py` plays random games with ever
 
 ## Start here
 
-You need a C compiler. On a Mac, `xcode-select --install` provides one.
+You need a C compiler. On a Mac, `xcode-select --install` provides one. On Debian and Ubuntu, also in WSL on Windows, run `sudo apt install git build-essential libopenblas-dev`.
 
 ```sh
 cd training
-make                                # build the trainer
-./train my.net --minutes 60         # learn by self-play, or continue from my.net
-python3 match.py my.net 400         # play it against Hard bots, with every expansion
+make train versus                                # build the trainer and the comparison
+./train my.net --minutes 10                      # learn by self-play, or continue from my.net
+./versus my.net ../seven_wonders/expert.bin      # play 2,000 games against the Expert
 ```
+
+On an Apple M5, a network finished ahead of the Expert 12% of the time after 1 minute and 33% after 10. The Expert learned for 40. `./versus` compares any two networks, so use it to see whether a change helped.
 
 `--threads` sets the processor cores to use, `--hidden` the size of a new network, and `--modules 0` trains on the base game only. Ctrl-C saves and stops.
 
-To play against your network, copy it to `seven_wonders/expert.bin` and start the game. The Expert bot and the coach then use it.
+`python3 match.py my.net 400` plays against the online Hard bots instead, with every expansion. It needs Python 3.11 or later.
+
+## Send it to the leaderboard
+
+On the site, open **Train an AI**, choose the file and give it a name. It appears under **Leaderboard → Neural networks**, where anyone can also play against it. You can have three networks there.
+
+- The site takes the files that `train` and `learn.py` write, with layers up to 512 wide. With your own method, write the same format: `save` in `learn.py` shows how. The two hidden layers, what the network sees and the parts of a move are fixed.
+- A file holds only numbers. The site never runs code that you send.
+- Each network plays at least 200 games at tables of 3 to 7. The Expert sits at every one, with other networks and the Hard and Medium bots. The mix of expansions is the one that `train` learns on.
+- The rating comes from who finished ahead of whom, with the Expert fixed at 2000. 400 points more means finishing ahead 10 times out of 11.
+
+[arena.py](../seven_wonders/arena.py) does all of this. To play against a network without the leaderboard, copy it to `seven_wonders/expert.bin` and start the game. The Expert bot and the coach then use it.
 
 ## Try your own ideas in Python
 
@@ -129,6 +142,7 @@ It gives a number to each *part* of a move, such as "take this card", "give up t
 | `learn.py` | Imitation learning and PPO in PyTorch |
 | `match.py` | Plays a trained network against the online bots |
 | `src/judge.c` | Tests whether the network knows who is winning, and fits the coach's chance to win |
+| `src/versus.c` | Compares two networks |
 | `src/duel.c` | Tests whether the search helps |
 | `src/speed.c` | Times the rules, and runs `make check` |
 | `src/api.c` | The functions that the test calls from Python |

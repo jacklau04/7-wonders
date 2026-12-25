@@ -288,16 +288,16 @@ def network():
     return Network()
 
 
-def think(game, seat, cards):
+def think(game, seat, cards, net=None):
     """Every legal move at its cheapest price, the network's score for each, and how good it finds the position."""
     moves, at = legal_moves(game, seat, cards), starts()
-    scores, value = network().scores(look(game, seat, moves), [parts(game, seat, m, paid, at) for m, (_, paid) in moves.items()])
+    scores, value = (net or network()).scores(look(game, seat, moves), [parts(game, seat, m, paid, at) for m, (_, paid) in moves.items()])
     return [action for action, _paid in moves.values()], scores, value
 
 
-def choose(game, seat, cards):
-    """The move the network likes most, as an action that pays the cheapest way."""
-    actions, scores, _value = think(game, seat, cards)
+def choose(game, seat, cards, net=None):
+    """The move the network likes most, as an action that pays the cheapest way. Without `net` the Expert plays."""
+    actions, scores, _value = think(game, seat, cards, net)
     return actions[max(range(len(actions)), key=scores.__getitem__)]
 
 

@@ -23,4 +23,5 @@ __pycache__/
 *.net
 /training/judge
 /training/duel
+/training/versus
 /training/libsevenwonders.*

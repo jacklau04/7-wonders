@@ -1,0 +1,266 @@
+"""The arena: networks that people trained play each other, and a rating shows who finishes ahead of whom.
+
+A network is a file of numbers, so nothing that someone uploads is ever run as a program. The server only
+starts this file as a program of its own, `python3 -m seven_wonders.arena FOLDER`, which plays a few games
+at the lowest priority and stops. Both read and write the tables networks and network_pairs in accounts.sqlite.
+"""
+import hashlib
+import json
+import os
+import random
+import re
+import struct
+import sys
+import time
+from array import array
+from collections import defaultdict
+from functools import lru_cache
+from itertools import combinations
+from math import isfinite, log10
+from pathlib import Path
+
+from seven_wonders import accounts
+from seven_wonders import expert as neural
+from seven_wonders.table import Table
+
+GAMES = 200  # each network plays at least this many
+BATCH = 10  # games before the program stops, so that an update of the server never waits long
+EACH = 3  # networks that one person can have here at a time
+SENT_A_DAY = 10
+MOST = 200  # networks on one server
+WIDEST = 512  # a wider hidden layer would take too long for each move
+# The built-in bots play along under these numbers. The Expert sits at every table and always has the rating 2000.
+EXPERT = -1
+BOTS = {EXPERT: ("Expert bot", "neural"), -2: ("Hard bot", "adaptive"), -3: ("Medium bot", "greedy")}
+ANCHOR = 2000
+
+
+def weights(folder, number):
+    return folder / "networks" / f"{number}.net"
+
+
+@lru_cache(8)
+def load(path):
+    return neural.Network(path)
+
+
+def seated(folder, players):
+    """The networks of the bots at someone's table. The Expert plays for one that was withdrawn."""
+    paths = {i: weights(folder, p["network"]) for i, p in enumerate(players) if p.get("network")}
+    return {i: load(path) for i, path in paths.items() if path.is_file()}
+
+
+def shape():
+    """How a network file starts: the mark, the inputs, the width of its layers and the outputs."""
+    with neural.WEIGHTS.open("rb") as file:
+        return struct.unpack("<4i", file.read(16))
+
+
+def size(inputs, hidden, outputs):
+    return 16 + 4 * (inputs * hidden + hidden * hidden + hidden * outputs + outputs + 3 * hidden + 1)
+
+
+def largest():
+    _, inputs, _, outputs = shape()
+    return size(inputs, WIDEST, outputs)
+
+
+def inspect(data):
+    """The width of the network's layers. Raises ValueError with the reason when it cannot play."""
+    mark, inputs, _, outputs = shape()
+    if len(data) < 16 or struct.unpack_from("<i", data)[0] != mark:
+        raise ValueError("This file is not a network. Choose the file that the training wrote, such as my.net.")
+    _, its_inputs, hidden, its_outputs = struct.unpack_from("<4i", data)
+    if (its_inputs, its_outputs) != (inputs, outputs):
+        raise ValueError("This network was trained for another version of the game. Get the newest training kit and train again.")
+    if not 1 <= hidden <= WIDEST:
+        raise ValueError(f"Layers can be up to {WIDEST} wide here. This network has {hidden}.")
+    if len(data) != size(inputs, hidden, outputs):
+        raise ValueError("This file is incomplete. Copy it again after the training has stopped.")
+    numbers = array("f")
+    numbers.frombytes(data[16:])
+    if not all(map(isfinite, numbers)):
+        raise ValueError("This network contains numbers that are not finite, so it cannot play. Train it again with a lower --rate.")
+    return hidden
+
+
+def submit(db, folder, user, name, data):
+    """Add someone's network, or bring back one that they withdrew. Its games start soon after."""
+    name = " ".join(str(name).split())
+    if not re.fullmatch(r"[\w .-]{2,24}", name):
+        raise ValueError("Name your network with 2–24 letters, numbers, spaces, dots, underscores or dashes.")
+    hidden, digest = inspect(data), hashlib.sha256(data).hexdigest()
+    if digest == hashlib.sha256(neural.WEIGHTS.read_bytes()).hexdigest():
+        raise ValueError("This is the Expert bot itself. Train it further, then send your own version.")
+    db.execute("BEGIN IMMEDIATE")  # two uploads at once are counted one after the other
+    now = int(time.time())
+    known = db.execute("SELECT * FROM networks WHERE digest=?", (digest,)).fetchone()
+    if known and (known["active"] or known["uid"] != user["id"]):
+        raise ValueError("This network is already here." if known["active"] else "Someone else sent this network before.")
+    active = db.execute("SELECT uid, name FROM networks WHERE active AND id>0").fetchall()
+    if sum(n["uid"] == user["id"] for n in active) >= EACH:
+        raise ValueError(f"You have {EACH} networks here. Withdraw one first.")
+    if len(active) >= MOST:
+        raise ValueError("The arena is full.")
+    if any(n["name"].casefold() == name.casefold() for n in active) or name.casefold() in [n.casefold() for n, _ in BOTS.values()]:
+        raise ValueError("Another network has that name.")
+    if db.execute("SELECT count(*) FROM networks WHERE uid=? AND sent>?", (user["id"], now - 86400)).fetchone()[0] >= SENT_A_DAY:
+        raise ValueError(f"You can send {SENT_A_DAY} networks a day. Try again tomorrow.")
+    if known:
+        number = known["id"]
+        db.execute("UPDATE networks SET name=?, sent=?, active=1 WHERE id=?", (name, now, number))
+    else:
+        # The bots have the numbers below 0, so SQLite would start at 0 by itself.
+        number = 1 + max(0, db.execute("SELECT max(id) FROM networks").fetchone()[0])
+        db.execute("INSERT INTO networks (id,uid,name,digest,hidden,sent) VALUES (?,?,?,?,?,?)", (number, user["id"], name, digest, hidden, now))
+    path = weights(folder, number)
+    path.parent.mkdir(exist_ok=True, mode=0o700)
+    path.write_bytes(data)
+    return number
+
+
+def withdraw(db, folder, user, number):
+    """Take a network off the board and delete its file. Its results stay, because they also rate the others."""
+    row = db.execute("SELECT uid FROM networks WHERE id=? AND id>0 AND active", (number,)).fetchone() if type(number) is int else None
+    if not row or not (row["uid"] == user["id"] or user["admin"]):
+        raise ValueError("This network is not yours or is no longer here.")
+    db.execute("UPDATE networks SET active=0 WHERE id=?", (number,))
+    weights(folder, number).unlink(missing_ok=True)
+
+
+def name_of(db, number):
+    row = db.execute("SELECT name FROM networks WHERE id=? AND id>0 AND active", (number,)).fetchone() if type(number) is int else None
+    if not row:
+        raise ValueError("This network is no longer here.")
+    return row["name"]
+
+
+def standings(db, user):
+    """Everything the page shows, the highest rating first."""
+    against = {}
+    for a, b, games, ahead in db.execute("SELECT a,b,games,ahead FROM network_pairs WHERE a=? OR b=?", (EXPERT, EXPERT)):
+        against[b if a == EXPERT else a] = 100 * ((games - ahead) if a == EXPERT else ahead) / games
+    rows = db.execute("""SELECT networks.*, users.name AS owner, COALESCE(portraits.avatar, users.id % 55) AS avatar FROM networks
+        LEFT JOIN users ON users.id=networks.uid LEFT JOIN portraits ON portraits.uid=networks.uid
+        WHERE active AND (networks.id<0 OR users.id IS NOT NULL) ORDER BY rating DESC, sent""").fetchall()
+    return dict(
+        networks=[
+            dict(id=r["id"], name=r["name"], owner=r["owner"], avatar=r["avatar"], bot=r["id"] < 0, mine=r["uid"] == user["id"],
+                 hidden=r["hidden"], games=r["games"], rating=round(r["rating"]) if r["games"] or r["id"] == EXPERT else None,
+                 ahead=round(against[r["id"]]) if r["id"] in against else None)
+            for r in rows
+        ],
+        target=GAMES, each=EACH, widest=WIDEST, largest=largest(),
+    )
+
+
+def waiting(folder):
+    """Whether a network still has games to play."""
+    with accounts.database(folder) as db:
+        return db.execute("SELECT 1 FROM networks WHERE active AND id>0 AND games<?", (GAMES,)).fetchone() is not None
+
+
+def draw_table(counts, rng):
+    """The next table: the network with the fewest games, the Expert, and others by chance. ``counts`` is {number: games}."""
+    first = min((n for n in counts if n > 0), key=lambda n: (counts[n], n))
+    others = [n for n in counts if n not in (first, EXPERT)]
+    seats = [first, EXPERT, *rng.sample(others, rng.randint(1, min(5, len(others))))]
+    rng.shuffle(seats)
+    # The first seat of a table is the host's, where the simpler bots play like Hard ones. Seats go in a circle, so turning it changes nothing.
+    while seats[0] in BOTS and seats[0] != EXPERT:
+        seats.append(seats.pop(0))
+    return seats
+
+
+def draw_expansions(rng):
+    """The mix that networks train on: a fifth base games, a third with every expansion, and the rest by chance."""
+    kind = rng.randrange(15)
+    return [] if kind < 3 else list(neural.MODULES) if kind < 8 else [m for m in neural.MODULES if rng.random() < 0.5]
+
+
+def play(seats, expansions, seed, networks):
+    """One whole game. Returns what each seat reached, to compare: points, then coins."""
+    rng = random.Random(seed)
+    players = [dict(name=f"P{i}", wonder="", side=rng.choice("AB"), bot=True, strategy=BOTS.get(n, (0, "neural"))[1]) for i, n in enumerate(seats)]
+    table = Table(dict(seed=seed, log=[], pending={}, phase="playing", expansions=["base", *expansions], players=players))
+    table.networks = {i: networks[n] for i, n in enumerate(seats) if n in networks}
+    while not table.done:
+        moves = {i: table._choose(i) for i in table.env.acting}
+        table._step(moves)
+        table.choices.clear()
+    game = table.env.game
+    return [(game.score(i).total, p.coins) for i, p in enumerate(game.players)]
+
+
+def rate(pairs, ratings):
+    """New ratings from every pair ``{(a, b): (games, how often a finished ahead)}``, starting from the old ones.
+
+    This is the Bradley-Terry model, which Elo follows game by game. Networks do not change, so all of
+    their games count the same and their order does not matter. One imagined draw against the Expert keeps the
+    rating of a network that lost every game finite."""
+    met, won = defaultdict(dict), defaultdict(float)
+    for (a, b), (games, ahead) in pairs.items():
+        met[a][b] = met[b][a] = games
+        won[a] += ahead
+        won[b] += games - ahead
+    strength = {n: 10 ** ((ratings.get(n, ANCHOR) - ANCHOR) / 400) for n in met}
+    strength[EXPERT] = 1.0
+    for _ in range(500):
+        most = 0
+        for n in met:
+            if n == EXPERT:
+                continue
+            mine = strength[n]
+            new = (won[n] + 0.5) / (1 / (mine + 1) + sum(games / (mine + strength[m]) for m, games in met[n].items()))
+            strength[n], most = new, max(most, abs(new / mine - 1))
+        if most < 1e-5:
+            break
+    return {n: ANCHOR + 400 * log10(s) for n, s in strength.items()}
+
+
+def record(db, seats, reached):
+    for (a, x), (b, y) in combinations(sorted(zip(seats, reached)), 2):
+        db.execute("INSERT OR IGNORE INTO network_pairs VALUES (?,?,0,0)", (a, b))
+        db.execute("UPDATE network_pairs SET games=games+1, ahead=ahead+? WHERE a=? AND b=?", (1 if x > y else 0.5 if x == y else 0, a, b))
+    db.executemany("UPDATE networks SET games=games+1 WHERE id=?", [(n,) for n in seats])
+    pairs = {(a, b): (games, ahead) for a, b, games, ahead in db.execute("SELECT a,b,games,ahead FROM network_pairs")}
+    ratings = dict(db.execute("SELECT id,rating FROM networks").fetchall())
+    db.executemany("UPDATE networks SET rating=? WHERE id=?", [(r, n) for n, r in rate(pairs, ratings).items()])
+
+
+def play_batch(folder, games=BATCH, seed=None):
+    """Play the next games and save each one. Returns how many were played."""
+    rng, networks, played = random.Random(seed), {}, 0
+    while played < games:
+        with accounts.database(folder) as db:
+            counts = dict(db.execute("SELECT id,games FROM networks WHERE active").fetchall())
+        if all(count >= GAMES for n, count in counts.items() if n > 0):
+            break
+        seats = draw_table(counts, rng)
+        try:
+            for n in seats:
+                if n > 0 and n not in networks:
+                    networks[n] = neural.Network(weights(folder, n))
+        except FileNotFoundError:
+            continue  # withdrawn a moment ago
+        reached = play(seats, draw_expansions(rng), rng.getrandbits(31), networks)
+        with accounts.database(folder) as db:
+            db.execute("BEGIN IMMEDIATE")
+            record(db, seats, reached)
+        played += 1
+    return played
+
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit("usage: python3 -m seven_wonders.arena FOLDER   (the data folder of a server)")
+    if hasattr(os, "nice"):
+        os.nice(19)  # people's games come first
+    try:
+        print(json.dumps(dict(played=play_batch(Path(sys.argv[1])))))
+    except KeyboardInterrupt:
+        pass  # the server stops
+
+
+if __name__ == "__main__":
+    main()

@@ -27,7 +27,7 @@ from pathlib import Path
 from urllib.parse import parse_qsl
 from weakref import WeakValueDictionary
 
-from seven_wonders import accounts, agents
+from seven_wonders import accounts, agents, arena
 from seven_wonders.table import EXPANSIONS, Table, automatic, deserted, lobby_boards, past_points
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -639,6 +639,43 @@ def strategy(q, user):
     return level
 
 
+def arena_request(q, user, db):
+    """Withdraw a network, or only show how all of them do."""
+    if q["op"] == "withdraw":
+        arena.withdraw(db, DATA, user, q.get("id"))
+        db.commit()
+    return dict(arena=arena.standings(db, user))
+
+
+def receive_network(token, name, data):
+    """Someone sends a network file to the arena."""
+    with accounts.database(DATA) as db:
+        user = accounts.identify(db, token)
+        if user is None:
+            return dict(signedOut=True)
+        number = arena.submit(db, DATA, user, name, data)
+        db.commit()
+        referee_bell.set()
+        return dict(sent=number, arena=arena.standings(db, user))
+
+
+referee_bell = threading.Event()  # rings when a network arrives
+
+
+def keep_playing_networks():
+    """Let the arena play in a program of its own, so that it never slows down the people here."""
+    while True:
+        referee_bell.clear()
+        try:
+            while arena.waiting(DATA):
+                subprocess.run([sys.executable, "-S", "-m", "seven_wonders.arena", str(DATA.resolve())], cwd=ROOT, check=True, stdout=subprocess.DEVNULL, timeout=1800)
+        except Exception:
+            traceback.print_exc()
+            time.sleep(60)
+            continue
+        referee_bell.wait()
+
+
 def add_bot(room, **strategy):
     people = room["players"]
     check(len(people) < room["capacity"])
@@ -824,6 +861,7 @@ def live_table(code, room):
             return table
     # Replaying a long game is slow, so only this room waits for it.
     table = Table(room)
+    table.networks = arena.seated(DATA, room["players"])
     with LOCK:
         games[code] = table
         if len(games) > MAX_TABLES:
@@ -1055,6 +1093,8 @@ def signed_in(q, token):
             names = q.get("names")
             check(isinstance(names, list) and len(names) <= 7 and all(isinstance(n, str) for n in names))
             return dict(portraits=accounts.portraits(db, names))
+        if op in ("arena", "withdraw"):
+            return arena_request(q, user, db)
         if op == "chat":
             channel = str(q.get("code", ""))
             if channel:
@@ -1099,7 +1139,10 @@ def room_action(q, user):
         seats, expansions = q.get("capacity", 3), q.get("expansions", [])
         check(type(seats) is int and 3 <= seats <= 7)
         q = dict(op="create", code=q["code"], title="Practice against bots", capacity=seats, mode="random", seating="fixed", bots=seats - 1,
-                 sides="free" if expansions else "A", strategy=q.get("strategy", "greedy"), expansions=expansions)
+                 sides="free" if expansions else "A", strategy=q.get("strategy", "greedy"), expansions=expansions, network=q.get("network"))
+        if q["network"] is not None:
+            with accounts.database(DATA) as db:
+                q["title"] = f"Practice against {arena.name_of(db, q['network'])}"[:36]
     op = q["op"]
     code = room_code(q)
     check(re.fullmatch("[A-Z2-9]{5}", code), "Enter the five-character room code.")
@@ -1221,7 +1264,7 @@ def room_action(q, user):
         if op == "create" and q.get("bots"):
             check(type(q["bots"]) is int and 0 < q["bots"] < room["capacity"])
             for _ in range(q["bots"]):
-                add_bot(room, strategy=strategy(q, user))
+                add_bot(room, **(dict(strategy="neural", network=q["network"]) if practice and q["network"] else dict(strategy=strategy(q, user))))
         # With only bots or agents in the other seats there is nobody to wait for.
         if len(people) == room["capacity"] and (op == "create" or room.get("agents_only")):
             begin(code, room)
@@ -1702,6 +1745,31 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Cache-Control", "public, max-age=86400, stale-while-revalidate=2592000")
         super().end_headers()
 
+    def session(self):
+        """The name of this server's cookie, and the caller's sign-in from it."""
+        name = "table7_" + str(self.server.server_port)
+        cookies = SimpleCookie(self.headers.get("Cookie", ""))
+        return name, cookies[name].value if name in cookies else ""
+
+    def receive_network(self, size, origin):
+        """A network file for the arena: POST /api/network?name=..., with the file as the body."""
+        if self.headers.get_content_type() != "application/octet-stream" or self.headers.get("Origin", origin) != origin:
+            return self.send_error(403)
+        if not 0 < size <= arena.largest():
+            # The file stays unread, so this connection cannot carry another request.
+            self.close_connection = True
+            return self.reply(200, json.dumps(dict(error=f"This file is not a network, or its layers are wider than {arena.WIDEST}.")))
+        data = self.rfile.read(size)
+        try:
+            check(len(data) == size, "The file did not arrive completely. Try again.")
+            result = receive_network(self.session()[1], dict(parse_qsl(self.path.partition("?")[2])).get("name", ""), data)
+        except ValueError as e:
+            result = dict(error=str(e))
+        except Exception:
+            traceback.print_exc()
+            result = dict(error="Could not save the network. Try again.")
+        self.reply(200, json.dumps(result, separators=(",", ":")))
+
     def do_POST(self):
         # Azure terminates HTTPS and passes the original scheme and address on.
         client, origin = self.address()
@@ -1717,6 +1785,8 @@ class Handler(SimpleHTTPRequestHandler):
             if not 0 < size <= 8192:
                 return self.send_error(400)
             return self.reply(*agents.respond(APP, path, self.rfile.read(size), client, origin))
+        if path == "/api/network":
+            return self.receive_network(size, origin)
         if (
             self.path != "/api"
             or self.headers.get_content_type() != "application/json"
@@ -1726,9 +1796,7 @@ class Handler(SimpleHTTPRequestHandler):
         if not 0 < size <= 65536:
             return self.send_error(400)
         raw = self.rfile.read(size)
-        cookie_name = "table7_" + str(self.server.server_port)
-        cookies = SimpleCookie(self.headers.get("Cookie", ""))
-        token = cookies[cookie_name].value if cookie_name in cookies else ""
+        cookie_name, token = self.session()
         try:
             q = json.loads(raw)
             check(isinstance(q, dict) and isinstance(q.get("op"), str), "Send an action.")
@@ -1830,6 +1898,7 @@ def main():
 
         webbrowser.open(f"http://{address}:{args.port}/")
     threading.Thread(target=keep_closing_empty_rooms, daemon=True).start()
+    threading.Thread(target=keep_playing_networks, daemon=True).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

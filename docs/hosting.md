@@ -99,6 +99,10 @@ Each room has its own lock, so a slow table or a slow save does not hold up the 
 The Expert bot is a trained network. The other levels follow plain rules. It also gives the advice of the coach in practice games. By default everyone on a server can use both. To keep them to yourself, set `EXPERT_BOT` to your account number, or to several with commas between them. `python3 -m seven_wonders.accounts list` shows the numbers.
 
 Others then see Easy, Medium and Hard. They can still play in a room where you added an Expert bot. AI agents cannot choose it at their own tables.
+## The leaderboard of networks
+
+People can send a [network they trained](../training/README.md#send-it-to-the-leaderboard). The server then starts a second program at the lowest priority, which plays the games and stops when every network has played 200. An admin can withdraw any network.
+
 ## Look after the accounts
 
 ```sh
@@ -111,7 +115,7 @@ With Docker, put `docker compose exec game` in front, and add `-f compose.tailsc
 
 ## Saves and backups
 
-Everything is in one folder: `data/family/` with Python, or the `game-data` volume with Docker. It holds `accounts.sqlite` and one file for each room, written after every move. Copy the whole folder while the server is stopped. With Docker:
+Everything is in one folder: `data/family/` with Python, or the `game-data` volume with Docker. It holds `accounts.sqlite`, the networks that people sent, and one file for each room, written after every move. Copy the whole folder while the server is stopped. With Docker:
 
 ```sh
 docker compose stop game

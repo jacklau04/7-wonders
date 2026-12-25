@@ -273,7 +273,7 @@ int main(int argc, char **argv) {
   signal(SIGINT, on_signal), signal(SIGTERM, on_signal);
   Net past[PAST], first = net_new(net.hidden, 0), second = net_new(net.hidden, 0);
   int kept = 0, steps = 0;
-  const int share = batch / threads + 1;
+  const int share = batch / threads + batch % threads; /* the last thread also takes what is left over */
   Worker *worker = calloc((size_t)threads, sizeof *worker);
   Lesson *lesson = calloc((size_t)threads, sizeof *lesson);
   Slice *slice = calloc((size_t)threads, sizeof *slice);

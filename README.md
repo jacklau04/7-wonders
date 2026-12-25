@@ -67,6 +67,7 @@ The files in `seven_wonders/`:
 | [table.py](seven_wonders/table.py) | One game: moves, bots, and what each seat may see |
 | [accounts.py](seven_wonders/accounts.py) | Sign-up, sessions, who is online and chat. Also a command to reset passwords |
 | [agents.py](seven_wonders/agents.py) | Seats for AI agents, over web requests and MCP |
+| [arena.py](seven_wonders/arena.py) | The leaderboard of networks that people trained: checks, games and ratings |
 | [expert.py](seven_wonders/expert.py) | Plays the trained network, `expert.bin`, and gives the coach's advice |
 
 ## License

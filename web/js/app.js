@@ -72,7 +72,7 @@ function go(key) {
   if (key === "create") createGame();
   else if (key === "lobby") directory();
   else if (key === "history" || key === "ranks" || key === "profile") records();
-  else if (key === "train") main.innerHTML = heading(key, "Teach a neural network to play 7 Wonders, on your own computer", `<a class="button" target="_blank" rel="noopener" href="${kitGuide}">Full guide ↗</a>`) + trainPage();
+  else if (key === "train") showTraining();
   else if (key === "credits") {
     main.innerHTML = heading(key, "") + creditsPage();
     creditsPictures();
@@ -460,6 +460,26 @@ document.addEventListener("click", async (e) => {
       return changeSettings(s);
     case "closePanel":
       return dialog.close();
+    case "trainWay":
+      trainWay = arg;
+      return redraw(el, showTraining);
+    case "trainSystem":
+      trainSystem = arg;
+      return redraw(el, showTraining);
+    case "ranking":
+      ranking = arg;
+      if (page === "ranks") return redraw(el, records);
+      return go("ranks");
+    case "sendNetwork":
+      go("train");
+      return $("#send").scrollIntoView({ block: "center" });
+    case "playNetwork":
+      return playNetwork(+arg);
+    case "withdrawNetwork":
+      return withdrawNetwork(+arg);
+    case "withdrawNow":
+      dialog.close();
+      return loadArena({ op: "withdraw", id: +arg });
     case "shuffle":
       return api("shuffle");
     case "wonder":
@@ -639,6 +659,7 @@ function poll() {
   clearTimeout(pollTimer);
   if (state) watch();
   else if (page !== "auth") api("directory", {}, true);
+  if (page === "ranks" && ranking === "networks" && !document.hidden) loadArena();
   if (!chat.hidden && !document.hidden) messages();
   const interval = state && !state.solo ? 1500 : 4000;
   pollTimer = setTimeout(poll, document.hidden ? 10000 : interval);

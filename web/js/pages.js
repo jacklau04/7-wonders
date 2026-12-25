@@ -57,17 +57,22 @@ function signUp(register = false) {
 function records() {
   const mine = hub.rooms.filter((r) => r.mine);
   const others = hub.rooms.filter((r) => !r.mine && ["finished", "closed"].includes(r.status)); // admins only
-  const since = page === "ranks" && hub.ranks_since;
+  const networks = page === "ranks" && ranking === "networks";
+  const since = page === "ranks" && !networks && hub.ranks_since;
   main.innerHTML = heading(
     page,
     since
       ? `Games since ${new Date(since * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
       : "",
-    page === "ranks" && hub.admin
+    networks
+      ? btn("Enter your network", "sendNetwork", "primary")
+      : page === "ranks" && hub.admin
       ? `<div class="actions">${since ? btn("Count all games", "allRanks", "admin-only") : ""}${btn("Reset", "resetRanks", "admin-only", !hub.leaders.length)}</div>`
       : "",
   );
   if (page === "ranks") {
+    main.innerHTML += rankingTabs();
+    if (ranking === "networks") return showArena();
     main.innerHTML += hub.leaders.length
       ? leaderboard(hub.leaders)
       : '<div class="empty">Finish a game to see the rankings.</div>';

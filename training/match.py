@@ -25,12 +25,12 @@ def play(job):
     path, seed, bot, wanted = job
     if path not in NETS:
         NETS[path] = neural.Network(path)
-    neural.network = lambda: NETS[path]
     rng = random.Random(seed)
     n, expansions = 3 + seed % 5, modules(wanted, rng)
     seat = seed // 5 % n
     players = [dict(name=f"P{i}", wonder="", side=rng.choice("AB"), bot=True, strategy="neural" if i == seat else bot) for i in range(n)]
     table = Table(dict(seed=seed, log=[], pending={}, phase="playing", expansions=["base", *expansions], players=players))
+    table.networks = {seat: NETS[path]}
     while not table.done:
         moves = {i: table._choose(i) for i in table.env.acting}
         table._step(moves)

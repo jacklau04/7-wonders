@@ -46,13 +46,13 @@
   margin-bottom: 0.625rem;
 }
 .train .train-steps {
-  padding: 0 1rem;
+  padding: 0 1.25rem;
 }
 .train-steps li {
   display: grid;
   grid-template-columns: auto minmax(0, 2fr) minmax(0, 3fr);
   gap: 0.875rem;
-  padding: 1rem 0;
+  padding: 1.25rem 0;
 }
 .train-steps li + li {
   border-top: 1px solid var(--line);
@@ -83,16 +83,141 @@
 .train code {
   font-family: ui-monospace, monospace;
 }
-/* The task for an agent is long, so it has a row of its own. */
 .train-tiles.further {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.further li:last-child {
-  grid-column: 1 / -1;
+.further .button {
+  margin-top: 0.75rem;
 }
-.results :is(th, td) {
-  width: 33%;
-  text-align: left;
+.train-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.train .train-start p {
+  margin: 0;
+  font-size: var(--text-md);
+}
+/* A few choices of which one is on. */
+.switch {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: var(--r-m);
+  background: var(--surface-3);
+}
+.switch button {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+.switch button[aria-pressed="true"] {
+  border-color: var(--line-strong);
+  background: var(--surface);
+  box-shadow: var(--lift-1);
+}
+.train-steps .switch {
+  margin-bottom: 0.5rem;
+}
+.train-goals {
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--surface);
+}
+.train-goals dl {
+  display: grid;
+  gap: 0.625rem;
+  margin: 0.875rem 0;
+}
+.train-goals dl > div {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  align-items: center;
+}
+.train-goals dt {
+  font-size: var(--text-md);
+  font-weight: var(--medium);
+}
+.train-goals dt small {
+  color: var(--text-2);
+  font: var(--regular) var(--text-sm) / 1.4 Figtree, sans-serif;
+}
+.train-goals dd {
+  margin: 0;
+}
+/* A share of 100%, with a mark at half. */
+.meter {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+}
+.meter i {
+  position: relative;
+  flex: 1;
+  max-width: 26rem;
+  height: 0.5rem;
+  border-radius: 1rem;
+  background: var(--surface-3);
+}
+.meter i::after {
+  content: "";
+  position: absolute;
+  inset: -0.1875rem auto -0.1875rem 50%;
+  width: 2px;
+  background: var(--label);
+}
+.meter b {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+#network-form {
+  display: grid;
+  gap: 0.75rem;
+}
+#network-form label:not(.drop) {
+  margin: 0;
+}
+#network-form input[name="name"] {
+  width: 100%;
+}
+.drop {
+  display: grid;
+  place-items: center;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 1.25rem;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-m);
+  background: var(--surface-3);
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.drop b {
+  font-size: var(--text-md);
+  font-weight: var(--medium);
+}
+.drop span {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: var(--regular);
+}
+.drop:is(:hover, .over, :focus-within) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.drop.ready {
+  border-style: solid;
 }
 @media (max-width: 800px) {
   .train-tiles,
@@ -102,7 +227,11 @@
   .train-steps li {
     grid-template-columns: auto minmax(0, 1fr);
   }
-  .train-steps .copyable {
+  .train-steps li > :last-child {
     grid-column: 1 / -1;
+  }
+  .train-goals dl > div {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
   }
 }

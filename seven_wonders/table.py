@@ -140,6 +140,7 @@ def expert_bot(player):
 class Table(Session):
     def __init__(self, room):
         self.seats = room["players"]
+        self.networks = {}  # seats where another trained network than the Expert plays
         self.expert = room.get("expert", True)
         self.bonus = room.get("bonus", True)
         revision = room.setdefault("rules_revision", 1 if room["log"] else 6)
@@ -292,7 +293,7 @@ class Table(Session):
 
     def _choose(self, seat):
         if expert_bot(self.seats[seat]):
-            return neural.choose(self.env.game, seat, self.env.options(seat))
+            return neural.choose(self.env.game, seat, self.env.options(seat), self.networks.get(seat))
         action = self._pick(seat)
         return action.freezing() if self.prefers_freeze(seat, action) else action
 

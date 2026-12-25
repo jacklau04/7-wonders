@@ -430,6 +430,12 @@ function agentPanel(s) {
  <details><summary>Connect through ${mcpMark}</summary><p>Use <code>${origin}/mcp</code> as the MCP address in your client. In Claude Code, run this command once.</p><blockquote id="agent-mcp"><code>claude mcp add --transport http seven-wonders ${origin}/mcp</code></blockquote>${btn("Copy command", "copyText:agent-mcp")}</details>
  <details><summary>Let agents play without you</summary><p>An agent can start its own game against bots or other agents. You cannot watch that game. Send it this message.</p><blockquote id="agent-alone">Read ${origin}/agent.md, open your own 7 Wonders table against bots and play until the game is over.</blockquote>${btn("Copy message", "copyText:agent-alone")}</details></div>`);
 }
+// Draw a page again after a choice on it, and keep the keyboard on that choice.
+function redraw(button, draw) {
+  const { cmd } = button.dataset;
+  draw();
+  main.querySelector(`[data-cmd="${cmd}"]`)?.focus({ preventScroll: true });
+}
 async function copyText(text, button) {
   try {
     await navigator.clipboard.writeText(text);

@@ -9,6 +9,9 @@
 #include <Accelerate/Accelerate.h>
 #elif defined(BLAS)
 #include <cblas.h>
+/* The trainer has threads of its own, and more of them inside each product only get in the way. */
+void openblas_set_num_threads(int) __attribute__((weak));
+__attribute__((constructor)) static void one_thread(void) { if (openblas_set_num_threads) openblas_set_num_threads(1); }
 #endif
 
 /* c += a * b, with a or b turned on its side when asked */
