@@ -81,6 +81,8 @@ versions = {}
 saved_rooms = {}
 # When each player last contacted each room. A bot covers for them after AWAY seconds.
 seen = {}
+# Who watches each game without a seat, and when their page last asked.
+watchers = {}
 AWAY = 180
 # The longest a browser's request waits for a change, in seconds.
 HOLD = 20
@@ -391,8 +393,9 @@ def elo(results):
 
     A game is a match against each opponent. Half of a match is the result and half
     is the margin, which is full at 40% of the table average. Beating a stronger
-    opponent moves both ratings more. The first ten games move a new rating up to
-    twice as far. Partners share one result: their team's place, average points and
+    opponent moves both ratings more. A new rating moves fast to find its level, and
+    each game moves it less, down to a fifth of that. scripts/check_rating.py shows
+    how well this finds the true order. Partners share one result: their team's place, average points and
     average rating count, and they do not play against each other.
     """
     ratings, games = {}, Counter()
@@ -416,7 +419,7 @@ def elo(results):
                 margin = 0.5 + (points[i] - points[j]) / reach
                 expected = 1 / (1 + 10 ** ((before[j] - before[i]) / 400))
                 surplus += (won + min(1, max(0, margin))) / 2 - expected
-            speed = 40 * (1 + max(0, 1 - games[key] / 10))
+            speed = max(16, 800 / (10 + games[key]))
             changes.append(speed * surplus / max(1, len(keys) - len(teams[i])))
         for key, change in zip(keys, changes):
             ratings[key] += change
@@ -861,6 +864,19 @@ def note_contact(code, people, user, now):
     seen.update({k: now for k in keys if quiet or k[1] == user["id"]})
 
 
+def note_watcher(code, name=None):
+    """Who watches this game now. Every page asks again within HOLD seconds."""
+    now = time.time()
+    here = {n: last for n, last in watchers.get(code, {}).items() if now - last < HOLD + 15}
+    if name:
+        here[name] = now
+    if here:
+        watchers[code] = here
+    else:
+        watchers.pop(code, None)
+    return sorted(here)
+
+
 def carry_on(code, room):
     """Move on if nobody present still has to decide. Bots cover absent players."""
     people = room["players"]
@@ -1154,8 +1170,10 @@ def room_action(q, user):
         raise ValueError("This is a practice game against bots.")
     if op == "inspect":
         return dict(room=summarize(room, code, user))
-    if op == "join" and i is not None:
+    if op in ("join", "watch") and i is not None:
         op = "sync"
+    if op == "watch":
+        return watch_game(q, code, room, user)
     lobby = room["phase"] == "lobby"
     selection = lobby_boards(tuple(room["expansions"]))
     if op in ("create", "join"):
@@ -1410,6 +1428,28 @@ def room_action(q, user):
         check(op in ("create", "join", "sync", "react", "ping", "portrait", "back"))
     if op != "sync":
         store_room(path, room)
+    return room_view(code, room, i, user, op)
+
+
+def watch_game(q, code, room, user):
+    """The table as everyone sees it, for someone without a seat. It never shows a hand."""
+    check(
+        secrets.compare_digest(secret(q.get("password", ""), code), room["password"]),
+        "Incorrect room password.",
+    )
+    check(room["phase"] in ("playing", "finished"), "Nobody is playing here yet. Try again when the game has started.")
+    seat = q.get("seat", 0)
+    check(type(seat) is int and 0 <= seat < len(room["players"]))
+    note_watcher(code, user["name"])
+    if q.get("version") == room["version"]:
+        return dict(unchanged=True, deadline=room["deadline"])
+    return room_view(code, room, seat, user, "watch")
+
+
+def room_view(code, room, i, user, op):
+    """Everything the page of seat i shows."""
+    people = room["players"]
+    me = people[i]
     waiting = undecided(code, room)
     response = {
         k: room[k]
@@ -1432,7 +1472,9 @@ def room_action(q, user):
         back=op == "back",
         solo=room.get("solo", False),
         waiting=waiting,
-        ping=room.get("pings", {}).get(str(i)) if i in waiting else None,
+        ping=room.get("pings", {}).get(str(i)) if i in waiting and op != "watch" else None,
+        watching=op == "watch",
+        watchers=note_watcher(code),
         drafting=draft_seats(room),
         # The others only learn which Wonder was kept, never what was passed over.
         offer=draft_offer(room, i),
@@ -1464,13 +1506,16 @@ def room_action(q, user):
                 if j != i:
                     seat.update(wonder="", side=None)
     elif room["phase"] == "setup":
-        response["wonders"] = {me["wonder"]: selection[me["wonder"]]}
+        response["wonders"] = {me["wonder"]: lobby_boards(tuple(room["expansions"]))[me["wonder"]]}
         response["chosen"] = [j for j, p in enumerate(people) if p["side"]]
         for j, seat in enumerate(response["players"]):
             if j != i:
                 seat["side"] = None
     else:
         table = live_table(code, room)
+        if op == "watch":
+            response.update(table.public_view(i, room["pending"]))
+            return response
         response.update(table.view(i, room["pending"], cache=True))
         if response["solo"] and response["hand"] and response["decision"] in ("play", "last_card", "discard_build"):
             response["suggestion"] = table.practice_hint(i)
@@ -1642,7 +1687,7 @@ class Handler(SimpleHTTPRequestHandler):
                 throttle(client)
             result = api(q, token)
             wait = q.get("wait")
-            if q["op"] == "sync" and result.get("unchanged") and type(wait) in (int, float) and wait > 0:
+            if q["op"] in ("sync", "watch") and result.get("unchanged") and type(wait) in (int, float) and wait > 0:
                 wait_for_change(room_code(q), q["version"], min(wait, HOLD), result["deadline"])
                 result = api(q, token)
         except ValueError as e:

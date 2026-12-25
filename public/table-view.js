@@ -28,7 +28,7 @@ const makers = [
 function creditsPage() {
   const initials = (name) => name.split(" ").map((word) => word[0]).join("");
   return `<section class="credits"><p>Built together by</p><ul>${map(makers, (m) => `<li><i aria-hidden="true">${initials(m.name)}</i><h2>${m.name}</h2>${socialLinks(m.links, m.name, true)}</li>`)}</ul>
- <p class="credits-note">7 Wonders was designed by Antoine Bauza and is published by Repos Production. The rules engine is based on <a href="https://github.com/godaup/wonders" target="_blank" rel="noopener noreferrer">wonders</a> by Patrick Godau.</p></section>`;
+ <p class="credits-note">7 Wonders was designed by Antoine Bauza and is published by Repos Production. The rules engine is based on <a href="https://github.com/godaup/wonders" target="_blank" rel="noopener noreferrer">wonders</a> by Patrick Godau. The Leaders’ voices${printedArt ? " and the music" : ""} were made with ElevenLabs.</p></section>`;
 }
 const ordinal = (n) =>
   n + (n % 100 > 10 && n % 100 < 14 ? "th" : { 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th");
@@ -38,10 +38,10 @@ function leaderboard(rows) {
     `<li class="place-${p}" title="${ordinal(p)} of ${of} · ${vp} points">${ordinal(p)}<small>of ${of}</small></li>`;
   const row = (r, i) => `<tr${r.name === hub.name ? ' class="me"' : ""}>
  <td>${i + 1}</td><th scope="row">${avatar(r.avatar)}<span>${esc(r.name)}</span>${socialLinks(r.links, r.name)}</th>
- <td class="rating"><b>${r.rating}</b><small title="Change in the latest game">${signed(r.change)}</small></td>
+ <td class="rating"><b>${r.rating}</b><small title="Change in the latest game">${signed(r.change)}${r.games < 10 ? " · new" : ""}</small></td>
  <td><ol>${map(r.recent, place)}</ol></td><td>${r.wins} of ${r.games}</td><td>${r.average}</td><td>${r.best}</td></tr>`;
   return `<div class="scroll"><table class="ranks"><thead><tr><th>#</th><th>Player</th><th>Rating</th><th>Recent results</th><th>Wins</th><th>Average VP</th><th>Best VP</th></tr></thead><tbody>${map(rows, row)}</tbody></table></div>
- <p class="ranks-note"><b>Rating</b> is an Elo rating that starts at 1500. Every game counts as a match against each opponent. Half is who placed higher and half is the difference in points. Beating a stronger player earns more, and losing to a weaker one costs more. In teams, partners share the result of both. Your first ten games move it faster. The small number is the change in your latest game.</p>`;
+ <p class="ranks-note"><b>Rating</b> is an Elo rating that starts at 1500. Every game counts as a match against each opponent. Half is who placed higher and half is the difference in points. Beating a stronger player earns more, and losing to a weaker one costs more. In teams, partners share the result of both. A new rating moves fast and settles as you play more, so one lucky game cannot decide it. The small number is the change in your latest game. A rating is <b>new</b> until ten games.</p>`;
 }
 function profileCard() {
   const mine = hub.records.flatMap((r) => r.scores.filter((p) => p.name === hub.name));
@@ -356,9 +356,9 @@ function conflictWith(s, i, extra = 0) {
   const lead = mine.shields + extra - theirs.shields,
     prize = tokens * (2 * (s.age || 1) - 1);
   return lead > 0
-    ? { state: "win", result: "Win +" + prize, label: `You lead by ${lead}, worth ${count(prize, "point")}` }
+    ? { state: "win", result: "Win +" + prize, label: `Ahead by ${lead}, worth ${count(prize, "point")}` }
     : lead < 0
-      ? { state: "lose", result: "Lose −" + tokens, label: `You trail by ${-lead}, costing ${count(tokens, "point")}` }
+      ? { state: "lose", result: "Lose −" + tokens, label: `Behind by ${-lead}, costing ${count(tokens, "point")}` }
       : { state: "tie", result: "Tie", label: "Tied, so nobody scores" };
 }
 const conflictTag = (s, i, extra) => {
@@ -376,7 +376,7 @@ function market(s, i) {
     groups = {};
   for (const slot of s.cities[i].trade_production)
     (groups[Math.min(...slot.map((r) => prices[r]))] ??= []).push(slot);
-  return `<div class="market"><small>You can buy</small>${
+  return `<div class="market"><small>${s.watching ? "For sale" : "You can buy"}</small>${
     map(
       Object.entries(groups),
       ([price, slots]) =>
@@ -597,7 +597,7 @@ function citySummary(c) {
  ${science ? `<section><h4>Science</h4>${scienceTable(c)}</section>` : ""}</div>`;
 }
 // Each symbol squared, then the complete sets, then what flexible effects add.
-function scienceTable(c) {
+function scienceTable(c, title = "Total") {
   const d = c.science_detail || c.science;
   const { own, sets, effects } = scienceSteps(d);
   const rows = Object.entries(own)
@@ -605,7 +605,7 @@ function scienceTable(c) {
     .map(([k, n]) => factRow(piece(k).repeat(n), `${n} × ${n} <b>= ${n * n} VP</b>`));
   if (sets) rows.push(factRow(map(["compass", "gear", "tablet"], (k) => piece(k)), `${count(sets, "set")} × ${d.bonus} <b>= ${sets * d.bonus} VP</b>`));
   rows.push(...effects.map(([who, note, gain]) => factRow(who, `${note} ${pointsGained(gain)}`)));
-  return `<div class="science-table">${rows.join("")}${factRow("Total", `<strong>${d.points} VP</strong>`)}</div>`;
+  return `<div class="science-table">${rows.join("")}${factRow(title, `<strong>${d.points} VP</strong>`)}</div>`;
 }
 function scoreKeys(rows, keys) {
   return keys.includes("cities") || rows.some((c) => c.debt)
@@ -633,7 +633,15 @@ function scoreTable(rows, keys) {
 }
 function scoreGuide(rows, keys) {
   keys = scoreKeys(rows, keys);
-  return `<details class="score-guide"><summary>How the points add up</summary>${map(rows, (c) => `<div class="explain"><b>${esc(c.name)}</b> · ${Math.floor(c.coins / 3)} from coins − ${c.debt} debt = ${c.breakdown.treasury} VP${scienceLine(c)}</div>`)}${map(keys, (k) => `<p>${categoryLabel(k)} · ${guides[k]}</p>`)}</details>`;
+  const paid = (c) => {
+    const coins = Math.floor(c.coins / 3);
+    return factRow("Coins", `${c.coins} ÷ 3 <b>= ${coins} VP</b>`) +
+      (c.debt ? factRow("Debt", `${count(c.debt, "point")} lost <b>= −${c.debt} VP</b>`) : "");
+  };
+  return `<details class="score-guide"><summary>How the points add up</summary>
+ <dl>${map(keys, (k) => `<dt>${categoryLabel(k)}</dt><dd>${guides[k]}</dd>`)}</dl>
+ <h4>Coins and science, player by player</h4>
+ <div class="worked">${map(rows, (c) => `<section><h5>${esc(c.name)}</h5>${paid(c)}${(c.science_detail || c.science)?.counts ? scienceTable(c, "Science") : ""}</section>`)}</div></details>`;
 }
 const cityRows = (s) =>
   s.cities.map((c, seat) => ({ ...c, seat, breakdown: c.score_breakdown, ...(s.teams ? { team: seat >> 1 } : {}) }));
@@ -663,7 +671,7 @@ function standings(s) {
   }));
   const best = sides[0],
     top = sides.filter((side) => side.coins === best.coins && side.points === best.points);
-  return `<section class="final"><div class="bar"><div><h2>${top.map((side) => side.name).join(" & ")} ${top.length > 1 ? "tie" : s.teams ? "win" : "wins"}</h2>${top.length > 1 ? "Shared victory · equal points and coins" : sides[1].points === best.points ? "Won on coins · " + best.coins + " to " + sides[1].coins : ""}</div><div class="actions">${btn("Watch replay", "replayLog")}${btn("Save log", "saveLog")}${s.me === 0 ? btn("Rematch", "rematch", "primary") : s.players[0].away ? "The host left. Create a new game to play again." : "Waiting for the host to start a rematch"}</div></div>${scoreTable(rows, keys)}${scoreGuide(rows, keys)}</section>`;
+  return `<section class="final"><div class="bar"><div><h2>${top.map((side) => side.name).join(" & ")} ${top.length > 1 ? "tie" : s.teams ? "win" : "wins"}</h2>${top.length > 1 ? "Shared victory · equal points and coins" : sides[1].points === best.points ? "Won on coins · " + best.coins + " to " + sides[1].coins : ""}</div><div class="actions">${btn("Watch replay", "replayLog")}${btn("Save log", "saveLog")}${s.watching ? "" : s.me === 0 ? btn("Rematch", "rematch", "primary") : s.players[0].away ? "The host left. Create a new game to play again." : "Waiting for the host to start a rematch"}</div></div>${scoreTable(rows, keys)}${scoreGuide(rows, keys)}</section>`;
 }
 function savedScores(r) {
   if (!r.scores.every((p) => p.breakdown)) return "";
@@ -742,8 +750,9 @@ function lossChoice(s) {
 // -- The last turn and the log ------------------------------------------------
 // A move reads the same in both: who, what, and what it cost.
 const mySeat = (s) =>
-  s.me ??
+  s.watching ? -1 : s.me ??
   s.players.findIndex((p) => typeof hub !== "undefined" && p.name === hub?.name);
+const isYou = (s, i) => i === mySeat(s);
 const logName = (s, i, you = "You") =>
   i === mySeat(s) ? you : esc(s.players[i].name);
 const cardColor = (s, n) => (s.cards?.[n] || catalogData.cards[n] || catalogData.islands[n])?.color;
@@ -786,7 +795,7 @@ function lastTurn(s) {
       e.moves.filter((m) => m.seat === i).map((m) => [e, m]),
     );
     return moves.length
-      ? `<span class="did ${i === s.me ? "mine" : ""}">${avatar(s.players[i].avatar ?? i)}${map(moves, ([e, m]) => ({ discard: "discarded", tower: "tile", skip: e.decision === "discard_build" ? "built nothing" : "no extra Leader" }[m.kind] || moveObject(s, m)) + (m.join ? pawn(last.age, true) : "") + (m.sail ? ship(m.sail) : ""))}</span>`
+      ? `<span class="did ${i === s.me ? "mine" : ""}">${avatar(s.players[i].avatar ?? i)}${map(moves, ([e, m]) => ({ discard: "<span>discarded</span>", tower: "tile", skip: e.decision === "discard_build" ? "built nothing" : "no extra Leader" }[m.kind] || moveObject(s, m)) + (m.join ? pawn(last.age, true) : "") + (m.sail ? ship(m.sail) : ""))}</span>`
       : "";
   };
   const trades = same
@@ -794,7 +803,7 @@ function lastTurn(s) {
     .filter(([from, to]) => [from, to].includes(s.me))
     .map(
       ([from, to, k]) =>
-        `<span class="receipt">${from === s.me ? `You paid ${esc(s.players[to].name)}` : `${esc(s.players[from].name)} paid you`} ${coinCount(k)}</span>`,
+        `<span class="receipt">${s.watching ? `${esc(s.players[from].name)} paid ${esc(s.players[to].name)}` : from === s.me ? `You paid ${esc(s.players[to].name)}` : `${esc(s.players[from].name)} paid you`} ${coinCount(k)}</span>`,
     );
   const wars = map(
     same.flatMap((e) => e.conflicts),
@@ -1000,6 +1009,8 @@ function effects(s, prev) {
   const battle = events.some((e) => e.conflicts.length),
     trade = events.some((e) => e.trades.length);
   playEffect(battle ? "shield" : trade ? "trade" : "place");
+  const recruit = s.cities[s.me].cards.find((n) => leaderLines[n] && !prev.cities?.[s.me].cards.includes(n));
+  if (recruit && sound.on && sound.voices && !s.watching) speak(recruit);
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const pop = (el, dy) =>
     el?.animate(

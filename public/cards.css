@@ -400,12 +400,12 @@ button.printed:is(:hover, :focus-visible) {
 
 .play .action,
 .play .action:hover:not(:disabled) {
-  color: #fff6e1;
-  background: #244138;
-  border-color: #594c37;
+  color: var(--text);
+  background: var(--go);
+  border-color: var(--line-strong);
 }
 .play .action:hover:not(:disabled) {
-  background: #305749;
+  background: var(--go);
 }
 .playing #talk,
 .finished #talk {

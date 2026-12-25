@@ -71,7 +71,7 @@ const boardingNote = (s, i) => {
 function shipyardRow(s, i) {
   const y = s.cities[i].shipyard;
   if (!y) return "";
-  const own = i === s.me,
+  const own = isYou(s, i),
     note = boardingNote(s, i);
   return `<section class="shipyard" aria-label="${own ? "Your" : esc(s.cities[i].name) + "’s"} shipyard"><button type="button" class="yard-name" data-cmd="shipyard:${i}"><small>${own ? "Your shipyard" : "Shipyard"}</small><strong>${y.naval == null ? "Fleets" : `${y.naval} ${anchor}`}</strong></button>
  <ul>${map(fleetTracks, (track) => {
@@ -82,7 +82,7 @@ function shipyardRow(s, i) {
 }
 function shipyardPanel(s, i) {
   const y = s.cities[i].shipyard;
-  const place = { [s.me]: "Your shipyard" }[i] || `${esc(s.cities[i].name)}’s shipyard`;
+  const place = (isYou(s, i) && "Your shipyard") || `${esc(s.cities[i].name)}’s shipyard`;
   modal(`<div class="yard-panel"><h2>${place}</h2>
  <p>When you build a card, you can also pay for the next step of the fleet with its color. A Wonder stage can move the ${y.linked} fleet ▲. A discarded card can move the yellow fleet instead of giving coins.</p>
  ${map(fleetTracks, (track) => `<section class="track ${track}"><h3>${ship(track)} ${fleetGives[track]}</h3><ol>${map(y.costs[track], (cost, k) => `<li class="${k < y.fleets[track] ? "past" : k === y.fleets[track] ? "next" : ""}" title="${esc(spaceText(track, k + 1))}"><span class="step-cost">${shipCost(cost)}</span><span class="step-gives">${spaceGives(track, k + 1) || "–"}</span>${k + 1 === y.fleets[track] ? ship(track) : ""}</li>`)}</ol></section>`)}

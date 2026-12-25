@@ -4,8 +4,8 @@
   inset: 0;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  background: var(--grain), #dccbac;
-  color: #322516;
+  background: var(--surface-3);
+  color: var(--text);
 }
 /* The page behind does not scroll along. */
 html[data-replay] {
@@ -16,8 +16,8 @@ html[data-replay] {
   align-items: center;
   gap: 0.625rem;
   padding: 0.625rem 1.125rem;
-  background: #1b2a38;
-  color: #ffe4a6;
+  background: var(--surface);
+  color: var(--label);
 }
 #replay > header > div {
   flex: 1;
@@ -31,7 +31,7 @@ html[data-replay] {
 #replay > header small {
   display: block;
   overflow: hidden;
-  color: #d9c7a0;
+  color: var(--label);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -39,12 +39,12 @@ html[data-replay] {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  border-color: #e9a48f;
-  background: #93341f;
-  color: #fff6e1;
+  border-color: var(--bad);
+  background: var(--bad-deep);
+  color: var(--text);
 }
 #replay .replay-close:hover {
-  background: #ad4229;
+  background: var(--bad-deep);
 }
 .replay-close svg {
   width: 1.125rem;
@@ -102,8 +102,8 @@ html[data-replay] {
 }
 .replay-seats .selected,
 .replay-seats .selected:hover:not(:disabled) {
-  background: #244138;
-  color: #fff6e1;
+  background: var(--go);
+  color: var(--text);
 }
 .replay-city {
   display: grid;
@@ -126,8 +126,8 @@ html[data-replay] {
   grid-area: 1 / 2 / 3 / 3;
   min-height: 0;
   padding: 0;
-  border-left: 1px solid var(--edge);
-  background: #f8efd9;
+  border-left: 1px solid var(--line);
+  background: var(--surface-2);
 }
 #replay .log-entries {
   flex: 1;
@@ -140,7 +140,7 @@ html[data-replay] {
 .race {
   flex: none;
   padding: 0.625rem 1rem 1.75rem;
-  border-bottom: 1px solid var(--edge);
+  border-bottom: 1px solid var(--line);
   font:
     500 var(--text-sm)/1.3 Figtree,
     sans-serif;
@@ -176,10 +176,10 @@ html[data-replay] {
   text-transform: none;
 }
 .race li button:hover:not(:disabled) {
-  background: #a9843c26;
+  background: var(--surface-3);
 }
 .race li button[aria-pressed="true"] {
-  background: #24584a1f;
+  background: var(--good-soft);
 }
 .race li b {
   overflow: hidden;
@@ -228,7 +228,7 @@ html[data-replay] {
 .race-tick {
   position: absolute;
   inset-inline: 0;
-  border-top: 1px solid var(--edge);
+  border-top: 1px solid var(--line);
   font-size: var(--text-xs);
   line-height: 0;
   text-indent: -1.75rem;
@@ -238,7 +238,7 @@ html[data-replay] {
   top: 0;
   height: calc(100% + 1.25rem);
   padding-left: 0.25rem;
-  border-left: 1px solid var(--edge);
+  border-left: 1px solid var(--line);
   display: flex;
   align-items: flex-end;
   font-size: var(--text-xs);
@@ -247,7 +247,7 @@ html[data-replay] {
 .race-now {
   position: absolute;
   inset-block: 0;
-  border-left: 1px solid #322516;
+  border-left: 1px solid var(--accent);
 }
 .race-dot {
   position: absolute;
@@ -255,7 +255,7 @@ html[data-replay] {
   height: 0.625rem;
   margin: -0.3125rem;
   background: var(--seat);
-  box-shadow: 0 0 0 2px #f8efd9;
+  box-shadow: 0 0 0 2px var(--accent);
 }
 .race-tip {
   position: absolute;
@@ -263,8 +263,8 @@ html[data-replay] {
   bottom: calc(100% + 0.375rem);
   padding: 0.5rem 0.625rem;
   border-radius: var(--r-s);
-  background: #1b2a38;
-  color: #ffe4a6;
+  background: var(--surface);
+  color: var(--label);
   pointer-events: none;
   white-space: nowrap;
 }
@@ -278,7 +278,7 @@ html[data-replay] {
   align-items: center;
   gap: 1.25rem;
   padding: 0.625rem 1.125rem;
-  background: #1b2a38;
+  background: var(--surface);
 }
 .replay-keys {
   display: flex;
@@ -297,8 +297,8 @@ html[data-replay] {
   margin: 0;
 }
 .replay-keys button[data-cmd="replayGo:play"] {
-  background: #2f7a55;
-  color: #fff;
+  background: var(--go);
+  color: var(--text);
 }
 .replay-line {
   flex: 1;
@@ -308,7 +308,7 @@ html[data-replay] {
   display: block;
   width: 100%;
   margin: 0;
-  accent-color: #e0b45c;
+  accent-color: var(--accent);
 }
 .replay-ages {
   display: flex;
@@ -322,9 +322,9 @@ html[data-replay] {
   padding: 3px 0;
   border: 0;
   border-radius: var(--r-s);
-  background: #33475a;
+  background: var(--surface);
   box-shadow: none;
-  color: #e6d5ad;
+  color: var(--label);
   font:
     600 var(--text-xs)/1.3 Figtree,
     sans-serif;
@@ -333,8 +333,8 @@ html[data-replay] {
   text-transform: none;
 }
 .replay-ages button.now {
-  background: #e0b45c;
-  color: #2b1d08;
+  background: var(--surface-3);
+  color: var(--text);
 }
 @media (max-width: 900px) {
   .replay-stage {

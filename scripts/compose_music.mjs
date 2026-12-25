@@ -1,5 +1,5 @@
 // Composes the background music. Run "node scripts/compose_music.mjs" (needs ffmpeg) after a
-// change to write public/sounds/<name>.mp3, or "node scripts/compose_music.mjs oasis" for one.
+// change to write public/sounds/<name>.mp3, the music of the open-source copy, or "node scripts/compose_music.mjs oasis" for one.
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

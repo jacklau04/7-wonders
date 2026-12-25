@@ -6,7 +6,7 @@
   gap: 0.375rem;
   min-height: 2rem;
   padding: 0.125rem 0.5rem 0.125rem 0.25rem;
-  border: 1px solid var(--edge-strong);
+  border: 1px solid var(--line-strong);
   border-radius: var(--r-s);
   background: linear-gradient(#f7e6bd, #e3c68b);
   color: #33240f;
@@ -43,13 +43,13 @@
   stroke-width: 2.5;
 }
 .stage-mark {
-  color: #8a5312;
+  color: inherit;
 }
 .tax {
-  color: #a02c1f;
+  color: var(--bad);
 }
 .gift {
-  color: #23613c;
+  color: var(--good);
 }
 
 .tower {
@@ -58,11 +58,11 @@
   gap: 0.5rem 0.75rem;
   margin-bottom: 0.625rem;
   padding: 0.375rem 0.625rem;
-  border: 1px solid var(--edge);
+  border: 1px solid var(--line);
   border-radius: var(--r-m);
-  background: #f3e3c0;
+  background: var(--surface-2);
   box-shadow: var(--lift-1);
-  color: #33240f;
+  color: var(--text);
 }
 button.tower-name,
 button.tower-name:hover:not(:disabled) {
@@ -85,7 +85,7 @@ button.tower-name:hover:not(:disabled) strong {
 }
 .tower .tower-name small,
 .my-tiles > small {
-  color: #855518;
+  color: var(--text-2);
   font-size: var(--text-xs);
 }
 .tower-tiles,
@@ -111,7 +111,7 @@ button.tower-name:hover:not(:disabled) strong {
   line-height: 1.25;
 }
 .tower-tiles .open {
-  border: 1px dashed var(--edge-strong);
+  border: 1px dashed var(--line-strong);
   border-radius: var(--r-s);
 }
 .my-tiles {
@@ -122,7 +122,7 @@ button.tower-name:hover:not(:disabled) strong {
   gap: 0.25rem;
   max-width: 19rem;
   padding-left: 0.75rem;
-  border-left: 1px solid var(--edge);
+  border-left: 1px solid var(--line);
 }
 .my-tiles > small {
   flex-basis: 100%;

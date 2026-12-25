@@ -63,6 +63,7 @@ const {
     read("public/edifice.js"),
     read("public/babel.js"),
     read("public/card-data.js"),
+    read("public/voices.js"),
     read("public/armada.js"),
     read("public/table-view.js"),
     "({card,stats,stageSymbols,prints,cityView,choicesFor,standings,scienceLine,scienceSteps,priceTag,hintText,cardActions,cityScores,savedScores,lossChoice,decisionNote,paintedScenes,cardLines,plain,details,boardNotes,stageForms,projectFacts,projectArt})",
@@ -391,6 +392,7 @@ const preview = runInNewContext(
     read("public/edifice.js"),
     read("public/babel.js"),
     read("public/card-data.js"),
+    read("public/voices.js"),
     read("public/armada.js"),
     app.slice(
       app.indexOf("function resourceMark("),

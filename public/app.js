@@ -202,7 +202,7 @@ let hub,
 const tabs = { open: "Open", full: "Full", playing: "In progress" };
 const modes = {
   random: "Random",
-  choice: "Limited choice",
+  choice: "Choose from",
   pick: "Free pick",
   draft: "Draft",
 };
@@ -240,7 +240,7 @@ const panelError = (message) => {
 // The game you are in or left open. The menu offers it instead of a new one.
 let lastGame = "";
 function unfinishedGame() {
-  if (state) return state.phase === "finished" ? "" : state.code;
+  if (state && !state.watching) return state.phase === "finished" ? "" : state.code;
   const open = hub.rooms?.find((r) => r.mine && !["finished", "closed"].includes(r.status) && r.deleted_at == null);
   return lastGame || open?.code || "";
 }
@@ -413,10 +413,12 @@ function roomRow(r) {
       : "Resume"
     : r.status === "open"
       ? "Join"
-      : tabs[r.status];
+      : r.status === "playing"
+        ? "Watch"
+        : tabs[r.status];
   const open = closed || (r.status === "finished" && !r.mine)
     ? ""
-    : btn(label, "open:" + r.code, "primary", !r.mine && r.status !== "open");
+    : btn(label, "open:" + r.code, r.status === "playing" && !r.mine ? "" : "primary", !r.mine && r.status === "full");
   const remove = r.manage
     ? btn("Delete", "deleteRoom:" + r.code, "admin-only")
     : "";
@@ -464,31 +466,37 @@ function manageGame(op, roomCode) {
   };
   $("#manage-game input").focus();
 }
+// People without a seat can follow a game. They see what everyone at the table sees.
+let watchPassword = "";
+function watchGame(room, password = "", seat = 0) {
+  watchPassword = password;
+  api("watch", { code: room, password, seat, version: null });
+}
 function invitation(r) {
   if (r.mine) return api("sync", { code: r.code, version: null });
-  if (r.status !== "open")
-    return notify("This game is full or has already started.");
-  if (!r.locked) return api("join", { code: r.code });
+  const late = r.status === "playing";
+  if (r.status !== "open" && !late)
+    return notify("This game is full. You can watch it when it starts.");
+  if (!r.locked) return late ? watchGame(r.code) : api("join", { code: r.code });
   modal(
-    `<h2>${icon("lock")} ${esc(r.title)}</h2><p>Hosted by ${esc(r.host)} · ${r.code}</p><form id="join"><label>Room password<input name="password" type="password" autocomplete="off" required></label><div class="error" role="alert"></div><button class="primary">Join game</button></form>`,
+    `<h2>${icon("lock")} ${esc(r.title)}</h2><p>Hosted by ${esc(r.host)} · ${r.code}</p><form id="join"><label>Room password<input name="password" type="password" autocomplete="off" required></label><div class="error" role="alert"></div><button class="primary">${late ? "Watch" : "Join game"}</button></form>`,
   );
   $("#join").onsubmit = (e) => {
     e.preventDefault();
-    api("join", {
-      code: r.code,
-      password: new FormData(e.target).get("password"),
-    });
+    const password = new FormData(e.target).get("password");
+    if (late) watchGame(r.code, password);
+    else api("join", { code: r.code, password });
   };
   $("#join input").focus();
 }
-function options(name, values, descriptions, selected, icons) {
-  return `<div class="options">${map(Object.entries(values), ([k, v], i) => {
-    const tile = `<label><input type="${name === "expansions" ? "checkbox" : "radio"}" name="${name}" value="${k}" ${[].concat(selected).includes(k) ? "checked" : ""}><div>${icons ? icon(icons[i]) : ""}<span><b>${v}</b>${descriptions[i]}</span></div></label>`;
-    return name === "expansions"
-      ? `<div class="with-rules">${tile}<a href="#rules-${k}" target="_blank" aria-label="How ${v} works, opens a new tab">How it works ↗</a></div>`
-      : tile;
-  })}</div>`;
+// Every choice is a tile of one size. Ticking one changes its color and nothing else.
+function options(name, values, descriptions, selected) {
+  return `<div class="options">${map(Object.entries(values), ([k, v], i) =>
+    tile(name === "expansions" ? "checkbox" : "radio", name, k, [].concat(selected).includes(k), v, descriptions[i],
+      name === "expansions" ? `<a href="#rules-${k}" target="_blank" title="How ${v} works" aria-label="How ${v} works, opens a new tab">?</a>` : ""))}</div>`;
 }
+const tile = (type, name, value, on, title, about, extra = "") =>
+  `<label class="tile"><input type="${type}" name="${name}" value="${value}" ${on ? "checked" : ""}><div><i class="tick"></i><span><b>${title}</b>${about}</span></div>${extra}</label>`;
 function changePassword() {
   const field = (name, label, complete) =>
     `<label>${label}<input name="${name}" type="password" autocomplete="${complete}" required maxlength="128"></label>`;
@@ -555,38 +563,40 @@ const defaults = {
 };
 const teamSeats = (g) => g.expansions.includes("armada") && [4, 6].includes(g.capacity);
 // The host gets the same form again in the room, filled with its settings.
+// Every row is always there. One that does not apply is dimmed and says why.
 function gameForm(g, room) {
-  const row = (symbol, name, fields) =>
-    `<section class="setting"><div>${icon(symbol)}${name}</div>${fields}</section>`;
-  const seats = (name, values, chosen, label = "") =>
-    `<div class="seats">${map(values, (n) => `<label><input type="radio" name="${name}" value="${n}" ${n === chosen ? "checked" : ""}><div>${n}${label}</div></label>`)}</div>`;
-  const tick = (name, on, symbol, title, about) =>
-    `<label id="${name}-leaders"><input type="checkbox" name="${name}" ${on ? "checked" : ""}><div>${icon(symbol)}<span><b>${title}</b>${about}</span></div></label>`;
+  const row = (name, fields, note = "") =>
+    `<div class="setting"><div>${name}</div><div>${fields}${note && `<p class="setting-note" id="${note}" aria-live="polite"></p>`}</div></div>`;
+  const seats = map([3, 4, 5, 6, 7], (n) => `<label><input type="radio" name="capacity" value="${n}" ${n === g.capacity ? "checked" : ""}><div>${n}</div></label>`);
+  const group = (symbol, title, rows) => `<section class="settings"><h3>${icon(symbol)}${title}</h3>${rows}</section>`;
   return `<form id="game-form">
  <section class="presets"><b>Quick setup</b>${map(Object.entries(presets), ([k, p]) => btn(`<b>${p.name}</b>${p.about}`, "preset:" + k))}</section>
- ${row("rules", "Name your game", `<input aria-label="Game name" name="title" placeholder="Family game" maxlength="36" value="${esc(g.title)}">`)}
- ${row("lock", "Password", `<input aria-label="Room password" type="password" name="password" placeholder="${room?.locked ? "Leave empty to keep the password" : "Leave empty for an open game"}" autocomplete="new-password" maxlength="72">${room?.locked ? '<label class="unlock"><input type="checkbox" name="unlock"> Remove the password</label>' : ""}`)}
- ${row("profile", "Players", seats("capacity", [3, 4, 5, 6, 7], g.capacity))}
- ${row("dice", "Seat order", options("seating", { random: "Random", fixed: "As they joined" }, ["New neighbors in every game", "The host can shuffle by hand"], g.seating, ["dice", "profile"]))}
- ${row("library", "Expansions", options("expansions", { leaders: "Leaders", cities: "Cities", wonderpack: "Wonder Pack", edifice: "Edifice", promos: "Promos", babel: "Tower of Babel", armada: "Armada" }, ["Draft Leaders with their own powers. Adds Rome and Abu Simbel", "Black cards, debt and Diplomacy. Adds Petra and Byzantium", "Three more Wonders: Great Wall, Stonehenge and Manneken Pis", "Build one project together each Age, or pay for it. Adds Carthage and Ur", "Nine bonus guilds. With Leaders, also more Leaders and Catan", "Lay tiles that change prices, trade or military conflicts for everyone", "Fleets, islands and naval conflicts. Adds Siracusa"], g.expansions, ["profile", "lobby", "ranks", "create", "dice", "rules", "ship"]))}
- <section class="setting" id="team-options" hidden><div>${icon("react")}Teams</div><div class="options"><label><input type="checkbox" name="teams" ${g.teams ? "checked" : ""}><div>${icon("profile")}<span><b>Teams of two</b>Partners sit side by side, share what they hold and add up their points</span></div></label></div></section>
- <section class="setting" id="leader-options" hidden><div>${icon("profile")}Extra Leaders</div><div class="options">${tick("expert", g.expert, "ranks", "Expert", "+15 cards")}${tick("bonus", g.bonus, "lobby", "Cities", "+6 cards")}</div></section>
- <div class="available-boards" aria-live="polite"></div>
- ${row("dice", "Choosing Wonders", options("mode", modes, ["Deal a Wonder to each player", "Choose from Wonders only you see", "Claim any available Wonder", "Everyone keeps one of three at the same time"], g.mode, ["dice", "library", "profile", "history"]))}
- <section class="setting" id="offer-settings" hidden><div>${icon("dice")}Wonders offered</div><div>${seats("choice_count", [2, 3], g.choice_count || 2, " Wonders")}<p id="offer-limit" aria-live="polite"></p></div></section>
- ${row("sun", "Wonder sides", options("sides", sideNames, ["Choose after Wonders are assigned", "Day side for everyone", "Night side for everyone"], g.sides, ["dice", "sun", "moon"]))}
- ${row("time", "Turn timer", options("pace", paces, ["Take as long as you like", "5s + 3s per card in hand", "10s + 5s per card in hand", "30s + 15s per card in hand"], g.pace))}
- <p id="timer-info"></p>
+ ${group("lobby", "Room",
+   row("Name", `<input aria-label="Game name" name="title" placeholder="Family game" maxlength="36" value="${esc(g.title)}">`) +
+   row("Password", `<input aria-label="Room password" type="password" name="password" placeholder="${room?.locked ? "Leave empty to keep the password" : "Leave empty for an open game"}" autocomplete="new-password" maxlength="72">${room?.locked ? '<label class="unlock"><input type="checkbox" name="unlock"> Remove the password</label>' : ""}`) +
+   row("Players", `<div class="seats">${seats}</div>`, "seat-note") +
+   row("Seat order", options("seating", { random: "Random", fixed: "As they joined" }, ["New neighbors every game", "The host can shuffle"], g.seating)) +
+   row("Turn timer", options("pace", paces, ["Take as long as you like", "5s + 3s per card", "10s + 5s per card", "30s + 15s per card"], g.pace), "timer-info"))}
+ ${group("library", "Expansions",
+   row("Add to the game", options("expansions", { leaders: "Leaders", cities: "Cities", wonderpack: "Wonder Pack", edifice: "Edifice", promos: "Promos", babel: "Tower of Babel", armada: "Armada" }, ["Draft people with powers", "Black cards and debt", "Three more Wonders", "Projects you build together", "Extra guilds and Leaders", "Tiles that change the rules", "Ships, islands and sea battles"], g.expansions)) +
+   row("Extra Leaders", `<div class="options" id="leader-options">${tile("checkbox", "expert", "on", g.expert, "Expert", "15 more cards")}${tile("checkbox", "bonus", "on", g.bonus, "Cities", "6 more cards")}</div>`, "leader-note") +
+   row("Teams", `<div class="options" id="team-options">${tile("checkbox", "teams", "on", g.teams, "Teams of two", "Partners add up their points")}</div>`, "team-note"))}
+ ${group("ranks", "Wonders",
+   row("How to choose", options("mode", { random: "Random", choice2: "Choose from 2", choice3: "Choose from 3", pick: modes.pick, draft: modes.draft }, ["One is dealt to you", "Two that only you see", "Three that only you see", "Claim any that is left", "Keep one of three"], g.mode === "choice" ? "choice" + g.choice_count : g.mode), "offer-limit") +
+   row("Sides", options("sides", sideNames, ["Each player decides", "Day for everyone", "Night for everyone"], g.sides)) +
+   '<div class="available-boards"></div>')}
  <div class="error" role="alert"></div><div class="actions create-actions"><p id="game-summary" aria-live="polite"></p>${room ? btn("Cancel", "closePanel") : btn("Cancel", "nav:lobby")}<button class="primary">${room ? "Save changes" : icon("plus") + " Create game"}</button></div>
  ${room ? "<p>Guests are asked to get ready again after a rule change.</p>" : ""}</form>`;
 }
 function readForm(form) {
   const fd = new FormData(form);
   const seats = { capacity: Number(fd.get("capacity")), expansions: fd.getAll("expansions") };
+  const [, mode, count] = fd.get("mode").match(/^(\D+)(\d?)$/);
   return {
     ...Object.fromEntries(fd),
     ...seats,
-    choice_count: Number(fd.get("choice_count")),
+    mode,
+    choice_count: Number(count) || 2,
     teams: fd.has("teams") && teamSeats(seats),
     expert: fd.has("expert"),
     bonus: fd.has("bonus"),
@@ -596,38 +606,45 @@ function readForm(form) {
 function watchForm(op, seated = 0) {
   const form = $("#game-form");
   let desiredSeats = Number(form.elements.capacity.value);
+  const applies = (id, on, note, why) => {
+    $(id).inert = !on;
+    $(note).textContent = on ? "" : why;
+  };
   function updateOptions(e) {
     if (e?.target.name === "capacity") desiredSeats = Number(e.target.value);
     const g = readForm(form),
-      exclusive = g.mode === "choice",
       modules = g.expansions.sort().join(",");
-    $("#offer-settings").hidden = !exclusive;
     const [base, each] = { blitz: [5, 3], normal: [10, 5], casual: [30, 15] }[g.pace] || [];
-    $("#timer-info").hidden = !base;
-    $("#timer-info").textContent =
-      `The first turn lasts ${base + each * handSize(modules)} seconds and later turns are shorter. If you run out of time, the game plays the first move you could make.`;
-    $("#leader-options").hidden = !modules.includes("leaders");
-    $("#bonus-leaders").hidden = !modules.includes("cities");
+    $("#timer-info").textContent = base
+      ? `The first turn lasts ${base + each * handSize(modules)} seconds. When time runs out, the game plays for you.`
+      : "The game waits for everyone.";
+    applies("#leader-options", modules.includes("leaders"), "#leader-note", "Needs the Leaders expansion.");
+    form.elements.bonus.closest("label").inert = !modules.includes("cities");
     const boards = hub.board_pools?.[modules];
     const pool = boards?.length ?? 7;
-    $(".available-boards").innerHTML = boards
-      ? `<details><summary>${pool} Wonders${modules.includes("leaders") ? ` · ${leaderCount(g)} Leaders` : ""}</summary><div class="board-strip">${map(boards, (w) => `<span ${sceneryStyle(w)}>${esc(cityName(w))}</span>`)}</div></details>`
-      : "";
-    const sizes = form.elements.choice_count;
-    sizes[1].disabled = pool < 9;
-    if (sizes[1].disabled) sizes[0].checked = true;
-    const count = Number(sizes.value);
-    const limit = exclusive ? Math.min(7, Math.floor(pool / count)) : 7;
+    const strip = map(boards || [], (w) => `<span ${sceneryStyle(w)}>${esc(cityName(w))}</span>`);
+    const label = `See all ${pool} Wonders`;
+    if ($(".available-boards summary")?.textContent !== label) {
+      const open = $(".available-boards details")?.open;
+      $(".available-boards").innerHTML = `<details ${open ? "open" : ""}><summary>${label}</summary><div class="board-strip">${strip}</div></details>`;
+    }
+    const three = [...form.elements.mode].find((m) => m.value === "choice3");
+    three.disabled = pool < 9;
+    if (three.disabled && three.checked) {
+      form.elements.mode.value = "choice2";
+      return updateOptions(e);
+    }
+    const limit = g.mode === "choice" ? Math.min(7, Math.floor(pool / g.choice_count)) : 7;
     for (const seat of form.elements.capacity) {
       const n = Number(seat.value);
       seat.disabled = n > limit || n < seated;
       seat.checked = n === Math.min(desiredSeats, limit);
     }
-    $("#team-options").hidden = !teamSeats(readForm(form));
-    $("#offer-limit").textContent =
-      `${pool} Wonders available · Up to ${limit} players. Each player is offered ${count} of their own.${pool < 9 ? " Turn on expansions for more." : ""}`;
+    applies("#team-options", teamSeats(readForm(form)), "#team-note", "Needs Armada, and 4 or 6 players.");
+    $("#seat-note").textContent = limit < 7 ? `Up to ${limit}, so that everyone gets ${g.choice_count} of the ${pool} Wonders to choose from.` : "Bots can fill empty seats.";
+    $("#offer-limit").textContent = pool < 9 ? "Choosing from 3 needs more Wonders. Add an expansion that has some." : `${pool} Wonders are in the game.`;
     $("#game-summary").innerHTML =
-      `<b>${form.elements.capacity.value} players</b> · ${g.expansions.map((k) => expand[k]).join(", ") || "Base game"}${readForm(form).teams ? " · Teams of two" : ""} · ${paces[g.pace]}`;
+      `<b>${form.elements.capacity.value} players</b> · ${g.expansions.length === form.querySelectorAll("[name=expansions]").length ? "All expansions" : g.expansions.map((k) => expand[k]).join(", ") || "Base game"}${readForm(form).teams ? " · Teams of two" : ""} · ${paces[g.pace]}`;
     for (const [k, p] of Object.entries(presets))
       $(`[data-cmd="preset:${k}"]`).classList.toggle(
         "selected",
@@ -646,7 +663,7 @@ function watchForm(op, seated = 0) {
 }
 function createGame() {
   main.innerHTML =
-    heading("create", "Second edition rules. Bots can fill empty seats.") +
+    heading("create", "Second edition rules.") +
     gameForm(defaults);
   watchForm("create");
 }
@@ -660,7 +677,7 @@ function roomOptions(s) {
   return `<section class="game-options"><div><b>${icon("options")}Game options</b><div class="chips">
  ${chip("library", s.expansions.length > 1 ? s.expansions.slice(1).map((x) => expand[x]).join(", ") : "Base game")}
  ${s.expansions.includes("leaders") ? chip("ranks", leaderCount(s) + " Leaders") : ""}
- ${chip("dice", modes[s.mode] + (s.mode === "choice" ? " of " + s.choice_count : ""))}
+ ${chip("dice", modes[s.mode] + (s.mode === "choice" ? " " + s.choice_count : ""))}
  ${chip(s.sides === "B" ? "moon" : "sun", s.sides === "free" ? "Day or Night" : day(s.sides) + " sides")}
  ${chip("time", paces[s.pace])}${chip("profile", s.capacity + " players" + (s.seating === "random" ? " · random order" : ""))}${s.teams ? chip("react", "Teams of two") : ""}${s.locked ? chip("lock", "Password") : ""}</div></div>
  ${s.me === 0 && s.drafting == null ? btn("Change", "settings") : ""}</section>`;
@@ -791,7 +808,7 @@ async function api(op, props = {}, background = false) {
       return;
     }
     if (s.error) {
-      if (op === "sync") {
+      if (op === "sync" || (op === "watch" && state)) {
         go("lobby");
         after = refresh;
       } else if (op === "inspect") history.replaceState(null, "", location.pathname);
@@ -806,7 +823,7 @@ async function api(op, props = {}, background = false) {
       }
       return;
     }
-    if (s.left || s.players?.[s.me].away === "left") {
+    if (s.left || (!s.watching && s.players?.[s.me].away === "left")) {
       state = null;
       go("lobby");
       after = refresh;
@@ -882,7 +899,7 @@ async function api(op, props = {}, background = false) {
       (state?.drafting == null) !== (s.drafting == null) ||
       // Another player's pick must not close the Wonder you are reading about.
       (s.drafting && !s.offer.includes(state?.offer[0])) ||
-      op !== "sync"
+      !["sync", "watch"].includes(op)
     )
       dialog.close();
     const previous = state;
@@ -1017,7 +1034,7 @@ let unreadTeam = false;
 const newest = (list) => JSON.stringify(list.at(-1) ?? null);
 // Partners also share a private chat, once the teams are fixed.
 const teamCode = (s) => (s?.teams && s.phase !== "lobby" && !s.players[mateOf(s, s.me)].bot ? s.code + ":team" : null);
-const atTable = () => ["playing", "setup"].includes(state?.phase);
+const atTable = () => ["playing", "setup"].includes(state?.phase) && !state.watching;
 const askChat = (channel, message, latest = false) =>
   post({
     op: "chat",
@@ -1361,7 +1378,7 @@ function turnStatus(s) {
   if (people.length < 2) return "";
   const done = people.filter((i) => !s.waiting.includes(i)).length;
   const row = (p, i) =>
-    `<li>${avatar(p.avatar ?? i)}<b>${i === s.me ? "You" : esc(p.name)}</b>${turnMark(s, i) || `<span>${automatic(p) ? "Bot" : "Nothing to choose"}</span>`}${pingButton(s, i)}</li>`;
+    `<li>${avatar(p.avatar ?? i)}<b>${logName(s, i)}</b>${turnMark(s, i) || `<span>${automatic(p) ? "Bot" : "Nothing to choose"}</span>`}${pingButton(s, i)}</li>`;
   return `<div class="turn-status${whoOpen ? " open" : ""}"><button type="button" data-cmd="who" aria-expanded="${whoOpen}">${icon("time")}${done} of ${people.length} done</button><ul>${map(s.players, row)}</ul></div>`;
 }
 function showWho(open) {
@@ -1374,7 +1391,7 @@ document.addEventListener("pointerdown", (e) => {
   if (whoOpen && !e.target.closest(".turn-status")) showWho(false);
 });
 const pingButton = (s, i) =>
-  s.waiting.includes(i) && i !== s.me
+  s.waiting.includes(i) && i !== s.me && !s.watching
     ? btn(`${icon("bell")}Ping`, "ping:" + i, "ping")
     : "";
 // In a draft by turns, show who is next and your own Wonder.
@@ -1501,7 +1518,7 @@ function lobby(s) {
   return `<div class="bar"><div><h2>${esc(s.title)}</h2></div>
  <div class="code"><small>Room code</small><strong>${s.code}</strong>${btn(local ? "How to share" : "Copy link", "copy")}</div></div>
  ${roomOptions(s)}
- <div class="lobbyGrid ${drafting || (offer && !me.wonder) ? "choosing" : ""}"><section><header class="room-prompt"><h3>${prompt}</h3>${note && `<p>${note}</p>`}</header>
+ <div class="lobbyGrid ${drafting || (offer && !me.wonder) ? "choosing" : ""}"><section>${gathering ? "" : `<header class="room-prompt"><h3>${prompt}</h3>${note && `<p>${note}</p>`}</header>`}
  ${gathering ? beforeStart(s) : choose ? wonderOffer(s, me) : draftProgress(s, me)}</section>
  <aside><div class="bar"><h3>Players · ${s.players.length}/${s.capacity}</h3>${host && !drafting ? `<div class="add-seats">${btn("+ Bot", "bot", "", s.players.length >= s.capacity)}${btn("+ AI agent", "inviteAgent", "", s.players.length >= s.capacity)}</div>` : ""}</div>
  ${map(s.players, (p, i) => `${s.teams && i % 2 === 0 ? `<h4 class="team-name">Team ${i / 2 + 1}</h4>` : ""}<div class="row">${avatar(p.avatar)}<div><b>${esc(p.name)}${i === s.me ? " (you)" : ""}</b>${socialLinks(p.links, p.name)}${gathering ? "" : `<div>${seatLine(p, i)}</div>`}</div><span>${status(p, i)}</span>${pingButton(s, i)}${host && s.teams && !drafting && i > 1 ? `<button type="button" class="clear" data-cmd="up:${i}" title="Move ${esc(p.name)} up one seat" aria-label="Move ${esc(p.name)} up one seat">↑</button>` : ""}${host && i ? `<button type="button" class="clear" data-cmd="remove:${i}" title="Remove ${esc(p.name)}" aria-label="Remove ${esc(p.name)}">×</button>` : ""}</div>`)}
@@ -1537,7 +1554,7 @@ function beforeStart(s) {
     s.expansions.includes("leaders") && "Everyone drafts four Leaders.",
     `Age I starts with ${handSize(s.expansions)} cards each.`,
   ].filter(Boolean);
-  return `<div class="before-start"><div class="seats-ahead"><h4>${drawn ? "In this game" : "Seating"}</h4><div><span>${drawn ? "Seats are drawn when the game starts" : "Cards go left in Ages I and III, right in Age II"}</span><ul>${seats.join("")}</ul></div><p>${s.teams ? "You trade with both neighbors, but never fight your partner." : n > 2 ? "You trade and fight with the neighbors on your left and right." : "You trade and fight with your two neighbors."}</p></div>
+  return `<div class="before-start"><div class="seats-ahead"><h4>Seats</h4><div><span>${drawn ? "Drawn at the start" : "Cards go left, then right, then left"}</span><ul>${seats.join("")}</ul></div><p>${s.teams ? "You trade with both neighbors, but never fight your partner." : n > 2 ? "You trade and fight with the neighbors on your left and right." : "You trade and fight with your two neighbors."}</p></div>
  <div class="next-steps"><h4>What happens next</h4><ol>${map(steps, (t) => `<li>${t}</li>`)}</ol>${btn("Card guide", "catalog")}</div></div>
  <h4>${pool.length} Wonders in this game</h4><div class="wonder-pool">${map(pool, (w, k) => `<button type="button" data-cmd="compare:${k}" title="Compare the sides of ${esc(cityName(w))}" ${sceneryStyle(w)}><span>${esc(cityName(w))}</span></button>`)}</div>`;
 }
@@ -1594,7 +1611,9 @@ const controlButton = (symbol, label, cmd, name = label) =>
   `<button type="button" data-cmd="${cmd}" aria-label="${name}">${icon(symbol)}<span>${label}</span></button>`;
 function tableControls(s) {
   const buttons = [];
-  if (!s.solo) {
+  if (s.watching) {
+    // Someone without a seat cannot talk at the table.
+  } else if (!s.solo) {
     buttons.push(controlButton("react", "React", "reactMenu"), controlButton("chat", "Chat", "roomChat"));
   } else if (s.suggestion != null) {
     buttons.push(controlButton("sun", "Hint", "hint"));
@@ -1602,7 +1621,8 @@ function tableControls(s) {
   buttons.push(controlButton("history", "Log", "history"));
   if (s.phase === "playing") buttons.push(controlButton("score", "Scores", "scoreNow"));
   buttons.push(controlButton("library", "Guide", "catalog", "Card guide"));
-  if (s.phase === "playing") {
+  if (s.watching) buttons.push(controlButton("logout", "Stop", "nav:lobby", "Stop watching"));
+  else if (s.phase === "playing") {
     if (s.shown) buttons.push(controlButton("profile", "Partner", "partner"));
     if (s.reserve.length) buttons.push(controlButton("ranks", "Leaders", "reserve"));
     buttons.push(s.solo ? controlButton("lobby", "Lobby", "nav:lobby") : controlButton("logout", "Leave", "leaveRoom"));
@@ -1628,7 +1648,7 @@ const turnMark = (s, i) =>
       : '<span class="turn-mark done" title="Has chosen">✓ Done</span>';
 // Your own numbers belong to your city, not to the row of opponents.
 function myBar(s, c) {
-  return `<button type="button" class="my-city mine" data-cmd="city:${s.me}" title="Your city">${reaction(s, s.me)}${avatar(s.players[s.me].avatar ?? s.me)}<span><small>Your city</small><strong>${esc(cityName(c.wonder))} · ${c.score_breakdown.total} VP</strong></span>${stats(c)}${resources(c)}<span class="stage-count">▰ ${c.stages_built}/${c.board.stages.length} stages</span></button>`;
+  return `<button type="button" class="my-city mine" data-cmd="city:${s.me}" title="${isYou(s, s.me) ? "Your city" : esc(c.name)}">${reaction(s, s.me)}${avatar(s.players[s.me].avatar ?? s.me)}<span><small>${isYou(s, s.me) ? "Your city" : esc(c.name)}</small><strong>${esc(cityName(c.wonder))} · ${c.score_breakdown.total} VP</strong></span>${stats(c)}${resources(c)}<span class="stage-count">▰ ${c.stages_built}/${c.board.stages.length} stages</span></button>`;
 }
 // Where the game stands: the Age, the turn, and who gets your cards next.
 function turnHead(s) {
@@ -1660,8 +1680,8 @@ function turnHead(s) {
   );
   return `<div class="turn-head">${done ? "" : `<span class="age-seal age-${draft ? 0 : s.age}" aria-hidden="true">${draft ? icon(tiles ? "library" : "ranks") : names[s.age]}</span>`}
  <div><h2>${title}${done ? "" : ` <span class="step">${step}</span>`}</h2>
- ${done || !counted ? "" : `<div class="turn-line"><span class="pips" aria-hidden="true">${pips}</span>${last ? `<span class="passing">${draft ? "Last pick" : s.age === 3 ? "Last turn of the game" : "Last turn of this Age"}</span>` : `<span class="passing ${side}">${side === "left" ? "<b>←</b>" : ""}<span>You pass ${side} to ${avatar(next.avatar ?? seatOn(s, side))} ${esc(next.name)}</span>${side === "right" ? "<b>→</b>" : ""}</span>`}${s.discard_size ? `<span class="pile" title="Everyone sees how many cards are in the discard pile, but not which ones."><i class="card-back" aria-hidden="true"></i><span>Discard pile</span> ${s.discard_size}</span>` : ""}</div>`}
- <small>${s.solo ? "Practice · Unranked" : `<span class="room-title">${esc(s.title)} · </span>Room ${s.code}`}${s.round > 1 ? ` · ${ordinal(s.round)} game here` : ""}</small></div></div>`;
+ ${done || !counted ? "" : `<div class="turn-line"><span class="pips" aria-hidden="true">${pips}</span>${last ? `<span class="passing">${draft ? "Last pick" : s.age === 3 ? "Last turn of the game" : "Last turn of this Age"}</span>` : `<span class="passing ${side}">${side === "left" ? "<b>←</b>" : ""}<span>${s.watching ? "Cards go" : "You pass"} ${side} to ${avatar(next.avatar ?? seatOn(s, side))} ${esc(next.name)}</span>${side === "right" ? "<b>→</b>" : ""}</span>`}${s.discard_size ? `<span class="pile" title="Everyone sees how many cards are in the discard pile, but not which ones."><i class="card-back" aria-hidden="true"></i><span>Discard pile</span> ${s.discard_size}</span>` : ""}</div>`}
+ <small>${s.solo ? "Practice · Unranked" : `<span class="room-title">${esc(s.title)} · </span>Room ${s.code}`}${s.watchers?.length ? ` · <span title="${esc(s.watchers.join(", "))}">${s.watchers.length} watching</span>` : ""}${s.round > 1 ? ` · ${ordinal(s.round)} game here` : ""}</small></div></div>`;
 }
 function game(s, previous) {
   let me = s.cities[s.me],
@@ -1676,6 +1696,7 @@ function game(s, previous) {
     const left = (i - s.me + n) % n;
     return left <= n / 2 ? Math.max(0, 2 * left - 1) : 2 * (n - left);
   };
+  const watched = `<section class="watching"><b>Watching</b>${map(s.players, (p, i) => `<button type="button" data-cmd="watchSeat:${i}" aria-pressed="${i === s.me}">${avatar(p.avatar ?? i)}${esc(p.name)}${turnMark(s, i)}</button>`)}<p>Hands stay secret until cards are played.</p></section>`;
   // A one-off decision goes above your city, where it is seen without scrolling.
   const yourTurn = `<div class="bar"><h3>${picked ? (["loss", "victory", "choice", "tile"].includes(s.decision) || picked.tokens ? "Decision" : esc(picked.name)) + " chosen" : s.extra_card ? "Choose the first card · You’ll play the other next" : s.decision === "loss" && s.actions.length ? `You lose ${coinCount(s.actions[0].value + s.actions[0].debt)}` : s.actions.length ? promptText[s.decision] : "Nothing to choose this time"}</h3>${turnStatus(s)}${s.waiting.includes(s.me) ? "" : waitingFor(s)}
  ${freezeButton(s)}${picked ? btn("Undo choice", "undo") : `<span class="purse">${s.hand.length ? coinCount(me.coins) + nextStage(me) : ""}</span>`}</div>
@@ -1711,11 +1732,11 @@ function game(s, previous) {
  ${reaction(s, i)}<div class="seat-strip">${avatar(s.players[i].avatar ?? i)}<small>${i === mateOf(s, s.me) ? "Partner" : i === (s.me + 1) % n ? "Left" : i === (s.me + n - 1) % n ? "Right" : cityName(c.wonder)}${seatTag(s, i)}</small>
  <strong>${esc(c.name)}</strong> <span>${c.score_breakdown.total} VP</span>${turnMark(s, i)}</div>${stats(c)}<div class="res">${resources(c, true)}</div>${miniStacks(s, c)}</button>${previewCity(s, c)}</div>`,
  )}</div>
- ${isSpecialDecision(s) ? yourTurn : ""}
+ ${!s.watching && isSpecialDecision(s) ? yourTurn : ""}
  ${lastTurn(s)}
  ${myBar(s, me)}
  ${cityView(s, me, previous)}
- ${done || isSpecialDecision(s) ? "" : yourTurn}`;
+ ${s.watching ? watched : done || isSpecialDecision(s) ? "" : yourTurn}`;
 }
 function city(i) {
   const s = state,
@@ -1725,7 +1746,7 @@ function city(i) {
   // Seats in table order, so the arrows walk around the table from your left.
   const seats = s.cities.map((_, k) => (s.me + k) % n);
   const place = (j) =>
-    j === s.me ? "You" : ({ left: "Left", right: "Right" }[sideOf(s, j)] || "") + (j === mateOf(s, s.me) ? " · Partner" : "");
+    isYou(s, j) ? "You" : ({ left: "Left", right: "Right" }[sideOf(s, j)] || "") + (j === mateOf(s, s.me) ? " · Partner" : "");
   modal(`<div class="review-city" data-seat="${i}"><div class="seat-tabs">${map(seats, (j) => `<button type="button" data-cmd="city:${j}" class="${j === i ? "selected" : ""}" aria-pressed="${j === i}">${avatar(s.players[j].avatar ?? j)}<span>${esc(s.cities[j].name)}<small>${place(j)}</small></span></button>`)}</div>
  <h3>${esc(cityName(c.wonder))} · ${c.score_breakdown.total} VP</h3>${side && s.phase === "playing" ? `<div class="versus">${conflictTag(s, i)}${market(s, i)}</div>` : ""}${s.shown && i === s.partner ? partnerCards(s) : ""}${shipyardRow(s, i)}${cityView(s, c)}${citySummary(c)}</div>`);
 }
@@ -1821,6 +1842,11 @@ document.addEventListener("click", async (e) => {
     case "closeChat":
       chat.hidden = true;
       return;
+    case "hear":
+      if (!sound.on) Object.assign(sound, { on: true, music: false, effects: false });
+      return speak(arg);
+    case "watchSeat":
+      return watchGame(state.code, watchPassword, Number(arg));
     case "leaveRoom":
       if (atTable())
         return modal(
@@ -1912,7 +1938,7 @@ document.addEventListener("click", async (e) => {
       const name = s.cities[seat]?.cards[index];
       if (name)
         modal(
-          `<div class="play">${card(name, "info", true, s)}<div class="play-info"><small>${s === state && seat === s.me ? "Your city" : esc(s.cities[seat].name)}</small>${details(name, s, s === state ? countsNow(s, s.cities[seat], name) : "")}</div></div>`,
+          `<div class="play">${card(name, "info", true, s)}<div class="play-info"><small>${s === state && isYou(s, seat) ? "Your city" : esc(s.cities[seat].name)}</small>${details(name, s, s === state ? countsNow(s, s.cities[seat], name) : "")}</div></div>`,
         );
       return;
     }
@@ -2016,7 +2042,9 @@ document.addEventListener("click", async (e) => {
 // Ask for the next change at the table. The answer comes as soon as there is one.
 function watch() {
   // After a lost connection, an answer without a wait shows right away that it is back.
-  if (state) api("sync", { wait: fail ? 0 : holdFor }, true);
+  const wait = fail ? 0 : holdFor;
+  if (state?.watching) api("watch", { wait, seat: state.me, password: watchPassword }, true);
+  else if (state) api("sync", { wait }, true);
 }
 api("directory");
 let pollTimer;
@@ -2170,7 +2198,7 @@ function openGuide() {
                   : " · Random pool"),
             )
             .join(" · ");
-          return `<div class="guide-card">${card(n, "info", true, catalogData)}<div>${details(n, catalogData)}<small>${esc(c.group || deals)}</small></div></div>`;
+          return `<div class="guide-card">${card(n, "info", true, catalogData)}${details(n, catalogData, "", c.group || deals)}</div>`;
         });
     }
     $("#guide-count").textContent =

@@ -11,7 +11,7 @@
     from {
       opacity: 0.35;
       transform: translateY(12px);
-      box-shadow: 0 0 0 3px #ffdc86;
+      box-shadow: 0 0 0 3px var(--accent);
     }
   }
 }
@@ -240,7 +240,7 @@ body.playing main {
   display: none;
 }
 .wonder .board-detail:focus-visible {
-  outline: 2px solid #ffea99;
+  outline: 2px solid var(--accent);
   outline-offset: -3px;
 }
 .wonder-stages {
@@ -617,7 +617,7 @@ body:has(> .pinned) {
   position: absolute;
   inset: 0 0 auto;
   height: 1px;
-  background: linear-gradient(90deg, #0000, #8a5c1f 12% 88%, #0000);
+  background: linear-gradient(90deg, #0000, var(--surface-3) 12% 88%, #0000);
 }
 
 /* A discard pile can be much larger than a dealt hand. */

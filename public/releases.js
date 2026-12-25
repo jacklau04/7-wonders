@@ -2,6 +2,20 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.24.0",
+    date: "2026-12-25T12:33:00-05:00",
+    title: "A new look, Leaders who speak, and watching games",
+    notes: [
+      "The whole game has a new dark look with larger, clearer text. Cards and Wonders stand out more.",
+      "Watch a game you are not playing: choose Watch in Lobby → In progress. You can follow any player, but hands stay secret.",
+      "56 Leaders have their own voice and say a few words when you recruit them. Each card says where its line comes from. Turn it on under Sound.",
+      "Create game is calmer. Choices keep their size and place when you select them, and options that need an expansion say so.",
+      "Choose from 2 or 3 Wonders is now one choice, under How to choose.",
+      "How the points add up is a clear table, and every card in the Card guide has the same layout.",
+      "Ratings settle as you play more, so they match the real order of players better over time. Ratings under ten games are marked new.",
+    ],
+  },
+  {
     version: "1.23.0",
     date: "2026-12-25T12:13:00-05:00",
     title: "Host on a NAS or VPS, and a stronger Expert",

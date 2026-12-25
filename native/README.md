@@ -33,7 +33,21 @@ The network that is online now won, as one player against Hard bots at tables of
 | A random mix of expansions | 82% of 400 |
 | Base game only | 67% of 400 |
 
-It chooses a move in about 3 milliseconds in plain Python.
+It beats Easy and Medium bots in 97% and 98% of 200 games with every expansion. It chooses a move in about 3 milliseconds in plain Python.
+
+It learned from 2.97 million games against itself, with 421 million decisions, in 40 minutes on an Apple M5.
+
+### Does it know who is winning?
+
+The network also estimates how well each seat will do. `make judge && ./judge ../neural.bin` lets it play itself and compares that estimate with the result. In 1,500 games at tables of 3 to 7:
+
+| Asked at the start of | Its favorite won | The leader on points won | A guess would win |
+| --- | --- | --- | --- |
+| Age I | 39% | 21% | 22% |
+| Age II | 49% | 29% | 22% |
+| Age III | 61% | 48% | 22% |
+
+All seats play equally well here, so nobody could be right every time. The hidden cards still decide much.
 
 ## How it learns
 
@@ -52,6 +66,7 @@ It gives a number to each *part* of a move, such as "take this card", "give up t
 | `network.h`, `network.c` | What the network sees, and its arithmetic |
 | `train.c` | Self-play and learning |
 | `match.py` | Plays a trained network against the online bots |
+| `judge.c` | Tests whether the network knows who is winning |
 | `speed.c` | Times the rules, and runs `make check` |
 | `api.c` | The functions that the test calls from Python |
 

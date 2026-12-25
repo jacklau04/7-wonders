@@ -3,6 +3,7 @@
 const sound = {
   music: true,
   effects: true,
+  voices: true,
   volume: 0.5,
   track: "follow",
   // Silent until someone asks for sound in this browser.
@@ -19,6 +20,10 @@ const tracks = {
   temple: ["Temple dawn", "Bells and long low strings"],
   market: ["Harbor market", "Quick lyre with hand drums"],
   legion: ["Legion march", "Drums and a steady beat"],
+  ...supplied({
+    council: ["Quiet council", "Soft piano, good for thinking"],
+    voyage: ["Open sea", "Sweeping strings and a steady wind"],
+  }),
 };
 let speakers, musicLevel, playing;
 const clips = {};
@@ -63,6 +68,27 @@ async function playEffect(name) {
       musicLevel.gain.setTargetAtTime(musicVolume() * 0.2, now, 0.08);
       musicLevel.gain.setTargetAtTime(musicVolume(), now + 2.8, 0.5);
     }
+  } catch {}
+}
+// One Leader at a time. A new one interrupts the last.
+let speaking;
+async function speak(name) {
+  const [line] = leaderLines[name] || [];
+  if (!line) return;
+  notify(`${name}: “${line}”`);
+  if (!openSpeakers()) return;
+  try {
+    const buffer = await clip(`../voices/${name.toLowerCase()}.mp3`),
+      level = speakers.createGain(),
+      now = speakers.currentTime;
+    speaking?.stop();
+    speaking = speakers.createBufferSource();
+    speaking.buffer = buffer;
+    level.gain.value = Math.max(0.5, sound.volume) * 1.5;
+    speaking.connect(level).connect(speakers.destination);
+    speaking.start();
+    musicLevel.gain.setTargetAtTime(musicVolume() * 0.35, now, 0.1);
+    musicLevel.gain.setTargetAtTime(musicVolume(), now + buffer.duration, 0.5);
   } catch {}
 }
 const musicVolume = () => sound.volume * 0.7;
@@ -157,18 +183,21 @@ function soundPanel() {
   modal(`<form id="sound-form" method="dialog"><h2>Sound</h2>${box("music", "Music", "Keeps playing when you switch to another tab")}
  <fieldset class="music-list" ${sound.on && sound.music ? "" : "disabled"}>${map(Object.entries(tracks), ([k, [title, about]]) => `<label><input type="radio" name="track" value="${k}" ${k === (tracks[sound.track] ? sound.track : "follow") ? "checked" : ""}><span><b>${title}</b>${about}</span></label>`)}</fieldset>
  ${box("effects", "Effects", "Cards, coins, shields and a bell when someone waits for you")}
+ ${box("voices", "Leaders speak", "A few words when you recruit one")}
  <label class="volume"><b>Volume</b><input type="range" name="volume" min="0" max="1" step="0.05" value="${sound.volume}"></label></form>`);
   $("#sound-form").oninput = (e) => {
     const form = e.currentTarget.elements;
     sound.music = form.music.checked;
     sound.effects = form.effects.checked;
+    sound.voices = form.voices.checked;
     sound.volume = Number(form.volume.value);
     sound.track = form.track.value;
-    sound.on = sound.music || sound.effects;
+    sound.on = sound.music || sound.effects || sound.voices;
     $(".music-list").disabled = !sound.music;
     elsewhere = false;
     saveSound();
     if (e.target.name === "effects") playEffect("place");
+    if (e.target.name === "voices" && sound.voices) speak("Caesar");
   };
 }
 addEventListener("pagehide", keepPlace);

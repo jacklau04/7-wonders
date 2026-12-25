@@ -31,7 +31,10 @@ Three more to run by hand:
 | A rule | `vendor/wonders/engine/` and `native/rules.c` | `python3 -S test/test_native.py` |
 | What a player may see | `Table.view` in `table.py` | the unit tests |
 | Room settings | `room_options` in `server.py` and `gameForm` in `public/app.js` | `python3 -S test/settings.py` |
-| The music | `scripts/compose_music.mjs` | `node scripts/compose_music.mjs` (needs ffmpeg) |
+| The look | `public/theme.css` | Look at every page, also on a phone |
+| What a Leader says | `public/voices.js` | Record it again as an MP3 with their name in `public/voices` |
+| The rating | `elo` in `server.py` | `python3 -S scripts/check_rating.py` |
+| The music of the open-source copy | `scripts/compose_music.mjs` | `node scripts/compose_music.mjs` (needs ffmpeg) |
 
 A saved game stores its seed and its moves, and replays them when it is opened. A rule change must therefore leave older saves alone: give new rooms a new option instead of changing what an old room does.
 
@@ -52,9 +55,12 @@ A saved game stores its seed and its moves, and replays them when it is opened. 
 | `wonders.js` | Wonder boards and cities |
 | `armada.js`, `babel.js`, `edifice.js` | What each expansion adds |
 | `replay.js`, `rules.js`, `sounds.js`, `releases.js` | Replays, How to play, sound and Version history |
+| `voices.js` | What each Leader says, and where the line comes from |
 | `card-data.js`, `card-prints.js` | Generated. Do not edit |
 
-The styles load from general to specific: `base`, `lobby`, `city`, `cards`, `table`, `choices`, one for each expansion, `details`, `replay`, `leaderboard`, and `phone` last.
+`theme.css` holds the colors, sizes and fonts that every page uses by name. It knows nothing about 7 Wonders, so another game can start from a copy. Cards, boards and tokens keep their own colors.
+
+The styles load from general to specific: `theme`, `base`, `lobby`, `city`, `cards`, `table`, `choices`, one for each expansion, `details`, `replay`, `leaderboard`, `watch`, and `phone` last.
 
 ## Names
 

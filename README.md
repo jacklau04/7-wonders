@@ -62,6 +62,6 @@ AI agents          ──►  agents.py ──┘       └──►  neural.py 
 
 ## License
 
-The code is open source under the MIT license. The fonts have [their](public/OFL.txt) [own](public/type/LICENSE-cinzel.txt). 7 Wonders was designed by Antoine Bauza and is published by Repos Production, which has no part in this fan project.
+The code is open source under the MIT license. The fonts have [their](public/OFL.txt) [own](public/type/LICENSE-bricolage.txt). 7 Wonders was designed by Antoine Bauza and is published by Repos Production, which has no part in this fan project.
 
 The engine is adapted from [Patrick Godau's wonders](https://github.com/godaup/wonders) under the [MIT license](vendor/LICENSE).

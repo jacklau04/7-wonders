@@ -146,7 +146,7 @@
     align-items: center;
     gap: 0.125rem 0.5rem;
     padding: 0.25rem 0.5rem 0.375rem;
-    border-top: 1px solid #ffffff24;
+    border-top: 1px solid var(--line);
     font-size: var(--text-xs);
   }
   .rival > .market > div {
@@ -157,7 +157,7 @@
   }
   .rival > .market small {
     width: 100%;
-    color: #e2bd6d;
+    color: var(--label);
   }
   .rival > .market .piece {
     width: 1.0625rem;
@@ -184,7 +184,7 @@
     order: 9;
     margin: 0 calc(-1 * var(--gutter));
     padding-inline: var(--gutter);
-    background: #dcc9a9;
+    background: var(--surface-3);
   }
   body.playing .docked > .bar:not(:first-child) {
     bottom: var(--hand);
@@ -192,8 +192,8 @@
     gap: 0.5rem;
     margin-top: auto;
     padding-block: 0.375rem;
-    border-top: 1px solid var(--edge-strong);
-    box-shadow: 0 -2px 16px #3a240a26;
+    border-top: 1px solid var(--line-strong);
+    box-shadow: 0 -2px 16px #0003;
   }
   .docked > .bar h3 {
     flex: 1;
@@ -493,6 +493,16 @@
   }
   #replay .replay-ages button {
     min-height: 1.75rem;
+  }
+}
+/* Above the hand, which a message would cover. */
+@media (max-width: 660px) {
+  body.playing #notice:not(:empty) {
+    bottom: auto;
+    top: 3.75rem;
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+    box-shadow: var(--lift-2);
   }
 }
 @media (max-width: 340px) {

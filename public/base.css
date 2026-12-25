@@ -1,26 +1,6 @@
 * {
   box-sizing: border-box;
 }
-:root {
-  /* Everything is sized in rem, so the whole table grows on a large screen. */
-  font-size: max(100%, min(1vw, 1.78vh));
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-md: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.3125rem;
-  --text-2xl: 1.5rem;
-  --text-3xl: 1.875rem;
-  --text-4xl: 2.375rem;
-  font-family: Figtree, system-ui, sans-serif;
-  color-scheme: dark;
-  --gold: #f2cb83;
-  --line: #ffffff2a;
-  --mute: #c0cdd5;
-  --ink: #081724;
-  color: #fff7e9;
-  background: var(--ink);
-}
 @media (pointer: coarse) {
   button,
   select {
@@ -30,7 +10,7 @@
 body {
   margin: 0;
   min-height: 100dvh;
-  background: radial-gradient(ellipse at top, #203b4a, transparent 75%);
+  background: radial-gradient(ellipse at top, var(--surface), transparent 75%);
 }
 .bar,
 .row,
@@ -49,11 +29,9 @@ a {
   text-decoration: none;
 }
 a:hover {
-  color: var(--gold);
+  color: var(--label);
 }
 small {
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
   font-weight: 700;
 }
 main {
@@ -63,11 +41,11 @@ main {
 }
 small {
   font-size: var(--text-xs);
-  color: var(--gold);
+  color: var(--label);
 }
 h1,
 h2 {
-  font-family: Georgia, serif;
+  font-family: var(--title);
   font-weight: 400;
   letter-spacing: -0.04em;
   margin: 0.3125rem 0;
@@ -91,16 +69,16 @@ p,
 .res {
   font-size: var(--text-sm);
   line-height: 1.55;
-  color: var(--mute);
+  color: var(--text-2);
 }
 form,
 aside,
 dialog {
-  background: #0b1c2df5;
-  border: 1px solid #dfc28c59;
+  background: var(--inset);
+  border: 1px solid var(--line);
   padding: 1.5rem;
   border-radius: var(--r-l);
-  box-shadow: 0 20px 54px #04091040;
+  box-shadow: 0 20px 54px #0003;
 }
 form {
   display: grid;
@@ -113,7 +91,7 @@ input {
   border: 1px solid var(--line);
   padding: 0.625rem 0.9375rem;
   border-radius: var(--r-m);
-  background: #ffffff09;
+  background: var(--hover);
   min-width: 0;
 }
 button {
@@ -127,8 +105,8 @@ button {
 }
 button:hover:not(:disabled),
 .action:hover {
-  border-color: var(--gold);
-  background-color: #dcb46724;
+  border-color: var(--label);
+  background-color: var(--hover);
 }
 button:disabled {
   cursor: default;
@@ -136,13 +114,13 @@ button:disabled {
 }
 button:focus-visible,
 input:focus {
-  outline: 2px solid var(--gold);
+  outline: 2px solid var(--label);
   outline-offset: 2px;
 }
 button.primary {
-  background: linear-gradient(110deg, #ffe2a4, #edb663);
-  color: #271905;
-  border-color: #ffd996;
+  background: linear-gradient(110deg, var(--surface-2), var(--surface-3));
+  color: var(--text);
+  border-color: var(--accent);
   font-size: var(--text-md);
   font-weight: 750;
   padding: 0.875rem 1rem;
@@ -163,7 +141,7 @@ label {
 em {
   font-style: normal;
   font-size: var(--text-xs);
-  color: #b6c5cf;
+  color: var(--label);
   font-weight: 400;
   margin-left: 0.3125rem;
 }
@@ -172,17 +150,17 @@ input:not([type="checkbox"]) {
   width: 100%;
   margin-top: 0.5rem;
   padding: 0.8125rem 0.75rem;
-  background: #030e18ad;
+  background: var(--inset);
   font-weight: 400;
   font-size: var(--text-md);
 }
 input::placeholder {
-  color: #96a7b4;
+  color: var(--label);
 }
 input[type="checkbox"] {
   width: 1.0625rem;
   height: 1.0625rem;
-  accent-color: var(--gold);
+  accent-color: var(--label);
   margin: 0;
 }
 fieldset {
@@ -197,13 +175,13 @@ fieldset label {
   display: flex;
   align-items: center;
   gap: 0.4375rem;
-  color: #e0e8ed;
+  color: var(--text);
   cursor: pointer;
 }
 .subtle,
 .clear {
   background: none;
-  color: var(--gold);
+  color: var(--label);
   border: 0;
   padding: 0.3125rem;
 }
@@ -213,7 +191,7 @@ fieldset label {
 }
 .code strong {
   font-size: var(--text-2xl);
-  color: #ffe7b3;
+  color: var(--label);
   letter-spacing: 0.1em;
 }
 .lobbyGrid {
@@ -266,14 +244,14 @@ fieldset label {
   font-size: var(--text-sm);
 }
 .choice.chosen {
-  box-shadow: inset 0 0 0 2px var(--gold);
-  border-color: var(--gold);
+  box-shadow: inset 0 0 0 2px var(--label);
+  border-color: var(--label);
 }
 .choice.chosen:before {
   content: "✓";
   color: #132230;
   border-radius: 50%;
-  background: var(--gold);
+  background: var(--label);
   width: 1.375rem;
   height: 1.375rem;
   display: grid;
@@ -288,7 +266,7 @@ fieldset label {
 }
 .row span {
   margin-left: auto;
-  color: var(--gold);
+  color: var(--label);
   font-size: var(--text-sm);
 }
 .row button {
@@ -328,11 +306,11 @@ dialog {
   width: min(40rem, 95vw);
   max-height: 90dvh;
   color: inherit;
-  background: #0b1d2e;
+  background: var(--inset);
   overflow-wrap: anywhere;
 }
 dialog::backdrop {
-  background: #000b;
+  background: var(--inset);
   backdrop-filter: blur(3px);
 }
 /* It stays in the corner while a long window scrolls. */
@@ -346,7 +324,7 @@ dialog::backdrop {
   margin: -0.875rem -0.8125rem -1.25rem auto;
   padding: 0;
   font-size: var(--text-xl);
-  background: #0c1e32;
+  background: var(--surface);
 }
 article {
   padding-top: 1rem;
@@ -370,7 +348,7 @@ article .hand {
   font-weight: 400;
 }
 .action {
-  background: #1e4058;
+  background: var(--surface);
 }
 .scroll {
   overflow: auto;
@@ -389,7 +367,7 @@ td {
 }
 tr:last-child,
 th {
-  color: var(--gold);
+  color: var(--label);
   font-weight: bold;
 }
 td:first-child,
@@ -404,8 +382,8 @@ th:first-child {
   bottom: 1.5rem;
   left: 50%;
   transform: translateX(-50%);
-  color: var(--ink);
-  background: #ffe4ba;
+  color: var(--text);
+  background: var(--surface-2);
   border-radius: var(--r-m);
   padding: 0.875rem 1.375rem;
   z-index: 3;

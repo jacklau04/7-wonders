@@ -729,7 +729,12 @@ function effectRows(n, view) {
     return effectRow(effectSymbol(e, l, n, d), when, esc(words[0].toUpperCase() + words.slice(1)));
   });
 }
-function details(n, view = state, extra = "") {
+// Their words, with where they come from, and their voice.
+function leaderQuote(n) {
+  const [line, source] = leaderLines[n] || [];
+  return line ? `<blockquote class="quote"><button type="button" data-cmd="hear:${esc(n)}" aria-label="Hear ${esc(n)}" title="Hear ${esc(n)}">${icon("sound")}</button><p>“${esc(line)}”<small>${esc(source || "Written for this game")}</small></p></blockquote>` : "";
+}
+function details(n, view = state, extra = "", source = "") {
   const d = printFor(n, view),
     color = view.cards[n].color;
   const cost = view.cards[n].text.find((l) => l.startsWith("Cost"))?.slice(6);
@@ -739,10 +744,10 @@ function details(n, view = state, extra = "") {
       : /^1 coin (per|for each) /.test(cost)
         ? `${coinCount(1)}<i>${cost.slice(7)}</i>`
         : /coin/.test(cost || "")
-          ? stageSymbols(cost)
+          ? stageSymbols(cost) + (/,/.test(cost) ? `<i>${esc(cost.toLowerCase())}</i>` : "")
           : `${stageSymbols(cost || "")}<i>${esc((cost || "").toLowerCase())}</i>`;
-  return `<div class="card-details"><header><small class="kind ${color}">${types[color] || `Level ${view.cards[n].level || catalogData.islands[n].level} island`}</small><strong>${esc(n)}</strong></header>
- ${effectRows(n, view)}<div class="facts">${cost ? factRow("Cost", price) : ""}${d.requires ? factRow("Chain", `Free if you have ${esc(d.requires)}`) : ""}${d.chains ? factRow("Later", `Makes ${esc(d.chains.join(" and "))} free`) : ""}</div>${extra}</div>`;
+  return `<div class="card-details"><header><small class="kind ${color}">${types[color] || `Level ${view.cards[n].level || catalogData.islands[n].level} island`}</small>${source && `<small class="source">${esc(source)}</small>`}<strong>${esc(n)}</strong></header>
+ ${effectRows(n, view)}<div class="facts">${cost ? factRow("Cost", price) : ""}${d.requires ? factRow("Chain", `Free if you have ${esc(d.requires)}`) : ""}${d.chains ? factRow("Later", `Makes ${esc(d.chains.join(" and "))} free`) : ""}</div>${leaderQuote(n)}${extra}</div>`;
 }
 // Two copies of a structure have the same legal actions. Keep the original
 // server indices so a saved, locked choice still refers to the same move.

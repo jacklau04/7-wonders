@@ -37,7 +37,22 @@ You can put these settings in a file named `.env` beside the Compose file, or in
 | `GAME_BIND=192.168.1.40` | Also opens the game on your home network, at this address of the server and port 4174 |
 | `EXPERT_BOT=1` | Keeps the [Expert bot](#choose-who-can-use-the-expert-bot) to account 1 |
 
-To update, run `docker compose -f compose.tailscale.yaml pull`, then the `up` command again. Games and accounts stay.
+### Get new versions
+
+A server does not update by itself. Run these two commands in the folder of the file. Games and accounts stay, and a game in progress continues.
+
+```sh
+docker compose -f compose.tailscale.yaml pull
+docker compose -f compose.tailscale.yaml up -d
+```
+
+To do it every night at 5, add this line with `crontab -e`, or put the commands in a scheduled task of your NAS:
+
+```
+0 5 * * * cd /path/to/folder && docker compose -f compose.tailscale.yaml pull -q && docker compose -f compose.tailscale.yaml up -d
+```
+
+[Packages](https://github.com/jacklau04/7-wonders/pkgs/container/7-wonders) lists the newest image. **Version history** at the bottom of the lobby shows what your server runs.
 
 ## On your computer, with Tailscale
 
@@ -56,7 +71,7 @@ With Python, run `python3 server.py --lan`. On a Mac you can double-click **Host
 1. On the host Mac, double-click **Host on Wi-Fi.command** or run `python3 server.py --lan` from this folder. Keep the Terminal window open. If macOS asks about incoming connections, allow them only when you want to host on your trusted network.
 2. Use the Wi-Fi address printed in Terminal, typically `http://192.168.x.x:4174/`. Everyone, including the host, should open this same address. A localhost address refers to the device opening it.
 3. Each person chooses **Sign up** once and creates a local username and a unique password of 8–128 characters. Later use **Log in**. No email, internet connection or external game account is needed. Use separate devices or separate browser profiles for different players.
-4. The host picks **Create game** and chooses a **Quick setup** (Beginner, Base game or All expansions) or sets the players, expansions, Wonder settings and turn timer separately. The name and room password are optional. Anyone signed in on this server can see room names. Only seated players can view the table.
+4. The host picks **Create game** and chooses a **Quick setup** (Beginner, Base game or All expansions) or sets the players, expansions, Wonder settings and turn timer separately. The name and room password are optional. Anyone signed in on this server can see room names and watch a game in progress, without seeing hands. A room password keeps others out.
 5. Friends click **Join** beside the name in **Lobby → Open**, or use the five-character code or invitation link. A locked room also asks for its room password. Use **My games** to resume a seat, including from another device.
 6. Guests click **Ready to play**. The host can add bots, remove players before the game, and start when there are at least three seats occupied and all guests are ready. Use the speech bubble in the lobby or **Chat** at the table. The lobby and each table have separate conversations.
 7. Press Control-C in the server window to stop. The next launch restores saved games and accounts.

@@ -40,7 +40,7 @@
   vertical-align: middle;
 }
 .ranks .me {
-  background: #24584a1c;
+  background: var(--good-soft);
 }
 .ranks .rating b {
   font-size: var(--text-xl);
@@ -58,7 +58,7 @@
 }
 .ranks li {
   padding: 0.25rem 0.5rem;
-  border: 1px solid var(--edge);
+  border: 1px solid var(--line);
   border-radius: var(--r-s);
   font-weight: 700;
 }
@@ -69,8 +69,8 @@
     sans-serif;
 }
 .ranks .place-1 {
-  border-color: #a5771f;
-  background: #f0cd72;
+  border-color: var(--accent);
+  background: var(--surface-3);
 }
 .ranks-note {
   max-width: 70ch;

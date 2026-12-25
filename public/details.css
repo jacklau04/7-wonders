@@ -65,16 +65,16 @@
 .pips i {
   width: 0.5625rem;
   height: 0.5625rem;
-  border: 1.5px solid #8a5c1f;
+  border: 1.5px solid var(--accent);
   border-radius: 50%;
 }
 .pips .past {
-  background: #b58b4c;
+  background: var(--surface-3);
 }
 .pips .now {
-  background: #24584a;
-  border-color: #24584a;
-  box-shadow: 0 0 0 2px #24584a40;
+  background: var(--go);
+  border-color: var(--good);
+  box-shadow: 0 0 0 2px #0003;
 }
 .passing {
   display: inline-flex;
@@ -82,8 +82,8 @@
   gap: 0.4375rem;
   padding: 2px 0.625rem;
   border-radius: var(--r-l);
-  background: #24584a;
-  color: #fff6e1;
+  background: var(--go);
+  color: var(--text);
   font:
     600 var(--text-sm)/1.35 Figtree,
     sans-serif;
@@ -155,8 +155,8 @@
   gap: 0.875rem;
   padding: 0.625rem 0.875rem;
   border-radius: var(--r-l);
-  background: #fffaf0b8;
-  box-shadow: inset 0 0 0 1px var(--edge);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 .does + .does {
   margin-top: 0.375rem;
@@ -195,7 +195,7 @@
 }
 .does small {
   display: block;
-  color: #7a4d12;
+  color: var(--text-2);
   font:
     700 var(--text-xs)/1.3 Figtree,
     sans-serif;
@@ -213,13 +213,13 @@
   padding: 0.3125rem 2px;
 }
 .fact + .fact {
-  border-top: 1px solid var(--edge);
+  border-top: 1px solid var(--line);
 }
 .fact > b {
   display: flex;
   align-items: center;
   gap: 3px;
-  color: #794b0e;
+  color: var(--text-2);
   font-size: var(--text-sm);
   line-height: 1.2;
 }
@@ -230,6 +230,9 @@
   gap: 0.25rem 0.5rem;
 }
 .fact i {
+  flex-basis: 100%;
+  color: var(--text-2);
+  font-size: var(--text-sm);
   font-style: normal;
 }
 @container (max-width: 250px) {
@@ -251,23 +254,23 @@
   margin-top: 0.625rem;
   padding: 0.625rem 0.875rem;
   border-radius: var(--r-l);
-  background: #24584a1f;
-  box-shadow: inset 0 0 0 1px #24584a4d;
+  background: var(--good-soft);
+  box-shadow: inset 0 0 0 1px #0006;
   font:
     500 var(--text-md)/1.4 Figtree,
     sans-serif;
 }
 .for-you > b {
   display: block;
-  color: #1d4a3d;
+  color: var(--good);
   font-size: var(--text-xs);
 }
 .for-you:has(.warning) {
-  background: #a833251a;
-  box-shadow: inset 0 0 0 1px #a8332566;
+  background: var(--bad-soft);
+  box-shadow: inset 0 0 0 1px var(--bad);
 }
 .for-you:has(.warning) > b {
-  color: #842d24;
+  color: var(--bad);
 }
 .for-you > .warning {
   flex-wrap: nowrap;
@@ -351,7 +354,7 @@
     sans-serif;
 }
 .hint-note.short {
-  color: #842d24;
+  color: var(--bad);
 }
 
 /* A Wonder on its own. Empty card slots add nothing here. */
@@ -390,7 +393,7 @@
   padding: 0.75rem 1rem;
   border-radius: var(--r-l);
   background: #fffaf0a6;
-  box-shadow: inset 0 0 0 1px var(--edge);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 .city-summary h4 {
   margin: 0 0 0.375rem;
@@ -421,7 +424,7 @@
   padding: 0;
 }
 .city-summary .city-points > span + span {
-  border-top: 1px solid var(--edge);
+  border-top: 1px solid var(--line);
 }
 /* How much of the score each category brings */
 .city-summary .city-points > span:after {
@@ -441,9 +444,9 @@
   gap: 1rem 1.375rem;
   margin-bottom: 1.375rem;
   padding: 1.25rem 1.375rem;
-  border: 1px solid var(--edge);
+  border: 1px solid var(--line);
   border-radius: var(--r-l);
-  background: var(--paper);
+  background: var(--surface);
 }
 .profile-card .portrait,
 .profile-now .portrait {
@@ -497,9 +500,9 @@
   align-items: center;
   gap: 0.4375rem;
   padding: 0.5625rem 0.875rem;
-  border: 1px solid var(--edge-strong);
+  border: 1px solid var(--line-strong);
   border-radius: var(--r-m);
-  background: #f3e0b6;
+  background: var(--surface-2);
   cursor: pointer;
   font:
     650 var(--text-sm)/1.2 Figtree,
@@ -507,8 +510,8 @@
 }
 .photo-pick:hover,
 .photo-pick:focus-within {
-  background: #e8cf9f;
-  outline: 2px solid #936329;
+  background: var(--surface-3);
+  outline: 2px solid var(--accent);
 }
 .photo-pick svg {
   margin: 0;
@@ -523,7 +526,7 @@
   gap: 0.5rem;
   margin: 0.875rem -1.5rem -1.5rem;
   padding: 0.75rem 1.5rem 1.25rem;
-  background: linear-gradient(#f2e4cf00, #f2e4cf 22%);
+  background: linear-gradient(var(--hover), var(--surface-2) 22%);
 }
 
 /* Links to a player's profiles elsewhere */
@@ -542,11 +545,11 @@
   min-width: 1.75rem;
   min-height: 1.75rem;
   border-radius: var(--r-m);
-  color: #24584a;
+  color: var(--good);
   text-decoration: none;
 }
 .social a:is(:hover, :focus-visible) {
-  background: #24584a1c;
+  background: var(--good-soft);
 }
 .social svg {
   width: 1rem;
@@ -561,7 +564,7 @@
 .social.named a {
   min-height: 2.5rem;
   padding: 0 0.875rem;
-  border: 1px solid var(--edge-strong);
+  border: 1px solid var(--line-strong);
   font:
     650 var(--text-sm)/1.2 Figtree,
     sans-serif;
@@ -603,9 +606,9 @@
   justify-items: center;
   align-content: start;
   padding: 1.75rem 1.25rem;
-  border: 1px solid var(--edge);
+  border: 1px solid var(--line);
   border-radius: var(--r-l);
-  background: var(--paper);
+  background: var(--surface);
   text-align: center;
 }
 .credits li i {
@@ -615,8 +618,8 @@
   height: 4.5rem;
   margin-bottom: 0.875rem;
   border-radius: 50%;
-  background: #24584a;
-  color: #f7ead2;
+  background: var(--go);
+  color: var(--text);
   font:
     700 var(--text-xl)/1 Figtree,
     sans-serif;
@@ -704,7 +707,7 @@
   min-height: 2.75rem;
   font-size: var(--text-md);
   font-weight: 700;
-  color: #674b28;
+  color: var(--text-2);
 }
 .hand-switch button {
   width: 2.75rem;

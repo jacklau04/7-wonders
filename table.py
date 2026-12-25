@@ -895,6 +895,21 @@ class Table(Session):
             view = self._views[i]
         return dict(view, locked=list(map(int, pending)), pick=pending.get(str(i)))
 
+    def public_view(self, i, pending):
+        """What anyone at the table can see, from the side of seat i, for people who only watch."""
+        view = self.view(i, pending, cache=True)
+        shown = {n for c in view["cities"] for n in c["cards"] + c.get("shipyard", {}).get("islands", [])}
+        nothing = {k: type(view[k])() for k in ("actions", "hand", "reserve", "causes", "hints", "outlook", "blocked_stages", "can_freeze", "can_join", "extra_card")}
+        return dict(
+            view,
+            **nothing,
+            cards={n: card for n, card in view["cards"].items() if n in shown},
+            tower=view["tower"] and dict(view["tower"], mine=[]),
+            partner=None,
+            shown=None,
+            pick=None,
+        )
+
     def reserve(self, i):
         """The Leaders a seat holds but has not recruited, or has drafted so far."""
         if not self.done and self.env.decision.value == "draft":

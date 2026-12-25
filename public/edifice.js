@@ -60,7 +60,7 @@ const projectFacts = (p) =>
 function projectPanel(s, k) {
   const p = s.projects[k];
   const joined = joinedSeats(p).map((i) =>
-    i === s.me ? "You" : esc(s.cities[i].name),
+    logName(s, i),
   );
   const status = {
     built: "The last pawn was taken, so it is built.",
