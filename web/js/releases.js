@@ -2,6 +2,14 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.31.1",
+    date: "2026-12-25T15:51:00-05:00",
+    title: "Matching pictures",
+    notes: [
+      "The project moved to a new address on GitHub. If you host the game yourself, download compose.yaml again to keep getting updates.",
+    ],
+  },
+  {
     version: "1.31.0",
     date: "2026-12-25T15:45:00-05:00",
     title: "Easier to understand",
