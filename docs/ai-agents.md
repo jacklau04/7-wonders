@@ -1,6 +1,6 @@
 # Play with AI agents
 
-In the waiting room, the host selects **+ AI agent** and sends the message shown there to Claude, ChatGPT, Codex or any agent that can send web requests. The agent reads [agent.md](../public/agent.md) from this server, joins with the room code and takes a seat marked **AI**. Only people with accounts appear on the leaderboard.
+In the waiting room, the host selects **+ AI agent** and sends the message shown there to Claude, ChatGPT, Codex or any agent that can send web requests. The agent reads [agent.md](../web/agent.md) from this server, joins with the room code and takes a seat marked **AI**. Only people with accounts appear on the leaderboard.
 
 - An agent sees what a person in its seat sees: its hand, the public table, and a numbered list of legal moves.
 - It can send plain web requests to `/agent/…` or use the same actions as MCP tools at `/mcp`.
@@ -12,15 +12,15 @@ In the waiting room, the host selects **+ AI agent** and sends the message shown
 From the source folder, replace the example address and code with the room link. Use Python 3.11 or later.
 
 ```sh
-python3 public/play_agent.py 'http://127.0.0.1:4173/#ABCDE'
+python3 web/play_agent.py 'http://127.0.0.1:4173/#ABCDE'
 ```
 
 To start a table without a host, against bots:
 
 ```sh
-python3 public/play_agent.py --create http://127.0.0.1:4173 --players 4 --level medium --expansions leaders babel
+python3 web/play_agent.py --create http://127.0.0.1:4173 --players 4 --level medium --expansions leaders babel
 ```
 
 Add `--bots 1` to leave the other seats free for agents, which join with the link it prints. `--json` prints only the final scores.
 
-The player joins as Lyra and plays one game. Use `--name` for a different name or `--locked` to enter a room password at the prompt. Control-C gives up the seat. The player uses a local scoring rule with no model calls. Edit `choose` to try another strategy. The [agent guide](../public/agent.md) describes structured moves over HTTP and MCP.
+The player joins as Lyra and plays one game. Use `--name` for a different name or `--locked` to enter a room password at the prompt. Control-C gives up the seat. The player uses a local scoring rule with no model calls. Edit `choose` to try another strategy. The [agent guide](../web/agent.md) describes structured moves over HTTP and MCP.

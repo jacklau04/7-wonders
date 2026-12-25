@@ -1,0 +1,779 @@
+.built-card:hover:not(:disabled),
+.built-card:focus-visible {
+  border-color: #fff1cd;
+  box-shadow: 0 3px 10px #36230a73;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .just-built {
+    animation: place-card 0.45s ease-out;
+  }
+  @keyframes place-card {
+    from {
+      opacity: 0.35;
+      transform: translateY(12px);
+      box-shadow: 0 0 0 3px var(--accent);
+    }
+  }
+}
+body.playing main {
+  padding-top: 1.125rem;
+}
+.playing main > .bar {
+  margin-bottom: 0.625rem;
+}
+.playing .cities,
+.finished .cities {
+  grid-template-columns: repeat(min(var(--seats), 7), minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.cities .city {
+  padding: 0.625rem 0.75rem;
+  align-self: stretch;
+}
+.cities .city strong {
+  margin: 3px 0;
+}
+.cities .res {
+  line-height: 1.2;
+  margin-top: 3px;
+}
+.playing main > .hand {
+  margin: 0 0 0.75rem;
+}
+@media (max-width: 1120px) {
+  .playing .cities,
+  .finished .cities {
+    grid-template-columns: repeat(min(var(--seats), 4), minmax(0, 1fr));
+  }
+  .cities .city {
+    padding: 0.5rem;
+  }
+}
+@media (max-width: 800px) {
+  .cities .city,
+  .cities .res,
+  .cities .stats {
+    font-size: var(--text-xs);
+  }
+  .cities .city strong {
+    font-size: var(--text-sm);
+  }
+  .cities .city small {
+    letter-spacing: 0.04em;
+    font-size: var(--text-xs);
+  }
+  .playing main > .bar h2 {
+    font-size: var(--text-xl);
+  }
+}
+@media (max-width: 550px) {
+  .playing .cities,
+  .finished .cities {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.3125rem;
+  }
+  .playing main > .bar h2 {
+    font-size: var(--text-lg);
+  }
+  .playing main > .bar button {
+    font-size: var(--text-xs);
+    padding: 0.5rem;
+  }
+}
+
+/* The board is 4.25 card widths across and covers the illustrations below
+   the printed effects. Leave the fifth (blue) stack visible at its right. */
+.tableau {
+  --card-width: clamp(
+    5.875rem,
+    calc((100svh - 26.875rem) / 3.85),
+    9.125rem
+  );
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  max-width: calc(var(--cols) * var(--card-width));
+  margin: 0.875rem auto 0.625rem;
+  align-items: end;
+  isolation: isolate;
+}
+.city-core {
+  grid-column: span 5;
+  min-width: 0;
+}
+/* Always as high as three cards, so the board below never moves. */
+.piles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: end;
+  align-content: end;
+  aspect-ratio: 500 / 130;
+}
+.pile {
+  min-width: 0;
+}
+.pile .built-card {
+  display: block;
+  position: relative;
+  text-align: left;
+  width: 100%;
+  aspect-ratio: 100 / var(--strip);
+  border-radius: 0.3125rem 0.3125rem 0 0;
+  box-shadow:
+    0 -1px 3px #29180760,
+    0 2px 9px #2817004d;
+}
+.pile .built-card > span {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.pile .built-card:last-child {
+  overflow: visible;
+}
+.pile .built-card:last-child .face {
+  border-radius: var(--r-s);
+  box-shadow: 1px 4px 10px #1a0e0060;
+}
+.pile .built-card:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -2px;
+}
+.tableau > .pile {
+  margin: 0 0 57% 9%;
+}
+.tableau > .pile.white {
+  margin-left: 0;
+  margin-right: 9%;
+}
+.tableau > .pile .built-card:last-child {
+  aspect-ratio: 264/406;
+}
+.wonder-wrap {
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+  max-width: 51.25rem;
+  margin: 1.25rem auto 0;
+}
+.city-core .wonder-wrap {
+  margin: 0;
+  width: 85%;
+}
+.wonder {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 877/431;
+  margin-bottom: 8.8cqw;
+  display: flow-root;
+}
+.wonder-wrap:after {
+  content: "";
+  display: block;
+  clear: both;
+}
+.landscape {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: var(--panorama) center/cover no-repeat;
+  box-shadow:
+    0 1px 2px #1d0d0899,
+    1px 4px 11px #2114005e;
+}
+.crop-map .landscape {
+  background-size: 100% 132%;
+  background-position: center top;
+}
+.wonder-tag {
+  position: absolute;
+  top: 0.8cqw;
+  right: 0.7cqw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9cqw;
+  min-width: 17.4cqw;
+  height: 3.7cqw;
+  padding: 0 1.2cqw;
+  background: #fde5cd;
+  border: 0.15cqw solid #a67c52;
+  border-radius: 0.5cqw;
+  box-shadow: 0 2px 4px #160e0980;
+  color: #251b16;
+  font: 700 2cqw/1 var(--title);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.wonder-tag svg {
+  width: 2.1cqw;
+  height: 2.1cqw;
+  color: #a4712a;
+}
+/* The band and badge cut out of the Day illustration with this resource. */
+.starting {
+  position: absolute;
+  inset: 0;
+  background: var(--seal) center/cover no-repeat;
+  clip-path: polygon(
+    0 0, 23.7% 0, 23.7% 4.8%, 22.6% 6.9%, 16.4% 6.9%, 16.4% 15.7%, 16% 18.5%,
+    15% 21%, 13.6% 22.8%, 11.8% 23.7%, 10% 22.8%, 8.7% 21%, 7.6% 18.5%,
+    7.3% 15.7%, 7.3% 6.9%, 0 6.9%
+  );
+}
+.starting.rare {
+  clip-path: polygon(
+    0 0, 23.7% 0, 23.7% 4.1%, 22.3% 6.9%, 16.4% 6.9%, 16.4% 18.6%, 14.2% 23.6%,
+    9.6% 23.6%, 7.3% 18.6%, 7.3% 6.9%, 0 6.9%
+  );
+}
+.wonder .board-detail,
+.wonder .board-detail:hover:not(:disabled) {
+  position: absolute;
+  inset: 0 0 23%;
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  cursor: zoom-in;
+}
+.wonder-zoom .board-detail {
+  display: none;
+}
+.wonder .board-detail:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+.wonder-stages {
+  position: absolute;
+  bottom: 0;
+  height: 22.8%;
+  width: min(100%, calc(31% * var(--slots)));
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: repeat(var(--slots), minmax(0, 1fr));
+  justify-items: center;
+}
+.stage-slot {
+  position: relative;
+  width: min(94%, 23.55cqw);
+  height: 100%;
+}
+.buried {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  height: 8.65cqw;
+  border-radius: 0 0 1.5cqw 1.5cqw;
+  background: #3e2d1e26 center bottom/100% auto no-repeat;
+  box-shadow: inset 0 0.7cqw 1.5cqw -0.6cqw #1a10096e;
+}
+.complete .buried {
+  box-shadow:
+    0 2px 4px #1a100959,
+    inset 0 0.8cqw 1.5cqw -0.6cqw #100a04d6;
+}
+.stage-slot:hover .buried {
+  outline: 1px solid #b69754;
+}
+.stage-ink {
+  position: absolute;
+  inset: 0.8cqw 0 0;
+  display: grid;
+  place-content: center;
+  background: linear-gradient(#251914a6, #170f12ed);
+  border: 1px solid #c4a561;
+  border-bottom: none;
+  color: white;
+  font:
+    600 1.9cqw/1 Figtree,
+    sans-serif;
+}
+.stage-ink:after {
+  content: "";
+  position: absolute;
+  width: 1.4cqw;
+  height: 1.4cqw;
+  right: -0.65cqw;
+  top: -0.65cqw;
+  transform: rotate(45deg);
+  background: linear-gradient(45deg, #88602d, #ffe481);
+}
+.toll {
+  position: absolute;
+  top: -0.9cqw;
+  left: -1.7cqw;
+  background: #241810ed;
+  border: 1px solid #b69b5b;
+  padding: 0.26cqw;
+  min-width: 3.5cqw;
+  text-align: center;
+}
+.toll .stage-print {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(3, auto);
+  font-size: 2.85cqw;
+}
+.toll .stage-print:has(> :nth-child(4)) {
+  grid-template-rows: repeat(2, auto);
+}
+.toll .stage-print:has(> :nth-child(7)) {
+  grid-template-rows: auto;
+}
+.toll .medal {
+  font-size: 3.4cqw;
+}
+.reward {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.7cqw;
+  padding-left: 2.6cqw;
+  max-width: 22cqw;
+}
+.toll:has(.stage-print > :nth-child(4)) + .reward:not(:has(*)) {
+  padding-left: 6cqw;
+}
+.reward > .emblem {
+  max-height: 6.7cqw;
+  max-width: 16cqw;
+}
+.reward:has(> :nth-child(2)) > .emblem {
+  max-width: 8cqw;
+}
+.reward .stage-print,
+.reward > .medal {
+  font-size: 5.6cqw;
+  white-space: nowrap;
+}
+.reward .stage-print:has(> :nth-child(2)) {
+  font-size: 4.7cqw;
+}
+.hoard,
+.battlefield,
+.diplomacy {
+  position: absolute;
+  filter: drop-shadow(0.2cqw 0.45cqw 0.4cqw #180d0a99);
+}
+.hoard {
+  left: 22%;
+  top: 6%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+.coin-row {
+  display: flex;
+  font-size: 7.3cqw;
+  align-items: center;
+}
+.coin-row + .coin-row {
+  margin-top: -0.6cqw;
+}
+.coin-row:has(img[src$="125.png"]) {
+  font-size: 9.5cqw;
+}
+.coin-row > span {
+  display: flex;
+  line-height: 1;
+}
+.coin-row > span + span {
+  margin-left: var(--overlap);
+}
+.coin-row b {
+  font-size: 2.4cqw;
+  color: white;
+  text-shadow: 1px 1px 2px black;
+}
+.battlefield {
+  top: 10%;
+  right: 5%;
+  width: 15%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  row-gap: 0.35cqw;
+}
+.battle-token {
+  display: grid;
+  place-items: center;
+  transform: rotate(var(--angle));
+  font-size: 6cqw;
+  width: 5cqw;
+}
+.battle-token.win .piece {
+  height: 7.2cqw;
+  width: 5.8cqw;
+}
+.battle-token.loss .piece {
+  clip-path: polygon(
+    30% 0,
+    70% 0,
+    100% 30%,
+    100% 70%,
+    70% 100%,
+    30% 100%,
+    0 70%,
+    0 30%
+  );
+}
+.diplomacy {
+  top: 33%;
+  right: 22%;
+  display: flex;
+  align-items: center;
+  gap: 1cqw;
+}
+.diplomacy .emblem {
+  height: 7cqw;
+}
+.diplomacy span {
+  color: white;
+  background: #992a16;
+  padding: 1cqw;
+  border-radius: 50%;
+  font:
+    800 3cqw Figtree,
+    sans-serif;
+}
+#panel:has(.review-city) {
+  width: min(73.75rem, 97vw);
+  padding-inline: 2.25vw;
+}
+.review-city h3 {
+  text-align: center;
+}
+.review-city .tableau {
+  --card-width: 8.4375rem;
+  margin: 1.5rem auto;
+}
+#panel:has(.wonder-zoom) {
+  width: min(55.625rem, 96vw, 94dvh);
+}
+.keep-wonder > .primary {
+  position: sticky;
+  bottom: 0;
+}
+.wonder-zoom .wonder-wrap {
+  margin-bottom: 1rem;
+}
+body.playing main {
+  padding-block: 0.5625rem 0.75rem;
+}
+.playing main > .hand {
+  grid-template-columns: repeat(auto-fit, minmax(min(5.9375rem, 100%), 1fr));
+  gap: 0.5rem;
+}
+.playing .cities .city {
+  padding-block: 0.4375rem;
+}
+/* The hand and the board keep their size and place through the whole game. */
+@media (min-width: 801px) {
+  body.playing main {
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+  }
+  .playing main > .tableau {
+    width: 100%;
+    margin-top: auto;
+  }
+  .playing main > .bar:first-child {
+    flex: none;
+    flex-wrap: nowrap;
+    height: 4.625rem;
+    align-items: center;
+    margin-bottom: 0.375rem;
+  }
+  .playing .turn-head small,
+  .playing .turn-line {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+  /* The card back and the number say it, and the title spells it out. */
+  .playing .discards > span {
+    display: none;
+  }
+  .playing main > .bar:not(:first-child) {
+    flex: none;
+    min-height: 3rem;
+    margin-block: 0;
+  }
+  /* The first turn's tip lies over the empty table above the board. */
+  .playing main > :is(.tableau, .tableau ~ *) {
+    order: 2;
+  }
+  .playing main > .tip {
+    order: 1;
+    z-index: 2;
+    height: 4rem;
+    margin-block: 0 -4rem;
+  }
+  .playing main > .cities .city .stats {
+    min-height: 2.5rem;
+    flex-wrap: nowrap;
+    column-gap: clamp(0.75rem, 1.1vw, 1.1875rem);
+  }
+  .playing main > .my-city {
+    flex: none;
+    flex-wrap: nowrap;
+    height: 3.5rem;
+    overflow: hidden;
+  }
+  .playing .my-city > :is(.stats, .stage-count, span:not(.production)) {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+  .playing .my-city > .production {
+    flex: 1;
+    max-height: 3rem;
+  }
+  .playing main:not(:has(> .why)) > .hand {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .playing main:not(:has(> .why)) > .hand > .printed {
+    flex: 0 0 calc((100% - (var(--hand-size, 7) - 1) * 0.5rem) / var(--hand-size, 7) - 0.5px);
+    min-width: 0;
+  }
+  .playing main > .ledger {
+    flex: none;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    height: 4rem;
+    overflow: hidden;
+  }
+  .playing .ledger > .receipts {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .playing .receipts * {
+    flex-wrap: nowrap;
+  }
+  .playing .ledger > .last-turn {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+}
+@media (min-width: 801px) and (max-width: 1400px) {
+  /* The words beside them say the same. */
+  .playing .pips {
+    display: none;
+  }
+}
+@media (min-width: 801px) and (max-height: 820px) {
+  .playing main > .bar:first-child {
+    height: 3.5rem;
+    margin-bottom: 0.25rem;
+  }
+  .playing main > .ledger {
+    flex-direction: row;
+    justify-content: center;
+    height: 2rem;
+  }
+  .playing .ledger > .receipts {
+    flex: none;
+    max-width: 50%;
+  }
+  .playing .ledger > .last-turn {
+    flex: 0 1 auto;
+  }
+  .playing main > .my-city {
+    height: 3rem;
+    padding-block: 0;
+  }
+  .playing main > .bar:not(:first-child) {
+    min-height: 2.25rem;
+    padding-block: 0.25rem;
+  }
+  .playing main > .tableau {
+    margin-bottom: 0.25rem;
+  }
+}
+@media (max-width: 800px) {
+  .receipts {
+    display: contents;
+  }
+}
+@media (max-width: 660px) {
+  .pile.none {
+    display: none;
+  }
+  .tableau {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    row-gap: 0.5625rem;
+  }
+  .city-core {
+    grid-column: 1/-1;
+    grid-row: 1;
+  }
+  .tableau > .pile,
+  .tableau > .pile.white {
+    margin: 0;
+  }
+  .playing main > .hand {
+    grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+  }
+  .playing main > .bar:first-child > div:first-child {
+    min-width: 48%;
+  }
+  /* The hand comes first on a phone, then your city, then everyone else. */
+  body.playing main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+  .playing main > .bar:not(:first-child),
+  .playing main > .tip,
+  .playing main > .why,
+  .playing main > .settle,
+  .playing main > .hand {
+    order: 1;
+  }
+  .playing main > .ledger {
+    order: 2;
+  }
+  .playing main > .tableau {
+    order: 3;
+    width: 100%;
+    overflow-x: clip;
+  }
+  .playing main > .cities {
+    order: 4;
+  }
+}
+
+.seat-strip {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 0.25rem;
+}
+.seat-strip small {
+  margin-left: auto;
+  order: 3;
+  letter-spacing: 0.01em;
+  font-size: var(--text-xs);
+}
+.seat-strip span {
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+.cities .city .stats {
+  gap: 3px 0.4375rem;
+  font-size: var(--text-sm);
+}
+.cities .stats .piece {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.cities .city .production {
+  gap: 2px;
+}
+.cities .production .piece {
+  width: 1rem;
+  height: 1rem;
+}
+.cities .city strong {
+  margin: 0 2px 0.25rem 0;
+  font-size: var(--text-md);
+}
+.playing main > .bar h2,
+.finished main > .bar h2 {
+  font-size: clamp(1.1875rem, 2.6vw, 1.6875rem);
+  margin: 0;
+}
+@media (min-width: 801px) {
+  body.playing main > .hand {
+    display: flex;
+    justify-content: center;
+    flex-wrap: nowrap;
+  }
+  .playing main > .hand .printed {
+    flex: 0 1 clamp(6rem, calc(23vh - 3.875rem), 11rem);
+    max-width: 11rem;
+  }
+}
+@media (max-width: 550px) {
+  .cities .city strong {
+    font-size: var(--text-sm);
+  }
+  .cities .city .stats {
+    gap: 3px 0.3125rem;
+    font-size: var(--text-xs);
+  }
+  .seat-strip small {
+    font-size: var(--text-xs);
+  }
+}
+
+/* Keep the turn, the table details and the controls on one line. */
+@media (min-width: 801px) and (max-width: 1439px) {
+  .room-title {
+    display: none;
+  }
+}
+
+.playing main > .hand {
+  margin-top: 1.125rem;
+}
+/* The darker page edges would outline the pinned hand. */
+body:has(> .pinned) {
+  box-shadow: none;
+}
+.playing .pinned > .hand,
+.pinned > .bar:not(:first-child) {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  margin: 0;
+  padding-bottom: 0.375rem;
+  /* The same fixed picture as the page, so the two join without an edge. */
+  background: var(--page);
+  background-attachment: fixed;
+}
+.pinned > .bar:not(:first-child) {
+  bottom: var(--hand);
+  padding-block: 0.625rem 1rem;
+}
+/* The city slides under the hand here. */
+.pinned > .bar:not(:first-child)::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, #0000, var(--surface-3) 12% 88%, #0000);
+}
+
+/* A discard pile can be much larger than a dealt hand. */
+body.playing main > .hand.discard-options {
+  flex-wrap: wrap;
+}
+body.playing main > .hand.discard-options .printed {
+  flex: 0 0 clamp(6.5625rem, 12vw, 9.125rem);
+}
+
+/* The starting resource, on boards of our own */
+.starting.drawn {
+  inset: 4% auto auto 4%;
+  clip-path: none;
+  background: none;
+  font-size: 1.75em;
+}

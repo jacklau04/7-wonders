@@ -1,0 +1,56 @@
+/* The look shared by every game here. Another game can copy this file and theme-color in
+   index.html. Pages use these names only; cards, boards and tokens keep their own colors. */
+@font-face {
+  font-family: Bricolage;
+  src: url(../type/bricolage-latin-700.woff2);
+  font-weight: 700;
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  /* Surfaces, from the page up to what lies on top. */
+  --page: #0f141d;
+  --inset: #0b0f17;
+  --surface: #18202d;
+  --surface-2: #212b3b;
+  --surface-3: #2d3a4e;
+  --hover: #ffffff14;
+  /* Words. Each has a contrast of at least 7 to 1 on every surface above. */
+  --text: #f3f6fb;
+  --text-2: #c5cfde;
+  --label: #ffc3a0;
+  /* What you can do, and what you chose. */
+  --accent: #ff9a62;
+  --accent-soft: #ff9a6229;
+  --on-accent: #241005;
+  /* How it goes. The deep ones carry white words. */
+  --good: #6fdcab;
+  --good-soft: #6fdcab24;
+  --go: #1c7350;
+  --bad: #ffa79b;
+  --bad-soft: #ff7a6b26;
+  --bad-deep: #ad2f28;
+  --line: #ffffff1f;
+  --line-strong: #ffffff47;
+  --title: Bricolage, Figtree, system-ui, sans-serif;
+  --r-s: 0.375rem;
+  --r-m: 0.625rem;
+  --r-l: 0.875rem;
+  --r-xl: 1.125rem;
+  --lift-1: 0 1px 2px #0005;
+  --lift-2: 0 2px 4px #0005, 0 10px 28px #0006;
+  --lift-3: 0 4px 12px #0006, 0 28px 72px #000a;
+  /* Everything is sized in rem, so the whole table grows on a large screen. */
+  font-size: max(100%, min(1.05vw, 1.85vh));
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-md: 1.0625rem;
+  --text-lg: 1.1875rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.5625rem;
+  --text-3xl: 1.9375rem;
+  --text-4xl: 2.4375rem;
+  font-family: Figtree, system-ui, sans-serif;
+  background: var(--page);
+  color: var(--text);
+}

@@ -1,0 +1,9 @@
+# Docker Compose reads this too in this folder of the source code, and then builds the game from the files here.
+name: 7-wonders
+services:
+  game:
+    image: 7-wonders:local
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    pull_policy: build

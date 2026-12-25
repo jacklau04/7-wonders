@@ -13,12 +13,12 @@ jobs:
     strategy:
       matrix:
         check:
-          - python3 -S -m unittest discover -s test
-          - python3 -S test/playthroughs.py
-          - python3 -S test/settings.py
-          - node test/cards.mjs
-          - node test/replay.mjs
-          - make -C native check
+          - python3 -S -m unittest discover -s tests
+          - python3 -S tests/playthroughs.py
+          - python3 -S tests/settings.py
+          - node tests/cards.mjs
+          - node tests/replay.mjs
+          - make -C training check
     steps:
       - uses: actions/checkout@v5
         with:

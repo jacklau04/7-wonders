@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /api
+Disallow: /agent/
+Disallow: /photo/
+Disallow: /mcp

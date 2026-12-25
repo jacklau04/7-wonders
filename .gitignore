@@ -17,8 +17,10 @@ __pycache__/
 /dist/
 
 # Local training
-/native/train
-/native/speed
-/native/checked*
+/training/train
+/training/speed
+/training/checked*
 *.net
-/native/judge
+/training/judge
+/training/duel
+/training/libsevenwonders.*

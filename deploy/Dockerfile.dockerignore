@@ -1,0 +1,14 @@
+# Allow only files needed at runtime. Never send saves or git history.
+**
+!seven_wonders/
+!seven_wonders/**
+!web/
+!web/**
+**/__pycache__/
+**/*.py[cod]
+**/.DS_Store
+**/.env*
+**/.git
+**/*.sqlite*
+**/*.log
+**/*.tmp
