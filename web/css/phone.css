@@ -169,7 +169,7 @@
   .playing main:not(.docked) > :is(.rivals, .projects) {
     order: 2;
   }
-  .playing main > .tableau {
+  .playing main > .my-board {
     order: 3;
   }
   .playing main > .cities {
@@ -529,7 +529,7 @@
     align-content: center;
     min-height: 6rem;
   }
-  .playing main > .tableau {
+  .playing main > .my-board {
     order: 2;
   }
   .playing .discards > span {

@@ -198,19 +198,20 @@ function cityCards(s, c) {
 function cityRise(s, c) {
   const n = {};
   for (const name of c.cards) {
-    const color = s.cards[name].color.replace("grey", "brown");
+    const color = s.cards[name].color.replace("grey", "brown").replace("purple", "black");
     n[color] = (n[color] || 0) + 1;
   }
   return Math.max(1, ...Object.entries(n).map(([color, k]) =>
-    ["white", "purple", "black"].includes(color) ? Math.min(43.3 * (k - 1), 160) - 95 : Math.min(43.3 * k, 130)));
+    ["white", "black"].includes(color) ? Math.min(43.3 * (k - 1), 160) - 95 : Math.min(43.3 * k, 130)));
 }
 // Five fixed columns keep the stacks in the same place as hands rotate.
 // The Wonder covers the lower illustrations, leaving the printed bands visible.
-function cityView(s, c, previous) {
+// `tight` leaves out empty outer columns, which makes the board larger.
+function cityView(s, c, previous, tight) {
   const piles = {};
   c.cards.forEach((name, index) => {
     const color = s.cards[name].color;
-    const key = color === "grey" ? "brown" : color;
+    const key = { grey: "brown", purple: "black" }[color] || color;
     (piles[key] ??= []).unshift({ name, index });
   });
   const seat = s.cities.indexOf(c),
@@ -226,7 +227,7 @@ function cityView(s, c, previous) {
     const strip = primary.includes(key)
       ? Math.min(43.3, 130 / entries.length)
       : Math.min(43.3, 160 / Math.max(1, entries.length - 1));
-    const label = key === "brown" ? "Resources" : types[key];
+    const label = { brown: "Resources", black: "Guilds and Cities" }[key] || types[key];
     return `<div class="pile ${key}${entries.length ? "" : " none"}" style="--strip:${strip.toFixed(1)}" role="group" aria-label="${label} · ${entries.length}">
  ${map(entries, ({ name, index }) => {
    const fresh = before && !before.includes(name);
@@ -235,20 +236,15 @@ function cityView(s, c, previous) {
  })}</div>`;
   }
   const primary = ["brown", "yellow", "red", "green", "blue"];
-  // These have a column from the first turn on, also while it is empty.
-  const modules = s.expansions || [];
-  const kept = { white: modules.includes("leaders"), purple: true, black: modules.includes("cities") };
-  const used = (keys) => keys.filter((k) => kept[k] || piles[k]);
-  // As many columns on the left as on the right keep the Wonder in the middle.
-  const left = used(["black", "white"]), right = used(["purple"]);
-  const wide = Math.max(left.length, right.length);
-  const gaps = (side) => '<div class="pile gap"></div>'.repeat(wide - side.length);
-  return `<section class="tableau" style="--cols:${5 + 2 * wide}" aria-label="${mine ? "Your" : esc(c.name) + "’s"} city · ${c.cards.length} cards">
- ${gaps(left)}${map(left, pile)}
+  // Leaders on the left and guilds with black cards on the right keep the Wonder in the middle.
+  const wide = !tight || piles.white || piles.black;
+  const side = (key) => (!wide ? "" : piles[key] ? pile(key) : '<div class="pile gap"></div>');
+  return `<section class="tableau" style="--cols:${wide ? 7 : 5}" aria-label="${mine ? "Your" : esc(c.name) + "’s"} city · ${c.cards.length} cards">
+ ${side("white")}
  <div class="city-core">
  <div class="piles">${map(primary, pile)}</div>
  ${board(c.wonder, c.wonder_side, c.board, c, "preview", s)}
  </div>
- ${map(right, pile)}${gaps(right)}
+ ${side("black")}
  </section>`;
 }

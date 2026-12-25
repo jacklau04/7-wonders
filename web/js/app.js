@@ -31,14 +31,19 @@ function unfinishedGame() {
   const open = hub.rooms?.find((r) => r.mine && !["finished", "closed"].includes(r.status) && r.deleted_at == null);
   return lastGame || open?.code || "";
 }
+// A phone has room for these with their names. The others are under More.
+const phoneMenu = ["profile", "lobby", "create", "rules"];
+function morePages() {
+  modal(`<h2>More</h2><div class="more-list">${map(Object.entries(titles).filter(([k]) => !phoneMenu.includes(k)), ([k, n]) => btn(icon(k) + n, "nav:" + k))}</div>`);
+}
 function navigation() {
   const game = unfinishedGame();
   $("#rail").innerHTML = map(Object.entries(titles), ([k, n]) => {
     const resume = k === "create" && game;
     if (resume) n = "Resume";
     const active = resume ? state?.code === game : k === page;
-    return `<button type="button" aria-label="${resume ? "Resume game" : n}" class="${active ? "active" : ""}" data-cmd="${resume ? "open:" + game : "nav:" + k}">${k === "profile" ? avatar(hub.avatar) : icon(resume ? "resume" : k)}<span>${n}</span></button>`;
-  });
+    return `<button type="button" aria-label="${resume ? "Resume game" : n}" class="${active ? "active" : ""}${phoneMenu.includes(k) ? "" : " extra"}" data-cmd="${resume ? "open:" + game : "nav:" + k}">${k === "profile" ? avatar(hub.avatar) : icon(resume ? "resume" : k)}<span>${n}</span></button>`;
+  }) + `<button type="button" class="more-pages${phoneMenu.includes(page) || !titles[page] ? "" : " active"}" data-cmd="morePages" aria-haspopup="dialog">${icon("more")}<span>More</span></button>`;
   $("#talk").hidden = false;
   $("#talk").innerHTML = icon("chat");
 }
@@ -214,6 +219,7 @@ async function api(op, props = {}, background = false) {
           JSON.stringify([hub.rooms, hub.records, hub.leaders, hub.deleted]);
         const before = unfinishedGame();
         hub = s;
+        turnNews(s.rooms);
         lastGame = "";
         if (unfinishedGame() !== before) navigation();
         if (page === "lobby") roomList();
@@ -222,6 +228,7 @@ async function api(op, props = {}, background = false) {
       }
       return;
     }
+    if (s.costly) return reviewPanel(s.costly);
     if (s.review) {
       archivedLog = s.review;
       archivedLog.about = props.about;
@@ -278,16 +285,19 @@ async function api(op, props = {}, background = false) {
         : s.phase === "setup"
           ? !s.players[s.me].side
           : s.actions.length > 0 && s.pick == null;
+    if (myTurn && s.pace === "days" && previous?.code === s.code && previous.step !== s.step) tellTurn(s.title);
     document.title = (myTurn ? "● Your turn · " : "") + "7 Wonders";
     if (op === "ping") notify("Pinged " + s.players[props.seat].name);
     showPing(s);
     if (playing) updateMusic();
     if (s.cities) {
       if (!$("#game-log").hidden) renderLog(s);
-      fitBoard();
+      fitHand();
       effects(s, previous);
+      ageRecap(s, previous);
+      chapterIntro(s, previous);
       keepPeek(peeking);
-      document.fonts.ready.then(fitBoard);
+      document.fonts.ready.then(fitHand);
     }
     if (s.deadline) {
       main
@@ -363,13 +373,10 @@ function refresh() {
   polling = false;
   return api("directory", {}, true);
 }
+const timeLeft = (s) => (s < 120 ? s + "s" : s < 7200 ? Math.round(s / 60) + " min" : Math.round(s / 3600) + " h");
 function tick() {
   if ($("#clock"))
-    $("#clock").textContent =
-      Math.max(
-        0,
-        Math.ceil((state.deadline * 1000 - Date.now() - offset) / 1000),
-      ) + "s";
+    $("#clock").textContent = timeLeft(Math.max(0, Math.ceil((state.deadline * 1000 - Date.now() - offset) / 1000)));
 }
 setInterval(tick, 500);
 document.addEventListener("click", async (e) => {
@@ -629,6 +636,8 @@ document.addEventListener("click", async (e) => {
       return playVideo(arg);
     case "videos":
       return modal(`<h2>Videos</h2>${videoList()}`);
+    case "nextChapter":
+      return api("chapter");
     case "chapter":
       return $("#rules-" + arg).scrollIntoView({ behavior: "smooth" });
     case "preset":
@@ -636,9 +645,29 @@ document.addEventListener("click", async (e) => {
     case "password":
       return changePassword();
     case "tip":
-      localStorage.setItem("table-tip", "seen");
+      dismissTip();
       el.closest(".tip").remove();
-      return fitBoard();
+      return fitHand();
+    case "tipsOff":
+      dismissTip(true);
+      el.closest(".tip").remove();
+      notify("You can turn tips on again in How to play.");
+      return fitHand();
+    case "tipsOn":
+      return restartTips();
+    case "morePages":
+      return morePages();
+    case "branch":
+      return api("branch", { step: +arg });
+    case "sharePicture":
+      return sharePicture(s);
+    case "daily":
+    case "campaign":
+      return api(cmd, { version: null });
+    case "allowNotices":
+      await Notification.requestPermission();
+      el.remove();
+      return;
     case "reactMenu":
       return modal(
         `<h3>Send a reaction</h3><div class="reactions">${map(reactions, (emoji, j) => btn(emoji, "react:" + j))}</div>`,

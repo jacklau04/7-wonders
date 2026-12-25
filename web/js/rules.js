@@ -174,13 +174,18 @@ const chapters = {
  </ul>
  <p class="note">Only the first Shipyard uses an official board we could verify. The other six rotate its resources and the fleet linked to your Wonder.</p>`,
   ],
+  house: [
+    "House rules",
+    () => `<p>These are our own additions, not part of the printed game. The host turns them on under <b>House rules</b>. Those games are not ranked.</p><ul><li><b>Quick game</b> ends after Age II.</li><li><b>Secret ambitions</b> gives everyone a goal that only they see. Reach it by the end for 6 points.</li><li><b>Age decrees</b> adds one rule for everyone in Age II and another in Age III. You learn each one an Age ahead.</li><li><b>Siege</b> replaces the military conflicts. At the end of each Age an empire attacks every city. Yours holds if your shields, plus half of each neighbor’s, reach its strength. The table starts with two more walls than players and loses one for each city that falls. While a wall stands at the end, everyone wins.</li></ul>
+ <h4>Other ways to play</h4><ul><li>The <b>daily challenge</b> deals the same cards to everyone. You have one try, without the coach.</li><li>The <b>campaign</b> is five linked games against bots. First place gives you 3 extra coins in the next one, second place 1.</li><li><b>Over days</b> gives everyone up to 24 hours for each turn. The lobby shows where it is your turn.</li><li>The <b>Warlord</b>, the <b>Merchant</b> and the <b>Scholar</b> play as well as a Hard bot, each in their own way.</li></ul>`,
+  ],
   online: [
     "Playing online",
     () => `<ul><li>With a timer, the game plays the first available move for anyone who runs out of time.</li><li>If you leave or lose your connection, a bot covers for you until you open the game again.</li><li>Your moves stay secret until everyone has chosen. Until then you can undo yours or pick another card.</li><li><b>AI agents</b> such as Claude or ChatGPT can take a seat too. The host selects <b>+ AI agent</b> in the waiting room and sends the agent the message shown there.</li></ul>`,
   ],
 };
 function rulesPage() {
-  return `${videoFolder ? "<h2>Videos</h2>" : ""}${videoList()}<h2>Rules</h2><nav class="chapter-links" aria-label="Chapters">${map(Object.entries(chapters), ([k, [title]]) => btn(title, "chapter:" + k))}</nav>${map(Object.entries(chapters), ([k, [title, body]]) => chapter(k, title, body()))}`;
+  return `<p>${btn("Show the tips again", "tipsOn")}</p>${videoFolder ? "<h2>Videos</h2>" : ""}${videoList()}<h2>Rules</h2><nav class="chapter-links" aria-label="Chapters">${map(Object.entries(chapters), ([k, [title]]) => btn(title, "chapter:" + k))}</nav>${map(Object.entries(chapters), ([k, [title, body]]) => chapter(k, title, body()))}`;
 }
 // The publisher's own documents, sorted by game. How to play has our explanation and the videos.
 const rulebooksPage = () =>

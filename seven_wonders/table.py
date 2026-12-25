@@ -19,6 +19,7 @@ from seven_wonders.engine.rules.edifice import PAWNS
 from seven_wonders.engine.rules.game import Game
 from seven_wonders.engine.rules.observation import public_table
 from seven_wonders.engine.rules.player import LEVEL, NAVAL, PLENTY, SILENCED, Player
+from seven_wonders.engine.rules.variants import DECREES
 from seven_wonders.engine.text import RES_NAME, cost_text, effect_lines
 
 
@@ -157,6 +158,8 @@ class Table(Session):
         self.env.game.current_chains = revision >= 4
         self.env.game.pass_leaders_right = revision >= 4
         self.env.game.teams = room.get("teams", False)
+        self.env.game.set_variants(room.get("variants", []), room["seed"])
+        self.env.game.players[0].coins += room.get("purse", 0)  # what a campaign saved from its last chapter
         self.timeouts = room.get("timeouts", {})
         self.covered = room.get("covered", {})
         self.events = []
@@ -465,11 +468,18 @@ class Table(Session):
         def same(a, b):
             return (a.kind, a.card.name, a.stage, a.join, a.sail, a.freeze) == (b.kind, b.card.name, b.stage, b.join, b.sail, b.freeze)
 
+        found = {}
+        for share, action in ranked:
+            move = min((a for move, a in self.options(i) if same(move, action)), key=lambda a: a["cost"])
+            # A card that costs nothing anyway is one choice, with or without a free build. Keep the free build.
+            kind = "build" if move["kind"] == "free" and not move["cost"] else move["kind"]
+            key = kind, move["cost"] if kind == "build" else 0, action.card.name, action.stage, action.join, action.sail, action.freeze
+            index, before = found.get(key, (move["index"], 0))
+            found[key] = (move["index"] if move["kind"] == "build" else index), before + share
         moves = []
-        for share, action in ranked[:3]:
+        for index, share in sorted(found.values(), key=lambda m: -m[1])[:3]:
             if moves and share < 0.03:
                 break
-            index = min((a for move, a in self.options(i) if same(move, action)), key=lambda a: a["cost"])["index"]
             moves.append(dict(index=index, share=round(share, 2)))
         return dict(chance=min(max(round(chance, 2), 0.01), 0.99), moves=moves)
 
@@ -749,7 +759,8 @@ class Table(Session):
             result = dict(
                 points=after.total - score.total,
                 coins=sum(e.coins_on_build(context) for e in card.effects)
-                + g._tower_bonus(card.color.value, g._chained(i, card)),
+                + g._tower_bonus(card.color.value, g._chained(i, card))
+                + g._decree_bonus(card.color.value),
                 science=[score.science, after.science],
                 shields=player.shields() - shields,
             )
@@ -942,6 +953,7 @@ class Table(Session):
         view = self.view(i, pending, cache=True)
         shown = {n for c in view["cities"] for n in c["cards"] + c.get("shipyard", {}).get("islands", [])}
         nothing = {k: type(view[k])() for k in ("actions", "hand", "reserve", "causes", "hints", "outlook", "blocked_stages", "can_freeze", "can_join", "extra_card")}
+        nothing["ambition"] = None
         return dict(
             view,
             **nothing,
@@ -966,6 +978,27 @@ class Table(Session):
         coins = g.cash_price(i, int(option))
         price = f" for {coins} coin{'' if coins == 1 else 's'}" if paid else ""
         return f"Build stage {slot + 1}{price}: {', '.join(effect_lines(stage.effects))}"
+
+    def variant_view(self, i):
+        """The house rules in force. Only seat ``i`` sees its goal before the end."""
+        g = self.env.game
+        decrees = [
+            dict(age=age, name=DECREES[key][0], text=DECREES[key][1])
+            for age, key in g.decrees.items()
+            if self.done or age <= max(g.age, 1) + 1
+        ]
+        siege = None
+        if "siege" in g.variants:
+            next_age = min(len(g.sieges) + 1, g.last_age)
+            siege = dict(walls=g.walls, strength=g.siege_strength(next_age), age=next_age, defense=[g.siege_defense(j) for j in range(g.n)], past=g.sieges)
+        return dict(
+            variants=list(g.variants),
+            last_age=g.last_age,
+            ambition=g.ambition(i) if g.goals else None,
+            ambitions=[g.ambition(j) for j in range(g.n)] if g.goals and self.done else None,
+            decrees=decrees,
+            siege=siege,
+        )
 
     def _seat_view(self, i):
         g = self.env.game
@@ -1130,6 +1163,7 @@ class Table(Session):
             blocked_stages=self.blocked_stages(i)
             if hand and decision in ("play", "last_card", "recruit")
             else [],
+            **self.variant_view(i),
             acting=[] if self.done else list(self.env.acting),
             decision="finished" if self.done else self.env.decision.value,
             question=g.question if not self.done and self.env.decision.value == "choice" else "",

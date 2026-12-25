@@ -634,7 +634,7 @@ summary {
   .playing .cities {
     margin-bottom: 0.625rem;
   }
-  .playing main > .tableau {
+  .playing main > .my-board {
     margin-block: 0.5rem;
   }
   .playing main > .bar {

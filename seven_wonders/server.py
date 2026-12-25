@@ -27,7 +27,10 @@ from pathlib import Path
 from urllib.parse import parse_qsl
 from weakref import WeakValueDictionary
 
-from seven_wonders import accounts, agents, arena
+from seven_wonders import accounts, agents, arena, campaign
+from seven_wonders.review import costly_choices
+from seven_wonders.engine.bots.characters import CHARACTERS
+from seven_wonders.engine.rules.variants import CLASHES, VARIANTS
 from seven_wonders.table import EXPANSIONS, Table, automatic, deserted, lobby_boards, past_points
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -290,6 +293,9 @@ def summarize(room, code, user):
         status=status,
         solo=room.get("solo", False),
         teams=room.get("teams", False),
+        variants=room.get("variants", []),
+        turn=seat is not None and seat in room.get("turn_of", ()),
+        special="daily" if room.get("daily") else "campaign" if room.get("campaign") else "",
     )
 
 
@@ -434,7 +440,10 @@ def directory(user, stats, since=0):
     records = []
     ranked = []
     leaders = {}
+    dailies, day = [], today()
     for code, room in every_room():
+        if of_day(room, day):
+            dailies.append((code, room))
         # Tables without people do not belong in the lobby.
         if "created" not in room or room.get("agents_only"):
             continue
@@ -453,7 +462,7 @@ def directory(user, stats, since=0):
         for result in room.get("results", []):
             if any(p.get("uid") == user["id"] for p in result["scores"]):
                 records.append(dict(title=room["title"], code=code, **result))
-            if not room.get("solo") and result["ended"] > since:
+            if not room.get("solo") and not result.get("unranked") and result["ended"] > since:
                 ranked.append(result)
     for result, order, ratings, changes in elo(ranked):
         for score, place, rating, change in zip(result["scores"], order, ratings, changes):
@@ -478,8 +487,32 @@ def directory(user, stats, since=0):
         records=sorted(records, key=lambda r: -r["ended"]),
         leaders=sorted(leaders.values(), key=lambda p: (-p["rating"], -p["wins"], -p["average"])),
         ranks_since=since,
+        daily=daily_board(dailies, user),
         **stats,
     )
+
+
+def today():
+    """The day of the daily challenge. It changes at midnight UTC for everyone."""
+    return time.strftime("%Y-%m-%d", time.gmtime())
+
+
+def of_day(room, day):
+    """Whether this room is someone's attempt at the challenge of that day."""
+    return room.get("daily", {}).get("day") == day and "deleted_at" not in room
+
+
+def daily_board(rooms, user):
+    """Today's challenge: your own game and everyone who has finished."""
+    mine, done = None, []
+    for code, room in rooms:
+        seat = membership(room, user)
+        if seat is not None:
+            mine = dict(code=code, status="playing" if room["phase"] == "setup" else room["phase"])
+        for result in room.get("results", []):
+            done += [dict(name=p["name"], avatar=p.get("avatar", 0), vp=p["vp"], coins=p["coins"], me=p["uid"] == user["id"]) for p in result["scores"] if p.get("uid") is not None]
+    done.sort(key=lambda p: (-p["vp"], -p["coins"]))
+    return dict(mine=mine, done=[dict(p, place=place) for p, place in zip(done, places(done))])
 
 
 def record_result(room, t):
@@ -505,13 +538,17 @@ def record_result(room, t):
     ]
     scores.sort(key=lambda p: (-p["vp"], -p["coins"]))
     for score, place in zip(scores, places(scores)):
-        score["won"] = place == 1
+        score["won"] = game.siege_won() if "siege" in game.variants else place == 1
     if game.teams:
         order = dict(zip((p["team"] for p in scores), places(scores)))
         scores.sort(key=lambda p: (order[p["team"]], p["team"]))
     room["_review"] = t.review([dict(name=p["name"], avatar=p.get("avatar", i)) for i, p in enumerate(room["players"])])
     room.setdefault("results", []).append(
-        dict(scores=scores, ended=int(time.time()), round=room["round"], review=True)
+        dict(
+            scores=scores, ended=int(time.time()), round=room["round"], review=True,
+            # House rules have their own balance, so these games do not move the ratings.
+            **(dict(unranked=True) if game.variants else {}),
+        )
     )
 
 
@@ -553,7 +590,7 @@ def room_options(q):
     """Read the options of the create form, which the host can also change later."""
     check(q.get("mode", "pick") in ("random", "pick", "draft", "choice"))
     check(q.get("sides", "free") in ("free", "A", "B"))
-    check(q.get("pace", "off") in ("off", "blitz", "normal", "casual"))
+    check(q.get("pace", "off") in ("off", "blitz", "normal", "casual", "days"))
     check(q.get("seating", "random") in ("random", "fixed"))
     check(q.get("capacity", 7) in range(3, 8))
     options = dict(
@@ -579,6 +616,9 @@ def room_options(q):
         not options["teams"] or "armada" in options["expansions"] and options["capacity"] in TEAM_SEATS,
         "Teams need Armada and 4 or 6 seats.",
     )
+    options["variants"] = [v for v in VARIANTS if v in q.get("variants", [])]
+    for variant in options["variants"]:
+        check(not set(CLASHES.get(variant, ())) & set(options["expansions"]), "One of the house rules does not work with these expansions.")
     return options
 
 
@@ -608,9 +648,14 @@ def may_use_expert(user):
     return EXPERT_BOT == "everyone" or str(user["id"]) in EXPERT_BOT.replace(" ", "").split(",")
 
 
+def may_ask_expert(room, user):
+    """The coach and the review. The network has never seen the house rules."""
+    return may_use_expert(user) and not room.get("variants")
+
+
 def strategy(q, user):
     level = q.get("strategy", "adaptive")
-    check(level in ("random", "greedy", "adaptive", "neural"))
+    check(level in ("random", "greedy", "adaptive", "neural", *CHARACTERS))
     check(level != "neural" or may_use_expert(user), "The Expert bot is not open to everyone on this server. Choose another level.")
     return level
 
@@ -682,7 +727,8 @@ def always_ready(player):
 def change_options(room, options):
     """Apply new options to a waiting room, keeping the choices that still hold."""
     people = room["players"]
-    room.setdefault("teams", False)  # rooms from before this option
+    room.setdefault("teams", False)  # rooms from before these options
+    room.setdefault("variants", [])
     check(
         options["capacity"] >= len(people),
         f"{len(people)} players are here. Remove someone before lowering the seats.",
@@ -779,7 +825,8 @@ def assign_wonders(code, room):
     people = room["players"]
     boards = lobby_boards(tuple(room["expansions"]))
     remaining = [w for w in boards if all(p["wonder"] != w for p in people)]
-    secrets.SystemRandom().shuffle(remaining)
+    # Everyone gets the same Wonders in the daily challenge.
+    (random.Random(room["daily"]["seed"]) if room.get("daily") else secrets.SystemRandom()).shuffle(remaining)
     free = room["sides"] == "free"
     for p in people:
         p["wonder"] = p["wonder"] or remaining.pop()
@@ -807,6 +854,8 @@ def clock_start(room, t):
     room["deadline"] = None
     if room["phase"] == "finished":
         record_result(room, t)
+    elif room["pace"] == "days":
+        room["deadline"] = time.time() + 86400
     elif room["pace"] != "off":
         base, per = {"blitz": (5, 3), "normal": (10, 5), "casual": (30, 15)}[
             room["pace"]
@@ -826,7 +875,7 @@ def start_play(code, room):
         rules_revision=6,
         timeouts={},
         covered={},
-        seed=secrets.randbits(31),
+        seed=room["daily"]["seed"] if room.get("daily") else secrets.randbits(31),
         log=[],
         pending={},
     )
@@ -1081,9 +1130,90 @@ def signed_in(q, token):
                 channel = chat_channel(channel, user, q.get("team") is True)
             limit = 1 if q.get("latest") is True else 60
             return dict(messages=accounts.chat(db, user, channel, q.get("message"), limit=limit))
+    if op in ("daily", "campaign"):
+        with only_table(f"{op} {user['id']}"):  # two quick clicks must not start two games
+            return own_game(q, user)
+    if op == "branch":
+        return play_from(q, user)
     code = new_code() if op in ("create", "practice") else room_code(q)
     with only_table(code):
         return room_action(dict(q, code=code), user)
+
+
+def own_game(q, user):
+    """Open the player's daily challenge or campaign, or start it."""
+    op = q["op"]
+    if op == "daily":
+        day = today()
+        rooms = [(code, room) for code, room in every_room() if of_day(room, day)]
+    else:
+        # A campaign that is over makes room for a new one.
+        rooms = [
+            (code, room) for code, room in every_room()
+            if room.get("campaign") and "deleted_at" not in room and room["phase"] != "closed"
+        ]
+    code = next((code for code, room in rooms if membership(room, user) is not None), None)
+    if code:
+        q = dict(op="sync", code=code, version=None)
+    else:
+        code = new_code()
+    with only_table(code):
+        return room_action(dict(q, code=code), user)
+
+
+def daily_seed(day):
+    """The same secret deal for everyone on one day."""
+    with accounts.database(DATA) as db:
+        key = "daily " + day
+        seed = accounts.get(db, key, None)
+        if seed is None:
+            seed = secrets.randbits(31)
+            accounts.put(db, key, seed)
+        return int(seed)
+
+
+def play_from(q, user):
+    """A practice game that starts at one of your own choices in a finished game. Bots take the other seats."""
+    source, step = room_code(q), q.get("step")
+    check(re.fullmatch("[A-Z2-9]{5}", source))
+    with only_table(source):
+        path = DATA / (source + ".json")
+        check(path.is_file(), "No game found with that code.")
+        old = json.loads(path.read_text())
+    seat = membership(old, user)
+    check("deleted_at" not in old and old["phase"] == "finished" and seat is not None, "You can only replay your own finished games.")
+    check(type(step) is int and 0 <= step < len(old["log"]) and str(seat) in old["log"][step]["moves"], "You had nothing to choose at that moment.")
+    kept = ("capacity", "mode", "sides", "expert", "bonus", "expansions", "seating", "teams", "variants", "purse", "rules_revision", "seed", "password")
+    players = []
+    for i, p in enumerate(old["players"]):
+        seated = {k: p[k] for k in ("name", "avatar", "wonder", "side")} | dict(ready=True, bot=i != seat)
+        if i == seat:
+            seated["uid"] = user["id"]
+        else:
+            seated["strategy"] = p.get("strategy", "adaptive") if p["bot"] else "adaptive"
+            if p.get("network"):
+                seated["network"] = p["network"]
+        players.append(seated)
+    room = {k: old[k] for k in kept if k in old} | dict(
+        title="Another try", created=time.time(), deadline=None, phase="playing", players=players, version=0, round=1, pace="off", solo=True,
+        deal=None, hands=None, pings={}, reactions=[], timeouts={}, covered={}, log=old["log"][:step], pending={},
+    )
+    code = new_code()
+    with only_table(code):
+        store_room(DATA / (code + ".json"), room)
+        return room_action(dict(op="sync", code=code, version=None), user)
+
+
+def next_chapter(code, room, chapter, purse):
+    """Seat the bots of a chapter and start it."""
+    plan = campaign.CHAPTERS[chapter]
+    room["players"][:] = [next(p for p in room["players"] if not p["bot"])]
+    room["players"][0].update(wonder="", side=room["sides"], ready=True)
+    room.update(campaign=dict(chapter=chapter), purse=purse, variants=list(plan["variants"]), capacity=1 + len(plan["bots"]))
+    for level in plan["bots"]:
+        add_bot(room, strategy=level)
+    games.pop(code, None)
+    begin(code, room)
 
 
 def chat_channel(code, user, team=False):
@@ -1114,12 +1244,21 @@ def room_code(q):
 
 def room_action(q, user):
     """One action at the table ``q["code"]``. Hold that table's lock."""
+    special = q["op"] if q["op"] in ("daily", "campaign") else None
+    if special:
+        day = today()
+        title = "Daily challenge · " + day if special == "daily" else "Campaign"
+        # Day and Night take turns, so every board gets its day.
+        sides = "AB"[int(day[-2:]) % 2] if special == "daily" else "A"
+        q = dict(op="create", code=q["code"], title=title, capacity=4, mode="random", seating="fixed", sides=sides, expansions=[])
+        if special == "daily":
+            q.update(bots=3, strategy="adaptive")
     practice = q["op"] == "practice"
     if practice:
         seats, expansions = q.get("capacity", 3), q.get("expansions", [])
         check(type(seats) is int and 3 <= seats <= 7)
         q = dict(op="create", code=q["code"], title="Practice against bots", capacity=seats, mode="random", seating="fixed", bots=seats - 1,
-                 sides="free" if expansions else "A", strategy=q.get("strategy", "greedy"), expansions=expansions, network=q.get("network"))
+                 sides="free" if expansions else "A", strategy=q.get("strategy", "greedy"), expansions=expansions, network=q.get("network"), variants=q.get("variants", []))
         if q["network"] is not None:
             with accounts.database(DATA) as db:
                 q["title"] = f"Practice against {arena.name_of(db, q['network'])}"[:36]
@@ -1239,14 +1378,18 @@ def room_action(q, user):
             )
         )
         assign_packet(room, people[i])
-        if practice:
+        if practice or special:
             room["solo"] = True
+        if special == "daily":
+            room["daily"] = dict(day=day, seed=daily_seed(day))
+        if special == "campaign":
+            next_chapter(code, room, 0, 0)
         if op == "create" and q.get("bots"):
             check(type(q["bots"]) is int and 0 < q["bots"] < room["capacity"])
             for _ in range(q["bots"]):
                 add_bot(room, **(dict(strategy="neural", network=q["network"]) if practice and q["network"] else dict(strategy=strategy(q, user))))
         # With only bots or agents in the other seats there is nobody to wait for.
-        if len(people) == room["capacity"] and (op == "create" or room.get("agents_only")):
+        if special != "campaign" and len(people) == room["capacity"] and (op == "create" or room.get("agents_only")):
             begin(code, room)
             i = membership(room, user)  # the seats were just drawn
     check(i is not None, "You no longer have a seat here. Return to the lobby.")
@@ -1265,7 +1408,8 @@ def room_action(q, user):
     gone = [
         j
         for j in waiting_for(code, room)
-        if now - seen[code, people[j].get("uid")] > AWAY
+        # A game over several days waits for its players until the clock runs out.
+        if not (room["pace"] == "days" and room["phase"] == "playing") and now - seen[code, people[j].get("uid")] > AWAY
     ]
     if gone:
         for j in gone:
@@ -1281,6 +1425,7 @@ def room_action(q, user):
             room.setdefault("timeouts", {})[str(len(t.log))] = timed_out
             t.timeouts = room["timeouts"]
         carry_on(code, room)
+        note_turns(code, room)
         store_room(path, room)
         op = "sync"
     if op == "react":
@@ -1316,6 +1461,7 @@ def room_action(q, user):
             people.pop(i)
             if room.get("deal"):
                 reset_draft(room)
+        note_turns(code, room)
         store_room(path, room)
         return dict(left=True)
     if op == "sync" and me.get("avatar") != user["avatar"]:
@@ -1424,8 +1570,26 @@ def room_action(q, user):
         )
         me["side"] = q["side"]
         carry_on(code, room)
+    elif op == "chapter":
+        check(room.get("campaign") and room["phase"] == "finished")
+        at = room["campaign"]["chapter"]
+        told = campaign.describe(room, i, live_table(code, room))
+        if told["passed"] and told["last"]:
+            room["phase"] = "closed"
+            store_room(path, room)
+            return dict(left=True)
+        room.update(reactions=[], log=[], pending={}, round=room["round"] + 1)
+        next_chapter(code, room, at + told["passed"], told["reward"] if told["passed"] else room["purse"])
+        i = membership(room, user)
+    elif op == "costly":
+        check(room["phase"] == "finished", "The review opens when the game is over.")
+        check(may_use_expert(user), "The review uses the Expert bot, which is not open to everyone on this server.")
+        check(not room.get("variants"), "The Expert does not know the house rules, so it cannot review this game.")
+        return dict(costly=costly_choices(room, i), code=code)
     elif op == "rematch":
         check(room["phase"] == "finished")
+        check(not room.get("daily"), "There is one attempt at each daily challenge. A new one starts at midnight UTC.")
+        check(not room.get("campaign"), "Go on with the next chapter instead.")
         room.update(
             phase="lobby", reactions=[], log=[], pending={}, round=room["round"] + 1
         )
@@ -1461,8 +1625,15 @@ def room_action(q, user):
     else:
         check(op in ("create", "join", "sync", "react", "ping", "portrait", "back"))
     if op != "sync":
+        note_turns(code, room)
         store_room(path, room)
     return room_view(code, room, i, user, op)
+
+
+def note_turns(code, room):
+    """Keep whose turn it is with the room, so that the lobby can say so without opening every game."""
+    if room["pace"] == "days":
+        room["turn_of"] = waiting_for(code, room) if room["phase"] in ("setup", "playing") else []
 
 
 def watch_game(q, code, room, user):
@@ -1518,6 +1689,10 @@ def room_view(code, room, i, user, op):
         bonus=room.get("bonus", True),
         seating=room.get("seating", "random"),
         teams=room.get("teams", False),
+        variants=room.get("variants", []),
+        daily=room.get("daily", {}).get("day"),
+        campaign=None,
+        reviewable=room["phase"] == "finished" and op != "watch" and may_ask_expert(room, user),
         agents_only=bool(room.get("agents_only")),
         now=time.time(),
         reactions=[r for r in room.get("reactions", []) if r["time"] > time.time() - 4],
@@ -1551,9 +1726,11 @@ def room_view(code, room, i, user, op):
             response.update(table.public_view(i, room["pending"]))
             return response
         response.update(table.view(i, room["pending"], cache=True))
-        # Practice games only, so that nobody has help against other people.
-        if response["solo"] and response["hand"] and response["actions"]:
-            if response["expert_bot"]:
+        if room.get("campaign"):
+            response["campaign"] = campaign.describe(room, i, table)
+        # Practice games only, so that nobody has help against other people, also in the daily challenge.
+        if response["solo"] and not response["daily"] and response["hand"] and response["actions"]:
+            if may_ask_expert(room, user):
                 response["coach"] = table.coach(i)
                 response["suggestion"] = response["coach"]["moves"][0]["index"]
             elif response["decision"] in ("play", "last_card", "discard_build"):

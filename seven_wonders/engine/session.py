@@ -114,6 +114,8 @@ class Deal:
             tiles = rng.sample(sorted(TILES), 3 * game.n)
             yield from game.tile_steps([tiles[3 * i:3 * i + 3] for i in range(game.n)])
         for age in (1, 2, 3):
+            if age > game.last_age:
+                break
             if self.leaders:
                 yield from self._relay(game.recruit_steps(age), lambda point: point.kind is not DecisionKind.RECRUIT)
             deck = build_age_deck(self.content, age, game.n, rng, game.rules.extra_guilds)

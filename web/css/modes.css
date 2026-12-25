@@ -1,0 +1,255 @@
+/* Tips, the end of an Age, the story after a game, the review, house rules and the special games. */
+.tip-buttons {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.5rem;
+}
+.reasons {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-left: 1.125rem;
+  color: var(--text-2);
+  font: var(--regular) var(--text-sm) / 1.45 Figtree, sans-serif;
+}
+.recap table {
+  width: 100%;
+  margin-block: 0.75rem;
+  border: 0;
+  box-shadow: none;
+}
+.recap :is(th, td) {
+  padding: 0.5rem;
+  text-align: right;
+}
+.recap :is(th:first-child, td:nth-child(2), th:nth-child(2)) {
+  text-align: left;
+}
+.recap tbody th {
+  white-space: nowrap;
+}
+.recap .portrait {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+}
+.recap .mine {
+  background: var(--accent-soft);
+}
+.recap .actions,
+.story > .actions {
+  justify-content: flex-end;
+}
+.story {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--surface);
+}
+.story-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem;
+}
+.story-facts > div {
+  display: grid;
+  align-content: start;
+  gap: 0.125rem;
+}
+.story-facts small,
+.story-facts span {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.story-facts b {
+  font-size: var(--text-xl);
+}
+.goals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.goals li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--text-sm);
+}
+.goals li > span:not(.portrait) {
+  flex: 1;
+}
+.goals b {
+  display: block;
+}
+.goals .portrait,
+.special .portrait {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+}
+.goals .met strong {
+  color: var(--good);
+}
+.review section {
+  padding-block: 1rem;
+  border-top: 1px solid var(--line);
+}
+.versus-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 11rem));
+  gap: 1.5rem;
+  margin-block: 0.5rem;
+}
+.versus-cards > div {
+  display: grid;
+  align-content: start;
+  gap: 0.375rem;
+}
+.versus-cards small {
+  color: var(--text-2);
+}
+.expansion.mode {
+  justify-content: space-between;
+}
+.expansion.mode > span:first-child {
+  min-width: 0;
+}
+.expansion.mode :is(small, strong) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.expansion.mode small {
+  color: var(--text-2);
+}
+.expansion.mode strong {
+  font-weight: var(--medium);
+}
+.mode-note {
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  text-align: right;
+}
+.expansion.met .mode-note {
+  color: var(--good);
+}
+.expansion.short .mode-note {
+  color: var(--bad);
+}
+#practice {
+  grid-column: 1 / -1;
+}
+#special-games {
+  display: grid;
+  grid-template-columns: 1.9fr minmax(16rem, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+#special-games:empty {
+  display: none;
+}
+.special {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--surface);
+}
+.special p {
+  margin: 0;
+}
+.special > button {
+  margin-top: auto;
+}
+.special ol {
+  display: grid;
+  gap: 0.25rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.special li {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--r-m);
+}
+.special li.mine {
+  background: var(--accent-soft);
+}
+.special li b {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.your-turn {
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--r-s);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--text-xs);
+}
+#rail .more-pages {
+  display: none;
+}
+.more-list {
+  display: grid;
+  gap: 0.5rem;
+}
+.more-list button {
+  justify-content: flex-start;
+  gap: 0.75rem;
+}
+@media (max-width: 800px) {
+  #special-games {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 660px), (max-height: 500px) and (pointer: coarse) {
+  #rail .extra {
+    display: none;
+  }
+  #rail .more-pages {
+    display: block;
+  }
+  .final .bar .actions {
+    flex-wrap: wrap;
+  }
+  .tip {
+    flex-wrap: wrap;
+  }
+  .tip-buttons {
+    margin-left: auto;
+  }
+  .expansion.mode {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 660px) {
+  #rail button,
+  #rail button:first-child {
+    flex-direction: column;
+    gap: 0.125rem;
+  }
+  #rail span:not(.portrait) {
+    display: block;
+    margin: 0;
+  }
+  #rail button svg,
+  #rail .portrait {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+}

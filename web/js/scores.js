@@ -110,10 +110,11 @@ const categories = {
   islands: "Islands",
   babel: "Babel",
   edifices: "Edifice",
+  ambitions: "Ambition",
   total: "Total",
 };
 // Categories that only count with their expansion.
-const optional = ["leaders", "cities", "fleet", "naval", "islands", "babel", "edifices"];
+const optional = ["leaders", "cities", "fleet", "naval", "islands", "babel", "edifices", "ambitions"];
 const guides = {
   military: "Victory tokens minus defeat tokens",
   treasury: "One point per three coins",
@@ -130,6 +131,7 @@ const guides = {
   islands: "Points on the islands you found",
   babel: "2, 5 or 10 points for 1, 2 or 3 tiles you laid",
   edifices: "Rewards of the Edifices you joined, minus debt from failed ones",
+  ambitions: "6 points for reaching your secret goal",
   total:
     "Highest score wins. More coins break a tie. Equal scores and coins share the win. In teams, both partners’ points and coins are added.",
 };
@@ -241,16 +243,25 @@ function scorePanel(s) {
     `<div class="score-panel"><h2>Scores so far</h2><p>What everyone would score if the game ended now.</p>${scoreTable(rows, keys)}${scoreGuide(rows, keys)}</div>`,
   );
 }
-function standings(s) {
-  const [rows, keys] = scoreRows(s);
+// Who won, in plain text, and what decided it.
+function resultText(s, rows) {
+  if (s.siege) return [s.siege.walls ? "You held the walls together" : "The empire won", count(s.siege.walls, "wall") + " left standing"];
   // Each side is one player, or two partners.
   const sides = (s.teams ? teamsIn(rows) : rows.map((c) => [c])).map((pair) => ({
-    name: pair.map((c) => esc(c.name)).join(s.teams ? " and " : ""),
+    name: pair.map((c) => c.name).join(s.teams ? " and " : ""),
     ...sideTotal(rows, pair[0]),
   }));
   const best = sides[0],
     top = sides.filter((side) => side.coins === best.coins && side.points === best.points);
-  return `<section class="final"><div class="bar"><div><h2>${top.map((side) => side.name).join(" & ")} ${top.length > 1 ? "tie" : s.teams ? "win" : "wins"}</h2>${top.length > 1 ? "Shared victory · equal points and coins" : sides[1].points === best.points ? "Won on coins · " + best.coins + " to " + sides[1].coins : ""}</div><div class="actions">${btn("Watch replay", "replayLog")}${btn("Save log", "saveLog")}${s.watching ? "" : s.me === 0 ? btn("Rematch", "rematch", "primary") : s.players[0].away ? "The host left. Create a new game to play again." : "Waiting for the host to start a rematch"}</div></div>${scoreTable(rows, keys)}${scoreGuide(rows, keys)}</section>`;
+  return [
+    `${top.map((side) => side.name).join(" & ")} ${top.length > 1 ? "tie" : s.teams ? "win" : "wins"}`,
+    top.length > 1 ? "Shared victory · equal points and coins" : sides[1].points === best.points ? "Won on coins · " + best.coins + " to " + sides[1].coins : "",
+  ];
+}
+function standings(s) {
+  const [rows, keys] = scoreRows(s);
+  const [head, note] = resultText(s, rows);
+  return `<section class="final"><div class="bar"><div><h2>${esc(head)}</h2>${note}</div><div class="actions">${btn("Watch replay", "replayLog")}${btn("Save log", "saveLog")}${s.watching ? "" : s.daily || s.campaign ? afterGame(s) : s.me === 0 ? btn("Rematch", "rematch", "primary") : s.players[0].away ? "The host left. Create a new game to play again." : "Waiting for the host to start a rematch"}</div></div>${s.campaign ? chapterResult(s.campaign) : ""}${scoreTable(rows, keys)}${scoreGuide(rows, keys)}</section>`;
 }
 function savedScores(r) {
   if (!r.scores.every((p) => p.breakdown)) return "";

@@ -1,14 +1,15 @@
 // The lobby: practice games, the list of games and joining one.
 const tabs = { open: "Open", full: "Full", playing: "In progress" };
-const practiceSetup = { capacity: 3, strategy: "greedy", all: false };
+const practiceSetup = { capacity: 3, strategy: "greedy", all: false, rule: "" };
 function startPractice() {
   Object.assign(practiceSetup, {
     capacity: +$("#practice-players").value,
     strategy: $("#practice-level").value,
     all: $("#practice-cards").value === "1",
+    rule: $("#practice-rule").value,
   });
-  const { all, ...setup } = practiceSetup;
-  return api("practice", { ...setup, expansions: all ? Object.keys(expand).slice(1) : [] });
+  const { all, rule, ...setup } = practiceSetup;
+  return api("practice", { ...setup, variants: rule ? [rule] : [], expansions: all ? Object.keys(expand).slice(1) : [] });
 }
 function directory() {
   main.innerHTML =
@@ -25,10 +26,12 @@ function directory() {
  <select id="practice-players" aria-label="Players">${map([3, 4, 5, 6, 7], (n) => `<option value="${n}" ${n === practiceSetup.capacity ? "selected" : ""}>${n} players</option>`)}</select>
  <select id="practice-level" aria-label="Level of the bots">${map(Object.entries(botLevels).filter(([id]) => id !== "neural" || hub.expert_bot), ([id, label]) => `<option value="${id}" ${id === practiceSetup.strategy ? "selected" : ""}>${label} bots</option>`)}</select>
  <select id="practice-cards" aria-label="Expansions">${map(["Base game", "All expansions"], (label, all) => `<option value="${all}" ${all === +practiceSetup.all ? "selected" : ""}>${label}</option>`)}</select>
+ <select id="practice-rule" aria-label="House rules"><option value="">Standard rules</option>${map(Object.entries(houseRules), ([k, [name]]) => `<option value="${k}" ${k === practiceSetup.rule ? "selected" : ""}>${name}</option>`)}</select>
  <button type="button" id="practice" class="primary"></button></div></div></div>
  <form id="quick"><label for="room-code">Join by code</label>
  <div><input id="room-code" required aria-label="Room code" name="code" placeholder="ABCDE" minlength="5" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>Join</button></div></form>
  </section>
+ <div id="special-games"></div>
  <div class="filters"><div>${map(Object.entries(tabs), ([key, n]) => `<button type="button" data-cmd="filter:${key}" aria-pressed="${key === filter}" class="${key === filter ? "selected" : ""}">${n}</button>`)}</div>
  <div><label for="sort">Sort by</label><select id="sort">${map(["Newest", "Name", "Players"], (n) => `<option ${sort === n ? "selected" : ""}>${n}</option>`)}</select><button type="button" aria-label="Refresh" title="Refresh" data-cmd="refresh">${icon("refresh")}</button></div></div>
  <div id="rooms"></div>
@@ -39,6 +42,14 @@ function directory() {
       code: new FormData(e.target).get("code").trim().toUpperCase(),
     });
   };
+  // Quick game and Siege do not work with every expansion.
+  const fit = () => {
+    const all = $("#practice-cards").value === "1", rule = $("#practice-rule");
+    for (const o of rule.options) o.disabled = all && o.value in clash;
+    if (rule.selectedOptions[0].disabled) rule.value = "";
+  };
+  $("#practice-cards").onchange = fit;
+  fit();
   $("#sort").onchange = (e) => {
     sort = e.target.value;
     roomList();
@@ -51,7 +62,12 @@ function showCounts() {
 }
 function roomList() {
   showCounts();
-  const practice = hub.rooms.find((r) => r.solo && r.mine && r.status === "playing");
+  const special = specialGames();
+  if ($("#special-games").lastListing !== special) {
+    $("#special-games").innerHTML = special;
+    $("#special-games").lastListing = special;
+  }
+  const practice = hub.rooms.find((r) => r.solo && !r.special && r.mine && r.status === "playing");
   const launch = $("#practice");
   launch.dataset.cmd = practice ? "open:" + practice.code : "practice";
   launch.textContent = practice ? "Resume practice" : "Play now";
@@ -70,7 +86,7 @@ function roomList() {
     (rooms.length
       ? map(rooms, roomRow)
       : `<div class="empty">${filter === "open" ? "No open games. Create a game to invite friends." : "No " + tabs[filter].toLowerCase() + " games."}</div>`) +
-    (mine.length ? "<h3>Your other games</h3>" + map(mine, roomRow) : "");
+    (mine.length ? `<h3>Your other games</h3>${mine.some((r) => r.pace === "days") ? notifyButton() : ""}` + map(mine, roomRow) : "");
   if ($("#rooms").lastListing !== listing) {
     $("#rooms").innerHTML = listing;
     $("#rooms").lastListing = listing;
@@ -98,8 +114,8 @@ function roomRow(r) {
     ? btn("Restore", "restoreRoom:" + r.code, "admin-only") +
       btn("Delete forever", "purgeRoom:" + r.code, "admin-only")
     : open + remove + (hub.admin && !closed && r.status !== "finished" ? btn("Close", "closeRoom:" + r.code, "admin-only") : "");
-  return `<div class="roomline"><div><h3>${r.locked ? icon("lock") : ""}${esc(r.title)}</h3>${esc(r.host)} · ${r.code}
- <div>${trashed ? "Deleted " + new Date(r.deleted_at * 1000).toLocaleDateString() : closed ? "Closed room" : [modes[r.mode], r.pace === "off" ? "" : paces[r.pace], r.teams && "Teams", ...r.expansions.filter((x) => x !== "base").map((x) => expand[x])].filter(Boolean).join(" · ")}</div></div>
+  return `<div class="roomline"><div><h3>${r.locked ? icon("lock") : ""}${esc(r.title)}${r.turn ? ' <span class="your-turn">Your turn</span>' : ""}</h3>${esc(r.host)} · ${r.code}
+ <div>${trashed ? "Deleted " + new Date(r.deleted_at * 1000).toLocaleDateString() : closed ? "Closed room" : [modes[r.mode], r.pace === "off" ? "" : paces[r.pace], r.teams && "Teams", r.variants?.length && ruleNames(r.variants), ...r.expansions.filter((x) => x !== "base").map((x) => expand[x])].filter(Boolean).join(" · ")}</div></div>
  <b>${r.count} / ${r.capacity}</b><span class="room-actions">${actions}</span></div>`;
 }
 function manageGame(op, roomCode) {

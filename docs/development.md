@@ -34,6 +34,8 @@ Three more to run by hand:
 | The coach | `advice` in `seven_wonders/expert.py` and `coachPanel` in `web/js/table.js` | the unit tests |
 | Search results and link previews | The top of `web/index.html`, `web/preview.jpg` (raise its `?v=` when it changes, because other sites keep the old picture) and `web/robots.txt` | the unit tests |
 | What a player may see | `Table.view` in `seven_wonders/table.py` | the unit tests |
+| A house rule | `seven_wonders/engine/rules/variants.py`, and `modeChips` in `web/js/modes.js`. The C rules and the trained network do not know them | `python3 -S -m unittest tests.test_modes` |
+| A campaign chapter | `seven_wonders/campaign.py` | `python3 -S -m unittest tests.test_modes` |
 | Room settings | `room_options` in `seven_wonders/server.py` and `gameForm` in `web/js/room.js` | `python3 -S tests/settings.py` |
 | The look | `web/css/theme.css` | Look at every page, also on a phone |
 | What a Leader says | `web/js/voices.js` | Record it again as an MP3 with their name in `web/voices` |
@@ -58,6 +60,7 @@ A saved game stores its seed and its moves, and replays them when it is opened. 
 | `lobby.js`, `room.js`, `chat.js` | The lobby, Create game and the waiting room, and the chat |
 | `pages.js`, `people.js` | Signing in, My games and Rulebooks, then profiles, the leaderboard and credits |
 | `table.js` | The table: whose turn it is, your actions and your neighbors |
+| `modes.js` | Tips, the end of an Age, the result page, the review, house rules and the special games |
 | `scores.js`, `log.js` | Points, and the game log |
 | `cards.js`, `guide.js` | Cards and their text, and the Card guide |
 | `wonders.js`, `boards.js` | Wonder boards and cities, and boards side by side with each stage explained |

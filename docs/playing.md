@@ -19,13 +19,23 @@ How the rooms, the table and the scores work. For the rules of the game itself, 
 - A waiting room closes after 10 minutes with nobody in it. A game that has started is kept, but only its players and admins see it in the lobby while it is empty.
 - The host can offer a rematch after scoring. Return to the lobby, select Wonders and ready up again.
 
+## Other ways to play
+
+- **Daily challenge** in the lobby deals the same cards against the same bots to everyone, with a new game at midnight UTC. You have one try, without the coach. The ranking orders points first and then coins.
+- **Campaign** is five linked games against bots. Each has a goal and adds a rule. First place starts the next chapter with 3 extra coins, second place with 1. You can repeat a chapter until you reach its goal.
+- **House rules** in **Create game** are our own additions. **Quick game** ends after Age II and does not work with Edifice, Babel or Armada. **Secret ambitions** gives everyone a private goal for 6 points. **Age decrees** adds one rule in Age II and one in Age III, each announced an Age ahead. **Siege** replaces the military conflicts with attacks on every city, and everyone wins or loses together. It does not work with Cities, Babel, Armada or teams.
+- Daily, campaign and house-rule games do not change the leaderboard.
+- **Warlord**, **Merchant** and **Scholar** are bots about as strong as **Hard**, each with a favorite kind of card.
+
 ## Your turn
 
+- Tips appear on the first turn where they help, one at a time. **No more tips** turns them off and **Show the tips again** in **How to play** turns them back on.
 - Select a card for its cost, when each effect applies, and the payment options, Wonder stages or discard action. A faded stage shows what you still need after available trades. Once you can pay, select the stage to bury that card and build it.
 - The bottom of each card shows the cheapest legal build. **Trade** pays neighbors, **Pay** includes a bank cost, **Chain** uses a previously built card and **Ability** uses a special power. A dimmed card with a red × shows **Already built**, the missing materials or the additional coins needed. Where several resource combinations are possible, the hint shows one minimal shortage. Hover over a card or stage for a quick explanation. Right-click a card to inspect it without making a move. In the action window, use the arrow buttons or the Left and Right keys to browse your hand. Your choice stays the same until you select an action.
 - When you can buy from either neighbor, the card window lists every split with the resources and coins for each one, cheapest first. Prices use production available at the start of the turn.
 - Everyone chooses privately. Other players show **Choosing…** or **Done**. Point at **2 of 4 done**, or tap it, to see who is still choosing. **Ping** in that list calls a player with a message, a bell and a blinking tab title. It also works in the waiting room, in the draft and while choosing Day or Night. Until the last person has chosen you can open another card and take it instead, or select **Undo choice**. With only bots, the next turn starts immediately.
 - **Turn timer** is off by default. The other settings show a countdown. When a player runs out of time the server takes the first legal action for them on the next room update. If everyone goes offline the server waits for someone to reconnect before checking deadlines.
+- **Over days** gives everyone up to 24 hours for each turn, also while nobody is online. The lobby marks the games where it is **Your turn**. You can allow browser notifications there. They arrive only while the site is open in a tab.
 - On a phone your whole hand stays at the bottom of the screen while you scroll the table above it. Tap a card to open it, and tap a neighbor for their whole city. It works upright and on its side. To open the game like an app, choose **Add to Home Screen** in the browser's share menu or main menu.
 
 ## Reading the table
@@ -39,6 +49,8 @@ How the rooms, the table and the scores work. For the rules of the game itself, 
 
 ## Scores, logs and replays
 
+- When an Age ends, a window shows the conflicts and how everyone’s points changed. It closes by itself after 8 seconds unless you move the mouse, tap or press a key.
+- Below the final standings are the turning point, the best move and **Share a picture**. After a practice game, **Review my choices** shows up to three turns where the trained network most wanted another move. **Try again from here** starts a new practice game at that turn. The coach’s access rules also apply to the review.
 - Open **How the points add up** below the scoreboard for science counts, sets and treasury calculations. Science counts reflect the best assignment of flexible symbols. Points and then coins determine ranks.
 - The **Leaderboard** uses an Elo rating that starts at 1500. Every game counts as a match against each opponent: half is who placed higher, half is the difference in points. A new rating moves fast and each game moves it less. Practice games do not count. `tools/check_rating.py` tests how well the ratings find the true order of made-up players.
 - Open **Log** during play to read every choice with its price, who was paid and what it gives. Filter it by Age, or to yourself and your neighbors. It updates as turns resolve. **Save** downloads the log as a text file.

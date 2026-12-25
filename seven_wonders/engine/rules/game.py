@@ -23,6 +23,7 @@ from seven_wonders.engine.rules.babel import POINTS, BabelRules
 from seven_wonders.engine.rules.edifice import EdificeRules
 from seven_wonders.engine.rules.phase import Phase
 from seven_wonders.engine.rules.player import SCIENCE_SET_VALUE, Player
+from seven_wonders.engine.rules.variants import AMBITION_POINTS, VariantRules
 from seven_wonders.engine.rules.trade import BANK_OPTIONS, Payment, cheapest_payment, payment_options, undominated
 from seven_wonders.engine.ruleset import Rules, rules_of
 
@@ -92,13 +93,14 @@ class ScoreBreakdown:
     islands: int = 0
     babel: int = 0  # tiles laid on the Tower of Babel
     edifices: int = 0  # participation pawns minus Edifice debt tokens, so it can be negative
+    ambitions: Optional[int] = None  # the secret goal, in games that have one
 
     @property
     def total(self) -> int:
-        return sum(self.__dict__.values())
+        return sum(v for v in self.__dict__.values() if v is not None)
 
     def as_dict(self) -> Dict[str, int]:
-        d = self.__dict__.copy()
+        d = {k: v for k, v in self.__dict__.items() if v is not None}
         d['total'] = self.total
         return d
 
@@ -107,7 +109,7 @@ class IllegalAction(Exception):
     pass
 
 
-class Game(EdificeRules, BabelRules, ArmadaRules):
+class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
     def __init__(self, players: List[Player], expansions: Sequence[str] = ('base',)):
         if len(players) < 2:
             raise ValueError('need at least 2 players')
@@ -131,6 +133,7 @@ class Game(EdificeRules, BabelRules, ArmadaRules):
         self.conflicts = []
         self._start_tower()
         self._start_armada()
+        self._start_variants()
         self.projects = []
         self.edifice_events = []
         self.unused_powers = []  # (seat, decision) of each power that had nothing to choose from
@@ -564,7 +567,7 @@ class Game(EdificeRules, BabelRules, ArmadaRules):
 
     def _income(self, i: int, event: BuildEvent) -> None:
         """Coins the owner's effects pay out for a build (Xenophon, Vitruvius, Hatshepsut)."""
-        self._gain(i, self.players[i].build_income(event) + self._tower_bonus(event.color, event.via_chain))
+        self._gain(i, self.players[i].build_income(event) + self._tower_bonus(event.color, event.via_chain) + self._decree_bonus(event.color))
 
     def _gain(self, i, amount):
         p = self.players[i]
@@ -724,10 +727,14 @@ class Game(EdificeRules, BabelRules, ArmadaRules):
     # -- military ----------------------------------------------------------
     def resolve_conflict(self, age: int) -> None:
         self.phase = Phase.CONFLICT
+        if 'siege' in self.variants:
+            return self.resolve_siege(age)
         self.tick += 1
         prior = [len(p.tokens) for p in self.players]
         value = self._victory_value(age)
-        defeats = [self.rules.defeat_points] * (1 + self._tile(22))
+        if value and self._decree() == 'glory':
+            value += 2
+        defeats = [] if self._decree() == 'truce' else [self.rules.defeat_points] * (1 + self._tile(22))
         shields = [p.shields() for p in self.players]
         # Cities diplomacy: a player holding a diplomacy token sits this Age out and
         # spends the token. Remaining ("active") players are adjacent around a ring
@@ -823,6 +830,8 @@ class Game(EdificeRules, BabelRules, ArmadaRules):
                     return city.coins if not color else sum(c.color.value == color for c in city.cards)
                 if count(p) > max(count(self.left_of(i)),count(self.right_of(i))):
                     b.leaders += 5
+        if self.goals:  # a goal stays secret until the end
+            b.ambitions = AMBITION_POINTS * (self.phase is Phase.FINISHED and self.ambition(i)['met'])
         return b
 
     def _copy_guilds(self, i: int, symbols: Counter, wilds: int) -> Tuple[int, Counter, int]:
@@ -986,6 +995,7 @@ class Game(EdificeRules, BabelRules, ArmadaRules):
         if first_turn == 0:
             for player in self.players:
                 player.free_builds_used = 0
+            self._begin_decree()
         pass_left = self.phase.pass_left
         last_turn = first_turn + len(hands[0]) - 2
         self._last_turn = last_turn

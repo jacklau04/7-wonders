@@ -196,10 +196,6 @@ const replayTable = (frame = replay.frames[replay.at]) => ({
   code: replay.about.code,
   round: replay.about.round,
   actions: [],
-  // The columns these cards will need are there from the start, so the board never changes size.
-  expansions: [["leaders", "white"], ["cities", "black"]]
-    .filter(([, color]) => replay.frames.at(-1).cities.some((c) => c.cards.some((n) => catalogData.cards[n]?.color === color)))
-    .map(([name]) => name),
 });
 function showFrame(at) {
   replay.at = Math.max(0, Math.min(at, replay.frames.length - 1));
@@ -313,10 +309,13 @@ function logText(g, about) {
   }
   return parts.join("\n\n") + "\n";
 }
-function saveLog({ g, about }) {
+function download(blob, name) {
   const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([logText(g, about)], { type: "text/plain" }));
-  link.download = `7-wonders-${about.code}-game-${about.round}.txt`;
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+function saveLog({ g, about }) {
+  download(new Blob([logText(g, about)], { type: "text/plain" }), `7-wonders-${about.code}-game-${about.round}.txt`);
 }

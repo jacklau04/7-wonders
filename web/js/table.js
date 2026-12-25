@@ -221,6 +221,7 @@ const sideOf = (s, i) =>
 function conflictWith(s, i) {
   const mine = s.cities[s.me],
     theirs = s.cities[i];
+  if (s.siege) return { state: "peace", result: "", label: "Nobody fights a neighbor in a siege" };
   if (i === mateOf(s, s.me))
     return { state: "peace", result: "Partner", label: "Your partner: you never fight each other" };
   // In teams each side with diplomacy takes one of the two tokens away.
@@ -236,11 +237,13 @@ function conflictWith(s, i) {
       : { state: "tie", result: "Tie", label: "Tied, so nobody scores" };
 }
 const conflictTag = (s, i) => {
+  if (s.siege) return "";
   const d = conflictWith(s, i);
   return `<span class="duel ${d.state}" title="${d.label}"><span class="sr">${d.label}</span><span aria-hidden="true">${s.cities[i].shields} ${piece("shield")}<b>${d.result}</b></span></span>`;
 };
 // The coming war is a forecast, so it stays apart from points already scored.
 function nextWar(s, i) {
+  if (s.siege) return "";
   const d = conflictWith(s, i);
   return stat("next-war", "Conflict", `<span class="duel ${d.state}"><span class="sr">${d.label}</span><b aria-hidden="true">${d.result}</b></span>`, d.label);
 }
@@ -404,49 +407,24 @@ function effects(s, prev) {
   });
 }
 
-// Reserve space for the actual hand after wrapping, ledger, and player rows.
-// On very small screens preserve legibility and allow page scrolling.
 // Matches the screens phone.css lays out: upright phones and phones on their side.
 const phoneScreen =
   "(max-width: 660px), (max-height: 500px) and (pointer: coarse)";
-// The width of a card for each window size, so that the board stays the same all game.
-const boardSizes = {};
-function fitBoard() {
-  const board = main.querySelector(":scope > .tableau"),
-    hand = main.querySelector(":scope > .hand");
-  if (!board || !hand) return;
-  board.style.removeProperty("--card-width");
+// Keeps the whole hand in view: at the bottom of a phone, or over the table when a window is very low.
+// The board takes the room that is left through .my-board in city.css.
+function fitHand() {
+  const hand = main.querySelector(":scope > .hand");
+  if (!hand || !main.querySelector(":scope > .my-board")) return;
   main.classList.remove("pinned", "docked");
   const asked = main.querySelector(":scope > .why");
-  if (matchMedia(phoneScreen).matches && page === "playing" && !asked) {
-    // The whole hand stays at the bottom of the screen while the table scrolls.
-    main.classList.add("docked");
-    main.style.setProperty("--hand", hand.offsetHeight + "px");
-    return;
-  }
-  if (innerWidth < 801) return;
-  const cols = Number(board.style.getPropertyValue("--cols")),
-    key = [innerWidth, innerHeight, state?.code, cols, asked ? state.step : ""].join();
-  const height = board.offsetHeight,
-    others = [...main.children].filter((e) => e !== board && e.offsetHeight),
-    margins = (e) => parseFloat(getComputedStyle(e).marginTop) + parseFloat(getComputedStyle(e).marginBottom),
-    room = innerHeight - 24 - others.reduce((sum, e) => sum + e.offsetHeight + margins(e), 0),
-    width = Math.floor(((board.offsetWidth / cols) * room) / height);
-  boardSizes[key] = Math.max(46, Math.min(width, boardSizes[key] ?? 146));
-  board.style.setProperty("--card-width", boardSizes[key] + "px");
-  // Some space around the board does not shrink with it, so take off what is still too tall.
-  const over = main.offsetHeight - innerHeight;
-  if (over > 0 && boardSizes[key] > 46) {
-    boardSizes[key] = Math.max(46, Math.floor(boardSizes[key] * (1 - over / board.offsetHeight)));
-    board.style.setProperty("--card-width", boardSizes[key] + "px");
-  }
-  // A crowded table can still be too tall, so keep the hand and its prices in view.
-  main.classList.toggle("pinned", hand.getBoundingClientRect().bottom + scrollY > innerHeight);
+  if (matchMedia(phoneScreen).matches && page === "playing" && !asked) main.classList.add("docked");
+  else if (innerWidth < 801) return;
+  else main.classList.toggle("pinned", hand.getBoundingClientRect().bottom + scrollY > innerHeight);
   // Measured last, because a pinned hand has other margins.
   main.style.setProperty("--hand", hand.offsetHeight + "px");
 }
-window.addEventListener("resize", fitBoard);
-window.addEventListener("load", fitBoard);
+window.addEventListener("resize", fitHand);
+window.addEventListener("load", fitHand);
 
 // Who still has to decide, and a button to call each of them.
 function waitingFor(s) {
@@ -489,8 +467,6 @@ const types = {
   white: "Leader",
 };
 const automatic = (p) => p.bot || p.away;
-const tipSeen = () => localStorage.getItem("table-tip") === "seen";
-const firstTip = `<div class="tip"><span><b>How a turn works.</b> Everyone picks one card at the same time, then passes the rest on. The label under a card shows its price, or in red what you still need. Select a card to see what it does.</span>${btn("Got it", "tip")}</div>`;
 const controlButton = (symbol, label, cmd, name = label) =>
   `<button type="button" data-cmd="${cmd}" aria-label="${name}">${icon(symbol)}<span>${label}</span></button>`;
 function tableControls(s) {
@@ -532,7 +508,7 @@ const turnMark = (s, i) =>
       : '<span class="turn-mark done" title="Has chosen">✓ Done</span>';
 // Edifice, the Tower of Babel and your shipyard in one line. Each opens a page with everything about it.
 function expansionRow(s) {
-  const parts = [projectChips(s), towerChip(s), shipyardChip(s)].join("");
+  const parts = [modeChips(s), projectChips(s), towerChip(s), shipyardChip(s)].join("");
   return parts ? `<div class="expansions">${parts}</div>` : "";
 }
 // Your own numbers belong to your city, not to the row of opponents.
@@ -569,7 +545,7 @@ function turnHead(s) {
   );
   return `<div class="turn-head">${done ? "" : `<span class="age-seal age-${draft ? 0 : s.age}" aria-hidden="true">${draft ? icon(tiles ? "library" : "ranks") : names[s.age]}</span>`}
  <div><h2>${title}${done ? "" : ` <span class="step">${step}</span>`}</h2>
- ${done || !counted ? "" : `<div class="turn-line"><span class="pips" aria-hidden="true">${pips}</span>${last ? `<span class="passing">${draft ? "Last pick" : s.age === 3 ? "Last turn of the game" : "Last turn of this Age"}</span>` : `<span class="passing ${side}">${side === "left" ? "<b>←</b>" : ""}<span>${s.watching ? "Cards go" : "You pass"} ${side} to ${avatar(next.avatar ?? seatOn(s, side))} ${esc(next.name)}</span>${side === "right" ? "<b>→</b>" : ""}</span>`}${s.discard_size ? `<span class="discards" title="Everyone sees how many cards are in the discard pile, but not which ones."><i class="card-back" aria-hidden="true"></i><span>Discard pile</span> ${s.discard_size}</span>` : ""}</div>`}
+ ${done || !counted ? "" : `<div class="turn-line"><span class="pips" aria-hidden="true">${pips}</span>${last ? `<span class="passing">${draft ? "Last pick" : s.age === s.last_age ? "Last turn of the game" : "Last turn of this Age"}</span>` : `<span class="passing ${side}">${side === "left" ? "<b>←</b>" : ""}<span>${s.watching ? "Cards go" : "You pass"} ${side} to ${avatar(next.avatar ?? seatOn(s, side))} ${esc(next.name)}</span>${side === "right" ? "<b>→</b>" : ""}</span>`}${s.discard_size ? `<span class="discards" title="Everyone sees how many cards are in the discard pile, but not which ones."><i class="card-back" aria-hidden="true"></i><span>Discard pile</span> ${s.discard_size}</span>` : ""}</div>`}
  ${s.solo ? "" : `<small><span class="room-title">${esc(s.title)} · </span>Room ${s.code}${s.watchers?.length ? ` · <span title="${esc(s.watchers.join(", "))}">${s.watchers.length} watching</span>` : ""}${s.round > 1 ? ` · ${ordinal(s.round)} game here` : ""}</small>`}</div></div>`;
 }
 function game(s, previous) {
@@ -617,12 +593,12 @@ function game(s, previous) {
  )}</div>`;
   // Around the table: the players across from you on top, your neighbors at the sides, your city below.
   return `${done ? "" : others}<div class="bar top">${turnHead(s)}${tableControls(s)}</div>
- ${s.decision === "play" && s.age === 1 && s.turn === 1 && !tipSeen() ? firstTip : ""}
- ${done ? standings(s) : `<div class="rivals">${neighborPanel(s, "left")}${neighborPanel(s, "right")}</div>`}
+ ${tipFor(s)}
+ ${done ? standings(s) + gameStory(s) : `<div class="rivals">${neighborPanel(s, "left")}${neighborPanel(s, "right")}</div>`}
  ${done ? projectRow(s) + others : expansionRow(s)}
  ${lastTurn(s)}
  ${myBar(s, me)}
- ${cityView(s, me, previous)}
+ <div class="my-board" style="--tall:${cityRise(s, me)}">${cityView(s, me, previous, true)}</div>
  ${s.watching ? watched : done ? "" : yourTurn}`;
 }
 function city(i) {
@@ -659,32 +635,29 @@ function practiceHint(s, move) {
   if (move.kind === "wonder")
     return `Bury ${name} under your Wonder. You can afford stage ${move.stage} even though you can’t build the card.`;
   if (!["build", "free"].includes(move.kind)) return `${esc(move.detail) || name}.`;
-  const gain = s.outlook[move.name] || {};
   const price = move.cost ? "for " + count(move.cost, "coin") : "for free";
-  const benefits = [];
-  if (gain.points > 0) benefits.push(count(gain.points, "projected point"));
-  if (gain.shields) benefits.push(count(gain.shields, "shield"));
-  if (gain.coins) benefits.push(count(gain.coins, "coin"));
-  const advice = `Build ${name} ${price}.`;
-  if (benefits.length) return advice + " It adds " + benefits.join(" and ") + ".";
-  if (["brown", "grey"].includes(s.cards[move.name].color))
-    return advice + " You can use its resources every turn from now on.";
-  return advice;
+  return `Build ${name} ${price}${move.kind === "free" && !move.cost ? ", with your ability" : ""}.`;
 }
+const reasonList = (s, move) => {
+  const reasons = coachReasons(s, move);
+  return reasons.length ? `<ul class="reasons">${map(reasons, (r) => `<li>${r}</li>`)}</ul>` : "";
+};
+const percent = (part) => Math.round(100 * part) + "%";
+// What a move does with its card, in one word.
+const moveWord = (kind, decision) =>
+  decision === "draft" ? "Keep" : { tower: "Lay", discard: "Sell", wonder: "Bury", free: "Build", build: ["recruit", "leader_build"].includes(decision) ? "Recruit" : "Build" }[kind] || "Choose";
 // The trained network's view of a practice game: your chance to win and the moves it would make.
 function coachPanel(s) {
-  const percent = (part) => Math.round(100 * part) + "%";
-  const verb = { draft: "Keep", tower: "Lay", discard: "Sell", wonder: "Bury", skip: "Skip", free: "Build", build: ["recruit", "leader_build"].includes(s.decision) ? "Recruit" : "Build" };
   modal(`<div class="coach"><h2>${icon("sun")}Coach</h2>
  <p class="coach-chance"><b>${percent(s.coach.chance)}</b> chance to win from here <small>against players as good as the Expert. An equal share is ${percent(1 / s.cities.length)}.</small></p>
  <h3>What the Expert would do</h3>
  <ol>${map(s.coach.moves, ({ index, share }) => {
    const move = s.actions[index];
-   const action = move.kind === "skip" ? "Skip" : `${verb[s.decision === "draft" ? "draft" : move.kind] || "Choose"} ${esc(move.name)}`;
+   const action = move.kind === "skip" ? "Skip" : `${moveWord(move.kind, s.decision)} ${esc(move.name)}`;
    return `<li><button type="button" data-cmd="coachMove:${index}"><b>${action}</b><span class="coach-share" style="--share:${percent(share)}">${percent(share)}</span>
- ${s.decision === "draft" || move.kind === "skip" ? "" : `<small>${practiceHint(s, move)}</small>`}</button></li>`;
+ ${s.decision === "draft" || move.kind === "skip" ? "" : `<small>${practiceHint(s, move)}</small>${reasonList(s, move)}`}</button></li>`;
  })}</ol>
- <p class="muted">The bars show how sure it is of each move. Select one to look at the card. The coach only helps in practice games.</p></div>`);
+ <p class="muted">The bars show how sure the Expert is of each move. It cannot say why, so the reasons come from the table. Select a move to look at the card.</p></div>`);
 }
 function play(i, suggestion) {
   speak(state.hand[i]);
@@ -705,7 +678,7 @@ function playPage(i, suggestion) {
     <button data-cmd="browse:-1" aria-label="Previous card" aria-describedby="card-position">←</button>
     <span id="card-position"><span class="sr">${esc(n)}. </span>Card ${i + 1} of ${s.hand.length}</span>
     <button data-cmd="browse:1" aria-label="Next card" aria-describedby="card-position">→</button></nav>` : "";
-  const hint = suggestion ? `<div class="practice-hint"><b>${s.coach ? "Coach" : "Bot’s pick"}</b> ${practiceHint(s, suggestion)}</div>` : "";
+  const hint = suggestion ? `<div class="practice-hint"><b>${s.coach ? "Coach" : "Bot’s pick"}</b> ${practiceHint(s, suggestion)}${reasonList(s, suggestion)}</div>` : "";
   return `${browse}<div class="play">${card(n, "info")}<div class="play-info">${details(n)}${hint}</div><div class="play-actions"><div class="play-head"><h3>${s.pick == null ? "Choose action" : s.actions[s.pick].name === n ? "Your choice" : "Choose this instead"}</h3><span>You have ${coinCount(s.cities[s.me].coins)}</span></div>
  ${cardActions(s, n, build)}${skipButton(s)}</div></div>`;
 }

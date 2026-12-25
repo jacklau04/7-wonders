@@ -2,6 +2,33 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.34.1",
+    date: "2026-12-25T16:28:00-05:00",
+    title: "A bigger Wonder board",
+    notes: [
+      "Your board fills the free space at the table. It gets smaller only when your own cards need room.",
+      "Leaders stand on the left of the board, and guilds and black cards together on the right.",
+      "The players along the top no longer overlap in a narrow window or on a tablet.",
+    ],
+  },
+  {
+    version: "1.34.0",
+    date: "2026-12-25T16:20:00-05:00",
+    title: "More ways to play",
+    notes: [
+      "The daily challenge deals the same cards to everyone. You have one try, and the lobby shows the ranking.",
+      "The campaign is five linked games against bots, each with a new rule.",
+      "House rules in Create game: Quick game, Secret ambitions, Age decrees, and Siege, where everyone plays together.",
+      "Tips appear when you first need them. You can turn them off, and on again in How to play.",
+      "After each Age you see who won the conflicts and how the points moved.",
+      "The coach lists what each move does for you.",
+      "The result page shows the turning point and the best move, and makes a picture to share. After a practice game you can review your choices and try again from one of them.",
+      "Over days is a new turn timer with up to 24 hours for each turn. The lobby shows where it is your turn.",
+      "Three new bots play in their own way: Warlord, Merchant and Scholar.",
+      "The phone menu has names, with the other pages under More.",
+    ],
+  },
+  {
     version: "1.33.3",
     date: "2026-12-25T16:17:00-05:00",
     title: "Nothing jumps",

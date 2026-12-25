@@ -11,6 +11,7 @@ const paces = {
   blitz: "Fast",
   normal: "Normal",
   casual: "Slow",
+  days: "Over days",
 };
 function invitation(r) {
   if (r.mine) return api("sync", { code: r.code, version: null });
@@ -32,7 +33,7 @@ function invitation(r) {
 // Every choice is a tile of one size. Ticking one changes its color and nothing else.
 function options(name, values, descriptions, selected) {
   return `<div class="options">${map(Object.entries(values), ([k, v], i) =>
-    tile(name === "expansions" ? "checkbox" : "radio", name, k, [].concat(selected).includes(k), v, descriptions[i],
+    tile(["expansions", "variants"].includes(name) ? "checkbox" : "radio", name, k, [].concat(selected).includes(k), v, descriptions[i],
       name === "expansions" ? `<a href="#rules-${k}" target="_blank" title="How ${v} works" aria-label="How ${v} works, opens a new tab">?</a>` : ""))}</div>`;
 }
 const tile = (type, name, value, on, title, about, extra = "") =>
@@ -64,6 +65,7 @@ function usePreset(key) {
   form.elements.mode.value = "random";
   form.elements.pace.value = "off";
   form.elements.sides.value = p.sides;
+  for (const box of form.elements.variants) box.checked = false;
   for (const box of form.elements.expansions)
     box.checked = p.expansions.includes(box.value);
   form.onchange();
@@ -101,11 +103,13 @@ function gameForm(g, room) {
    row("Password", `<input aria-label="Room password" type="password" name="password" placeholder="${room?.locked ? "Leave empty to keep the password" : "Leave empty for an open game"}" autocomplete="new-password" maxlength="72">${room?.locked ? '<label class="unlock"><input type="checkbox" name="unlock"> Remove the password</label>' : ""}`) +
    row("Players", `<div class="seats">${seats}</div>`, "seat-note") +
    row("Seat order", options("seating", { random: "Random", fixed: "As they joined" }, ["New neighbors every game", "The host can shuffle"], g.seating)) +
-   row("Turn timer", options("pace", paces, ["Take as long as you like", "5s + 3s per card", "10s + 5s per card", "30s + 15s per card"], g.pace), "timer-info"))}
+   row("Turn timer", options("pace", paces, ["Take as long as you like", "5s + 3s per card", "10s + 5s per card", "30s + 15s per card", "Up to 24 hours for each turn"], g.pace), "timer-info"))}
  ${group("library", "Expansions",
    row(`Add to the game${videoFolder ? btn("▶ Watch", "videos", "link") : ""}`, options("expansions", { leaders: "Leaders", cities: "Cities", wonderpack: "Wonder Pack", edifice: "Edifice", promos: "Promos", babel: "Tower of Babel", armada: "Armada" }, ["Draft people with powers", "Black cards and debt", "Three more Wonders", "Projects you build together", "Extra guilds and Leaders", "Tiles that change the rules", "Ships, islands and sea battles"], g.expansions)) +
    row("Extra Leaders", `<div class="options" id="leader-options">${tile("checkbox", "expert", "on", g.expert, "Expert Leaders", "15 more cards")}${tile("checkbox", "bonus", "on", g.bonus, "Cities Leaders", "6 more cards")}</div>`, "leader-note") +
    row("Teams", `<div class="options" id="team-options">${tile("checkbox", "teams", "on", g.teams, "Teams of two", "Partners add up their points")}</div>`, "team-note"))}
+ ${group("dice", "House rules",
+   row("Add a twist", options("variants", Object.fromEntries(Object.entries(houseRules).map(([k, [n]]) => [k, n])), Object.values(houseRules).map(([, about]) => about), g.variants || []), "variant-note"))}
  ${group("ranks", "Wonders",
    row("How to choose", options("mode", { random: "Random", choice2: "Choose from 2", choice3: "Choose from 3", pick: modes.pick, draft: modes.draft }, ["One is dealt to you", "Two that only you see", "Three that only you see", "Claim any that is left", "Keep one of three"], g.mode === "choice" ? "choice" + g.choice_count : g.mode), "offer-limit") +
    row("Sides", options("sides", sideNames, ["Each player decides", "Day for everyone", "Night for everyone"], g.sides)) +
@@ -120,6 +124,7 @@ function readForm(form) {
   return {
     ...Object.fromEntries(fd),
     ...seats,
+    variants: fd.getAll("variants"),
     mode,
     choice_count: Number(count) || 2,
     teams: fd.has("teams") && teamSeats(seats),
@@ -142,7 +147,18 @@ function watchForm(op, seated = 0) {
     const [base, each] = { blitz: [5, 3], normal: [10, 5], casual: [30, 15] }[g.pace] || [];
     $("#timer-info").textContent = base
       ? `The first turn lasts ${base + each * handSize(modules)} seconds. When time runs out, the game plays for you.`
-      : "The game waits for everyone.";
+      : g.pace === "days"
+        ? "Close the page and come back later. If someone takes more than a day, the game plays for them."
+        : "The game waits for everyone.";
+    // A rule that does not fit the expansions is taken off and says why.
+    const blocked = Object.keys(clash).filter((v) => clash[v].some((x) => g.expansions.includes(x)));
+    for (const box of form.elements.variants) {
+      box.disabled = blocked.includes(box.value);
+      box.checked &&= !box.disabled;
+    }
+    $("#variant-note").textContent = blocked.length
+      ? blocked.map((v) => `${houseRules[v][0]} does not work with ${clash[v].filter((x) => g.expansions.includes(x)).map((x) => expand[x]).join(", ")}.`).join(" ")
+      : "Games with house rules are not ranked.";
     applies("#leader-options", modules.includes("leaders"), "#leader-note", "Needs the Leaders expansion.");
     form.elements.bonus.closest("label").inert = !modules.includes("cities");
     const boards = hub.board_pools?.[modules];
@@ -169,13 +185,14 @@ function watchForm(op, seated = 0) {
     $("#seat-note").textContent = limit < 7 ? `Up to ${limit}, so that everyone gets ${g.choice_count} of the ${pool} Wonders to choose from.` : "Bots can fill empty seats.";
     $("#offer-limit").textContent = pool < 9 ? "Choosing from 3 needs more Wonders. Add an expansion that has some." : `${pool} Wonders are in the game.`;
     $("#game-summary").innerHTML =
-      `<b>${form.elements.capacity.value} players</b> · ${g.expansions.length === form.querySelectorAll("[name=expansions]").length ? "All expansions" : g.expansions.map((k) => expand[k]).join(", ") || "Base game"}${readForm(form).teams ? " · Teams of two" : ""} · ${paces[g.pace]}`;
+      `<b>${form.elements.capacity.value} players</b> · ${g.expansions.length === form.querySelectorAll("[name=expansions]").length ? "All expansions" : g.expansions.map((k) => expand[k]).join(", ") || "Base game"}${readForm(form).teams ? " · Teams of two" : ""}${readForm(form).variants.length ? " · " + ruleNames(readForm(form).variants) : ""} · ${paces[g.pace]}`;
     for (const [k, p] of Object.entries(presets))
       $(`[data-cmd="preset:${k}"]`).classList.toggle(
         "selected",
         g.mode === "random" &&
           g.pace === "off" &&
           g.sides === p.sides &&
+          !readForm(form).variants.length &&
           modules === [...p.expansions].sort().join(","),
       );
   }
@@ -204,7 +221,7 @@ function roomOptions(s) {
  ${s.expansions.includes("leaders") ? chip("ranks", leaderCount(s) + " Leaders") : ""}
  ${chip("dice", modes[s.mode] + (s.mode === "choice" ? " " + s.choice_count : ""))}
  ${chip(s.sides === "B" ? "moon" : "sun", s.sides === "free" ? "Day or Night" : day(s.sides) + " sides")}
- ${chip("time", paces[s.pace])}${chip("profile", s.capacity + " players" + (s.seating === "random" ? " · random order" : ""))}${s.teams ? chip("react", "Teams of two") : ""}${s.locked ? chip("lock", "Password") : ""}</div></div>
+ ${chip("time", paces[s.pace])}${chip("profile", s.capacity + " players" + (s.seating === "random" ? " · random order" : ""))}${s.teams ? chip("react", "Teams of two") : ""}${s.variants?.length ? chip("dice", ruleNames(s.variants)) : ""}${s.locked ? chip("lock", "Password") : ""}</div></div>
  ${s.me === 0 && s.drafting == null ? btn("Change", "settings") : ""}</section>`;
 }
 function sideSetup(s) {
@@ -256,7 +273,7 @@ function draftProgress(s, me) {
       `<li class="${p === picking ? "now" : p.wonder ? "done" : ""}">${avatar(p.avatar)}<span><b>${p === me ? "You" : esc(p.name)}</b>${p.wonder ? esc(cityName(p.wonder)) : p === picking ? "Choosing now" : "Waiting"}</span></li>`,
   )}</ol>${me.wonder ? compareBoards(s, me.wonder) : ""}`;
 }
-const botLevels = { random: "Easy", greedy: "Medium", adaptive: "Hard", neural: "Expert" };
+const botLevels = { random: "Easy", greedy: "Medium", adaptive: "Hard", warlord: "Warlord", merchant: "Merchant", scholar: "Scholar", neural: "Expert" };
 function botControl(p, i, host) {
   const level = p.strategy || "adaptive";
   if (!host) return esc(botLevels[level]) + " bot";

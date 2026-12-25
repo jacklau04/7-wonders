@@ -183,10 +183,10 @@ city.cards.push("Workers Guild", "Sappho", "Mint");
 layout = cityView(state, city);
 verify(layout);
 assert.match(layout, /custom-map/);
-// The Wonder is in the middle: guilds alone on the right leave the same space on the left.
-const sides = (html) => Array.from(html.split('<div class="city-core">'), (half) => half.match(/class="pile (white|black|purple|gap)/g).length);
-assert.match(layout, /--cols:9/);
-assert.deepEqual(sides(layout), [2, 2]);
+// The Wonder is in the middle: Leaders on the left, guilds and black cards on the right.
+const sides = (html) => Array.from(html.split('<div class="city-core">'), (half) => half.match(/class="pile (white|black|gap)/g).length);
+assert.match(layout, /--cols:7/);
+assert.deepEqual(sides(layout), [1, 1]);
 assert.equal(layout.match(/class="built-card/g).length, 9);
 assert.equal(layout.match(/class="stage-slot/g).length, 4);
 console.log("Verified Day and Night layouts, all piles and buried card backs.");
@@ -560,7 +560,7 @@ console.log("Verified the order of the log and when the music changes");
   const wonders = read("web/js/wonders.js");
   const body = wonders.slice(wonders.indexOf("function cityRise"), wonders.indexOf("// Five fixed columns"));
   const { cityRise } = runInNewContext(`${body}; ({ cityRise })`);
-  const cards = { a: { color: "brown" }, b: { color: "grey" }, c: { color: "blue" }, d: { color: "white" } };
+  const cards = { a: { color: "brown" }, b: { color: "grey" }, c: { color: "blue" }, d: { color: "white" }, e: { color: "purple" }, f: { color: "black" } };
   const rise = (...names) => Math.round(cityRise({ cards }, { cards: names }));
-  assert.deepEqual([rise(), rise("c"), rise("a", "b"), rise("a", "a", "b", "b"), rise("d")], [1, 43, 87, 130, 1]);
+  assert.deepEqual([rise(), rise("c"), rise("a", "b"), rise("a", "a", "b", "b"), rise("d"), rise("e", "f", "e", "f")], [1, 43, 87, 130, 1, 35]);
 }
