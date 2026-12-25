@@ -611,7 +611,7 @@ document.addEventListener("click", async (e) => {
       return api("close", { code: arg });
     case "resetRanks":
       return modal(
-        `<h2>Reset the leaderboard?</h2><p>Everyone starts again from zero. Finished games stay in the match history, and you can count them again later.</p>${btn("Reset leaderboard", "resetRanksNow", "primary")}`,
+        `<h2>Reset the leaderboard?</h2><p>Everyone starts again from zero. Finished games stay in My games, and you can count them again later.</p>${btn("Reset leaderboard", "resetRanksNow", "primary")}`,
       );
     case "resetRanksNow":
       return api("ranks");

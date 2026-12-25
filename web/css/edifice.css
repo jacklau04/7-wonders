@@ -303,9 +303,10 @@ button.project.failed {
   width: 2.1cqw;
   height: 2.1cqw;
 }
-.stage-reward .pawn {
+button .stage-reward .pawn {
   width: 1em;
   height: 1em;
+  margin: 0;
 }
 .stage-list li.also {
   border-top: 0;

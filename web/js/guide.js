@@ -114,7 +114,7 @@ function openGuide() {
                 names[d.age] +
                 (d.players.length
                   ? " · " + d.players.map((k) => k + "+").join(" / ")
-                  : " · Random pool"),
+                  : " · Added at random"),
             )
             .join(" · ");
           return `<div class="guide-card">${card(n, "info", true, catalogData)}${details(n, catalogData, "", c.group || deals)}</div>`;
@@ -125,7 +125,7 @@ function openGuide() {
       " " +
       unit +
       (unit === "cards"
-        ? " · Each player threshold adds a copy."
+        ? " · More players add more copies."
         : unit === "symbols"
           ? " · Square each science count and add 7 per complete set."
           : "");

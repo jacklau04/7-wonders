@@ -445,7 +445,12 @@ body.playing main {
 .review-city h3 {
   text-align: center;
 }
+/* As high as the tallest city at the table, so the board has one place for every player. */
+.review-city .piles {
+  aspect-ratio: 500 / var(--tall);
+}
 .review-city .tableau {
+  align-content: start;
   --card-width: 8.4375rem;
   margin: 1.5rem auto;
 }

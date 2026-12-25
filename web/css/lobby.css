@@ -439,6 +439,9 @@ body.auth {
   align-items: flex-start;
   margin-bottom: 1.25rem;
 }
+.topline:has(+ .ranking-tabs) {
+  min-height: 3.5rem;
+}
 .topline > button {
   flex: none;
   white-space: nowrap;

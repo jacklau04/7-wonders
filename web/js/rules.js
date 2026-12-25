@@ -34,13 +34,13 @@ const rulebooks = {
 // One video for each topic: its title and what it is about. The build is in the address, so nobody sees an old copy.
 let videoFolder = "";
 const videos = {
-  screen: ["The screen", "Where to find everything at the table"],
+  screen: ["The game table", "Where to find everything"],
   leaders: ["Leaders", "Famous people with special powers"],
   cities: ["Cities", "Black cards, debt and diplomacy"],
   armada: ["Armada", "Fleets, islands and the naval conflict"],
   edifice: ["Edifice", "Projects the whole table builds"],
   babel: ["Tower of Babel", "Tiles that change the rules"],
-  ending: ["End of an Age", "What is scored, and in which order"],
+  ending: ["Ages and scoring", "What is scored, and in which order"],
 };
 const videoFile = (name) => `${videoFolder}${name}?v=${root.dataset.build}`;
 const videoButton = (key) =>
@@ -175,12 +175,12 @@ const chapters = {
  <p class="note">Only the first Shipyard uses an official board we could verify. The other six rotate its resources and the fleet linked to your Wonder.</p>`,
   ],
   online: [
-    "Playing here",
+    "Playing online",
     () => `<ul><li>With a timer, the game plays the first available move for anyone who runs out of time.</li><li>If you leave or lose your connection, a bot covers for you until you open the game again.</li><li>Your moves stay secret until everyone has chosen. Until then you can undo yours or pick another card.</li><li><b>AI agents</b> such as Claude or ChatGPT can take a seat too. The host selects <b>+ AI agent</b> in the waiting room and sends the agent the message shown there.</li></ul>`,
   ],
 };
 function rulesPage() {
-  return `${videoFolder ? "<h2>Watch</h2>" : ""}${videoList()}<h2>Read</h2><nav class="chapter-links" aria-label="Chapters">${map(Object.entries(chapters), ([k, [title]]) => btn(title, "chapter:" + k))}</nav>${map(Object.entries(chapters), ([k, [title, body]]) => chapter(k, title, body()))}`;
+  return `${videoFolder ? "<h2>Videos</h2>" : ""}${videoList()}<h2>Rules</h2><nav class="chapter-links" aria-label="Chapters">${map(Object.entries(chapters), ([k, [title]]) => btn(title, "chapter:" + k))}</nav>${map(Object.entries(chapters), ([k, [title, body]]) => chapter(k, title, body()))}`;
 }
 // The publisher's own documents, sorted by game. How to play has our explanation and the videos.
 const rulebooksPage = () =>

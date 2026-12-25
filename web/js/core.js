@@ -116,7 +116,9 @@ function notify(s) {
   clearTimeout(timer);
   timer = setTimeout(() => ($("#notice").textContent = ""), 4500);
 }
-function modal(html) {
+// `pages` holds the other tabs of the same box, and `parts` the pieces that take the height of the tallest tab.
+// Everything then stays where it is when someone goes from tab to tab.
+function modal(html, pages = [], parts = []) {
   hidePeek();
   delete dialog.dataset.edited;
   // Going to another tab of the same box keeps its height, so the tabs stay under the mouse.
@@ -124,9 +126,21 @@ function modal(html) {
     tabs = () => article.querySelector("nav, .seat-tabs")?.className,
     before = dialog.open && tabs(),
     height = article.offsetHeight;
-  article.innerHTML = html;
-  article.style.minHeight = before && before === tabs() ? height + "px" : "";
+  const tall = () => parts.map((part) => Math.ceil(article.querySelector(part)?.getBoundingClientRect().height || 0)),
+    was = before && tall();
   if (!dialog.open) dialog.showModal();
+  article.style.minHeight = "";
+  const heights = [html, ...pages].map((page) => {
+    article.innerHTML = page;
+    return tall();
+  });
+  if (pages.length) article.innerHTML = html;
+  const same = before && before === tabs();
+  parts.forEach((part, k) => {
+    const piece = article.querySelector(part);
+    if (piece) piece.style.minHeight = Math.max(same ? was[k] : 0, ...heights.map((h) => h[k])) + "px";
+  });
+  if (same) article.style.minHeight = height + "px";
   dialog.scrollTop = 0;
 }
 $("#close").onclick = () => dialog.close();

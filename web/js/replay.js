@@ -196,6 +196,10 @@ const replayTable = (frame = replay.frames[replay.at]) => ({
   code: replay.about.code,
   round: replay.about.round,
   actions: [],
+  // The columns these cards will need are there from the start, so the board never changes size.
+  expansions: [["leaders", "white"], ["cities", "black"]]
+    .filter(([, color]) => replay.frames.at(-1).cities.some((c) => c.cards.some((n) => catalogData.cards[n]?.color === color)))
+    .map(([name]) => name),
 });
 function showFrame(at) {
   replay.at = Math.max(0, Math.min(at, replay.frames.length - 1));
@@ -215,7 +219,7 @@ function showFrame(at) {
     (c, i) =>
       `<button type="button" data-cmd="replaySeat:${i}" class="${i === seat ? "selected" : ""}" aria-pressed="${i === seat}">${avatar(g.players[i].avatar ?? i)}<span><b>${logName(g, i)}</b>${g.teams ? ` <small>Team ${(i >> 1) + 1}</small>` : ""}<span class="did-now">${did(i)}</span></span>${frame.points ? `<strong>${frame.points[i]} VP</strong>` : ""}</button>`,
   )}</div>
- <div class="replay-city" data-seat="${seat}">${shipyardRow(s, seat)}${cityView(s, frame.cities[seat], before)}</div>
+ <div class="replay-city" data-seat="${seat}">${cityView(s, frame.cities[seat], before)}${shipyardRow(s, seat)}</div>
  <aside class="replay-side">${standingsChart()}<div class="log-entries" aria-live="polite">${
    frame.event
      ? logEvent(log, frame.event)

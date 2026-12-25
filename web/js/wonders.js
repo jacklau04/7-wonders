@@ -194,6 +194,16 @@ function cityCards(s, c) {
   return `<div class="zoom-cards"><h3>Cards in this city</h3>${groups || "<p>None yet.</p>"}</div>`;
 }
 
+// How far the cards of a city rise above its board, where a card is 100 wide. The outer columns stand beside the board.
+function cityRise(s, c) {
+  const n = {};
+  for (const name of c.cards) {
+    const color = s.cards[name].color.replace("grey", "brown");
+    n[color] = (n[color] || 0) + 1;
+  }
+  return Math.max(1, ...Object.entries(n).map(([color, k]) =>
+    ["white", "purple", "black"].includes(color) ? Math.min(43.3 * (k - 1), 160) - 95 : Math.min(43.3 * k, 130)));
+}
 // Five fixed columns keep the stacks in the same place as hands rotate.
 // The Wonder covers the lower illustrations, leaving the printed bands visible.
 function cityView(s, c, previous) {

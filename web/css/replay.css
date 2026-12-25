@@ -110,6 +110,9 @@ html[data-replay] {
   overflow: auto;
   padding: 0 1.125rem;
 }
+.replay-city:has(.shipyard) {
+  align-content: start;
+}
 .replay-city .tableau {
   --card-width: clamp(
     4.625rem,

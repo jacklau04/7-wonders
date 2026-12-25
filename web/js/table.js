@@ -505,7 +505,7 @@ function tableControls(s) {
   buttons.push(controlButton("history", "Log", "history"));
   if (s.phase === "playing") buttons.push(controlButton("score", "Scores", "scoreNow"));
   buttons.push(controlButton("library", "Guide", "catalog", "Card guide"));
-  if (s.watching) buttons.push(controlButton("logout", "Stop", "nav:lobby", "Stop watching"));
+  if (s.watching) buttons.push(controlButton("logout", "Leave", "nav:lobby"));
   else if (s.phase === "playing") {
     if (s.shown) buttons.push(controlButton("profile", "Partner", "partner"));
     if (s.reserve.length) buttons.push(controlButton("ranks", "Leaders", "reserve"));
@@ -627,15 +627,18 @@ function game(s, previous) {
 }
 function city(i) {
   const s = state,
-    c = s.cities[i],
-    n = s.cities.length,
-    side = sideOf(s, i);
+    n = s.cities.length;
   // Seats in table order, so the arrows walk around the table from your left.
   const seats = s.cities.map((_, k) => (s.me + k) % n);
+  modal(cityPage(s, i, seats), seats.filter((j) => j !== i).map((j) => cityPage(s, j, seats)), [".review-head", ".tableau", ".city-summary"]);
+}
+function cityPage(s, i, seats) {
+  const c = s.cities[i],
+    side = sideOf(s, i);
   const place = (j) =>
     isYou(s, j) ? "You" : ({ left: "Left", right: "Right" }[sideOf(s, j)] || "") + (j === mateOf(s, s.me) ? " · Partner" : "");
-  modal(`<div class="review-city" data-seat="${i}"><div class="seat-tabs">${map(seats, (j) => `<button type="button" data-cmd="city:${j}" class="${j === i ? "selected" : ""}" aria-pressed="${j === i}">${avatar(s.players[j].avatar ?? j)}<span>${esc(s.cities[j].name)}<small>${place(j)}</small></span></button>`)}</div>
- <h3>${esc(cityName(c.wonder))} · ${c.score_breakdown.total} VP</h3>${side && s.phase === "playing" ? `<div class="versus">${conflictTag(s, i)}${market(s, i)}</div>` : ""}${s.shown && i === s.partner ? partnerCards(s) : ""}${shipyardRow(s, i)}${cityView(s, c)}${citySummary(c)}</div>`);
+  return `<div class="review-city" data-seat="${i}" style="--tall:${Math.max(...s.cities.map((c) => cityRise(s, c)))}"><div class="seat-tabs">${map(seats, (j) => `<button type="button" data-cmd="city:${j}" class="${j === i ? "selected" : ""}" aria-pressed="${j === i}">${avatar(s.players[j].avatar ?? j)}<span>${esc(s.cities[j].name)}<small>${place(j)}</small></span></button>`)}</div>
+ <div class="review-head"><h3>${esc(cityName(c.wonder))} · ${c.score_breakdown.total} VP</h3>${side && s.phase === "playing" ? `<div class="versus">${conflictTag(s, i)}${market(s, i)}</div>` : ""}${shipyardRow(s, i)}</div>${cityView(s, c)}${citySummary(c)}${s.shown && i === s.partner ? partnerCards(s) : ""}</div>`;
 }
 // Partners may look at each other's hands and Leaders at any time.
 function partnerCards(s) {
@@ -684,7 +687,11 @@ function coachPanel(s) {
  <p class="muted">The bars show how sure it is of each move. Select one to look at the card. The coach only helps in practice games.</p></div>`);
 }
 function play(i, suggestion) {
-  let s = state,
+  speak(state.hand[i]);
+  modal(playPage(i, suggestion), state.hand.flatMap((_, k) => (k === i ? [] : [playPage(k)])), [".play-info", ".play-actions"]);
+}
+function playPage(i, suggestion) {
+  const s = state,
     n = s.hand[i];
   const build =
     {
@@ -699,7 +706,6 @@ function play(i, suggestion) {
     <span id="card-position"><span class="sr">${esc(n)}. </span>Card ${i + 1} of ${s.hand.length}</span>
     <button data-cmd="browse:1" aria-label="Next card" aria-describedby="card-position">→</button></nav>` : "";
   const hint = suggestion ? `<div class="practice-hint"><b>${s.coach ? "Coach" : "Bot’s pick"}</b> ${practiceHint(s, suggestion)}</div>` : "";
-  speak(n);
-  modal(`${browse}${hint}<div class="play">${card(n, "info")}<div class="play-info">${details(n)}</div><div class="play-actions"><div class="play-head"><h3>${s.pick == null ? "Choose action" : s.actions[s.pick].name === n ? "Your choice" : "Choose this instead"}</h3><span>You have ${coinCount(s.cities[s.me].coins)}</span></div>
- ${cardActions(s, n, build)}${skipButton(s)}</div></div>`);
+  return `${browse}<div class="play">${card(n, "info")}<div class="play-info">${details(n)}${hint}</div><div class="play-actions"><div class="play-head"><h3>${s.pick == null ? "Choose action" : s.actions[s.pick].name === n ? "Your choice" : "Choose this instead"}</h3><span>You have ${coinCount(s.cities[s.me].coins)}</span></div>
+ ${cardActions(s, n, build)}${skipButton(s)}</div></div>`;
 }

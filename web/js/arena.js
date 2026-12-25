@@ -9,7 +9,7 @@ const rankingTabs = () =>
 function networkForm() {
   return `<form id="network-form"><label class="drop"><input class="sr" type="file" accept=".net,.bin"><b></b><span></span></label>
  <label>Name on the leaderboard<input name="name" required minlength="2" maxlength="24" autocomplete="off" placeholder="Such as Rhodes Runner"></label>
- <button class="primary wide">Send network</button><div class="error" role="alert"></div></form>`;
+ <button class="primary wide">Send your network</button><div class="error" role="alert"></div></form>`;
 }
 function watchNetworkForm() {
   const form = $("#network-form"),
@@ -72,7 +72,7 @@ function watchNetworkForm() {
       error.textContent = "The file could not be sent. Choose it again and try once more.";
     }
     button.disabled = false;
-    button.textContent = "Send network";
+    button.textContent = "Send your network";
   };
 }
 

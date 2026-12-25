@@ -100,7 +100,7 @@ function logChange(s, e, d) {
   const bits = [
     ...sold.map(([from, , k]) => `${coinCount(k)} from ${logName(s, from, "you")}`),
     ...(income > 0 ? [`${coinCount(income)} from effects`] : []),
-    ...(d.gained ? [map(d.gained, (v) => `${warPoints(v)} war VP`)] : []),
+    ...(d.gained ? [map(d.gained, (v) => `${warPoints(v)} victory token`)] : []),
     ...(d.diplomacy > 0 ? [emblem("c37") + " diplomacy"] : []),
   ];
   const lost = [

@@ -2,8 +2,33 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.33.3",
+    date: "2026-12-25T16:17:00-05:00",
+    title: "Nothing jumps",
+    notes: [
+      "The board stays in the same place when you go from one player to the next, and there is no empty space above it.",
+      "The card window keeps its size and its buttons stay in place when you browse your hand.",
+      "In a replay, the board keeps its size and place from the first turn to the last.",
+    ],
+  },
+  {
+    version: "1.33.2",
+    date: "2026-12-25T16:15:00-05:00",
+    title: "Pawns in their place",
+    notes: ["The three pawns on the Day side of Ur stay inside their stage when you compare sides."],
+  },
+  {
+    version: "1.33.1",
+    date: "2026-12-25T16:13:00-05:00",
+    title: "Clearer names",
+    notes: [
+      "The same thing has the same name on every page. A fleet moves along spaces, and your best result is your best score.",
+      "My games shows your rooms first, then your finished games.",
+    ],
+  },
+  {
     version: "1.33.0",
-    date: "2026-12-25T16:30:00-05:00",
+    date: "2026-12-25T16:05:00-05:00",
     title: "Watch neural networks play",
     notes: [
       "Watch the games between neural networks, step by step. See the latest ones under Leaderboard → Neural networks.",

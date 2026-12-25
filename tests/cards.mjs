@@ -554,3 +554,13 @@ assert.ok(read("web/css/phone.css").includes(`@media ${phoneScreen} {`));
 }
 
 console.log("Verified the order of the log and when the music changes");
+
+// The board has one place for every player: it leaves room for the tallest city at the table.
+{
+  const wonders = read("web/js/wonders.js");
+  const body = wonders.slice(wonders.indexOf("function cityRise"), wonders.indexOf("// Five fixed columns"));
+  const { cityRise } = runInNewContext(`${body}; ({ cityRise })`);
+  const cards = { a: { color: "brown" }, b: { color: "grey" }, c: { color: "blue" }, d: { color: "white" } };
+  const rise = (...names) => Math.round(cityRise({ cards }, { cards: names }));
+  assert.deepEqual([rise(), rise("c"), rise("a", "b"), rise("a", "a", "b", "b"), rise("d")], [1, 43, 87, 130, 1]);
+}

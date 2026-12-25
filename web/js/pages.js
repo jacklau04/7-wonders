@@ -65,7 +65,7 @@ function records() {
       ? `Games since ${new Date(since * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
       : "",
     networks
-      ? btn("Enter your network", "sendNetwork", "primary")
+      ? btn("Send your network", "sendNetwork", "primary")
       : page === "ranks" && hub.admin
       ? `<div class="actions">${since ? btn("Count all games", "allRanks", "admin-only") : ""}${btn("Reset", "resetRanks", "admin-only", !hub.leaders.length)}</div>`
       : "",
@@ -83,18 +83,18 @@ function records() {
     return;
   }
   main.innerHTML +=
-    "<h3>Your games</h3>" +
-    (map(mine, roomRow) || '<div class="empty">No games yet.</div>') +
+    "<h3>Your rooms</h3>" +
+    (map(mine, roomRow) || '<div class="empty">No rooms yet.</div>') +
     (others.length ? "<h3>Finished games of other players</h3>" + map(others, roomRow) : "") +
     (hub.deleted?.length
       ? `<h3>Deleted games · ${hub.deleted.length}</h3>${map(hub.deleted, roomRow)}`
       : "") +
-    "<h3>Match history</h3>" +
+    "<h3>Finished games</h3>" +
     (map(
       hub.records,
       (r) =>
         `<div class="record"><b>${esc(r.title)} · Game ${r.round}</b> · ${new Date(r.ended * 1000).toLocaleDateString()}<p>${map(r.scores, (p) => esc(p.name) + " " + p.vp + (p.won ? " ★" : "") + " &nbsp; ")}</p>${teamLine(r.scores)}${savedScores(r)}${r.review ? `<div class="actions">${btn("Watch replay", "replay:" + r.code + "," + r.round)}${btn("Game log", "review:" + r.code + "," + r.round)}</div>` : ""}</div>`,
-    ) || '<div class="empty">No completed games yet.</div>');
+    ) || '<div class="empty">No finished games yet.</div>');
 }
 function library() {
   main.innerHTML =

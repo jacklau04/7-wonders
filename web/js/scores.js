@@ -238,7 +238,7 @@ function scoreRows(s) {
 function scorePanel(s) {
   const [rows, keys] = scoreRows(s);
   modal(
-    `<div class="score-panel"><h2>Points so far</h2><p>What everyone would score if the game ended now.</p>${scoreTable(rows, keys)}${scoreGuide(rows, keys)}</div>`,
+    `<div class="score-panel"><h2>Scores so far</h2><p>What everyone would score if the game ended now.</p>${scoreTable(rows, keys)}${scoreGuide(rows, keys)}</div>`,
   );
 }
 function standings(s) {
