@@ -1,0 +1,527 @@
+{
+ "wonders": [
+  {
+   "name": "The Harbor of Carthage",
+   "side": "A",
+   "starting_resource": "ore",
+   "stages": [
+    {
+     "cost": {
+      "resources": {
+       "stone": 2
+      }
+     },
+     "effects": [
+      {
+       "type": "victory_points",
+       "points": 3
+      }
+     ]
+    },
+    {
+     "cost": {
+      "resources": {
+       "ore": 2,
+       "paper": 1
+      }
+     },
+     "choices": [
+      {
+       "effects": [
+        {
+         "type": "coins",
+         "amount": 7
+        },
+        {
+         "type": "victory_points",
+         "points": 2
+        }
+       ]
+      },
+      {
+       "effects": [
+        {
+         "type": "military",
+         "shields": 1
+        },
+        {
+         "type": "victory_points",
+         "points": 2
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "cost": {
+      "resources": {
+       "bricks": 3
+      }
+     },
+     "effects": [
+      {
+       "type": "victory_points",
+       "points": 7
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "The Harbor of Carthage",
+   "side": "B",
+   "starting_resource": "ore",
+   "stages": [
+    {
+     "cost": {
+      "resources": {
+       "wood": 2,
+       "bricks": 1
+      }
+     },
+     "choices": [
+      {
+       "effects": [
+        {
+         "type": "coins",
+         "amount": 6
+        },
+        {
+         "type": "victory_points",
+         "points": 3
+        }
+       ]
+      },
+      {
+       "effects": [
+        {
+         "type": "military",
+         "shields": 1
+        },
+        {
+         "type": "victory_points",
+         "points": 3
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "choices": [
+      {
+       "cost": {
+        "resources": {
+         "ore": 3,
+         "paper": 1
+        }
+       },
+       "effects": [
+        {
+         "type": "military",
+         "shields": 2
+        },
+        {
+         "type": "victory_points",
+         "points": 4
+        }
+       ]
+      },
+      {
+       "cost": {
+        "resources": {
+         "wood": 3,
+         "linen": 1
+        }
+       },
+       "effects": [
+        {
+         "type": "science_wild",
+         "count": 1,
+         "description": "any science symbol at the end"
+        },
+        {
+         "type": "victory_points",
+         "points": 4
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "The Ziggurat of Ur",
+   "side": "A",
+   "starting_resource": "wood",
+   "stages": [
+    {
+     "cost": {
+      "resources": {
+       "stone": 1,
+       "ore": 1
+      }
+     },
+     "effects": [
+      {
+       "type": "victory_points",
+       "points": 3
+      }
+     ]
+    },
+    {
+     "cost": {
+      "resources": {
+       "stone": 2,
+       "bricks": 1
+      }
+     },
+     "choices": [
+      {
+       "effects": [
+        {
+         "type": "participation_pawn",
+         "age": 1,
+         "description": "Age I participation pawn"
+        }
+       ]
+      },
+      {
+       "effects": [
+        {
+         "type": "participation_pawn",
+         "age": 2,
+         "description": "Age II participation pawn"
+        }
+       ]
+      },
+      {
+       "effects": [
+        {
+         "type": "participation_pawn",
+         "age": 3,
+         "description": "Age III participation pawn"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "cost": {
+      "resources": {
+       "wood": 3,
+       "paper": 1
+      }
+     },
+     "effects": [
+      {
+       "type": "victory_points",
+       "points": 7
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "The Ziggurat of Ur",
+   "side": "B",
+   "starting_resource": "wood",
+   "stages": [
+    {
+     "cost": {
+      "resources": {
+       "bricks": 1,
+       "glass": 1
+      }
+     },
+     "effects": [
+      {
+       "type": "participation_pawn",
+       "age": 1,
+       "description": "Age I participation pawn"
+      },
+      {
+       "type": "victory_points",
+       "points": 2
+      }
+     ]
+    },
+    {
+     "cost": {
+      "resources": {
+       "ore": 2,
+       "linen": 1
+      }
+     },
+     "effects": [
+      {
+       "type": "participation_pawn",
+       "age": 2,
+       "description": "Age II participation pawn"
+      },
+      {
+       "type": "victory_points",
+       "points": 3
+      }
+     ]
+    },
+    {
+     "cost": {
+      "resources": {
+       "stone": 3,
+       "paper": 1
+      }
+     },
+     "effects": [
+      {
+       "type": "participation_pawn",
+       "age": 3,
+       "description": "Age III participation pawn"
+      },
+      {
+       "type": "victory_points",
+       "points": 4
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "edifices": [
+  {
+   "name": "Belvedere",
+   "age": 1,
+   "cost": 1,
+   "effects": [
+    {
+     "type": "tally",
+     "what": "wonder_stages",
+     "scope": "self",
+     "vp_each": 1
+    }
+   ],
+   "penalty": {
+    "color": "brown"
+   }
+  },
+  {
+   "name": "Outpost",
+   "age": 1,
+   "cost": 1,
+   "effects": [
+    {
+     "type": "gain_token",
+     "value": 3
+    }
+   ],
+   "penalty": {
+    "color": "red"
+   }
+  },
+  {
+   "name": "Money Changer",
+   "age": 1,
+   "cost": 1,
+   "effects": [
+    {
+     "type": "coins",
+     "amount": 4
+    }
+   ],
+   "penalty": {
+    "coins": 2
+   }
+  },
+  {
+   "name": "Artisan District",
+   "age": 1,
+   "cost": 2,
+   "effects": [
+    {
+     "type": "color_sets",
+     "colors": [
+      "brown",
+      "grey"
+     ],
+     "vp_each": 2,
+     "description": "2 VP per set of a brown and a grey card"
+    }
+   ],
+   "penalty": {
+    "color": "yellow"
+   }
+  },
+  {
+   "name": "Curtain Wall",
+   "age": 1,
+   "cost": 2,
+   "effects": [
+    {
+     "type": "military",
+     "shields": 1
+    }
+   ],
+   "penalty": {
+    "color": "grey"
+   }
+  },
+  {
+   "name": "Auction House",
+   "age": 2,
+   "cost": 2,
+   "effects": [
+    {
+     "type": "coins",
+     "amount": 7
+    }
+   ],
+   "penalty": {
+    "coins": 5
+   }
+  },
+  {
+   "name": "River Port",
+   "age": 2,
+   "cost": 3,
+   "effects": [
+    {
+     "type": "production",
+     "choice": [
+      "wood",
+      "stone",
+      "ore",
+      "bricks"
+     ]
+    }
+   ],
+   "penalty": {
+    "color": "blue"
+   }
+  },
+  {
+   "name": "Factory",
+   "age": 2,
+   "cost": 3,
+   "effects": [
+    {
+     "type": "production",
+     "choice": [
+      "glass",
+      "paper",
+      "linen"
+     ]
+    }
+   ],
+   "penalty": {
+    "color": "green"
+   }
+  },
+  {
+   "name": "Staging Camp",
+   "age": 2,
+   "cost": 2,
+   "effects": [
+    {
+     "type": "gain_token",
+     "value": 5
+    }
+   ],
+   "penalty": {
+    "color": "red"
+   }
+  },
+  {
+   "name": "Amphitheater",
+   "age": 2,
+   "cost": 3,
+   "effects": [
+    {
+     "type": "tally",
+     "what": "colors",
+     "colors": [
+      "blue"
+     ],
+     "scope": "self",
+     "vp_each": 1
+    }
+   ],
+   "penalty": {
+    "color": "brown"
+   }
+  },
+  {
+   "name": "Gold Reserves",
+   "age": 3,
+   "cost": 3,
+   "effects": [
+    {
+     "type": "coins",
+     "amount": 15
+    }
+   ],
+   "penalty": {
+    "coins": 9
+   }
+  },
+  {
+   "name": "Military School",
+   "age": 3,
+   "cost": 5,
+   "effects": [
+    {
+     "type": "gain_token",
+     "value": 5
+    },
+    {
+     "type": "cash_defeats",
+     "coins_each": 0,
+     "description": "discard all your defeat tokens"
+    }
+   ],
+   "penalty": {
+    "color": "red"
+   }
+  },
+  {
+   "name": "Archives",
+   "age": 3,
+   "cost": 5,
+   "effects": [
+    {
+     "type": "color_variety",
+     "description": "1 VP per different color of your Age cards"
+    }
+   ],
+   "penalty": {
+    "color": "blue"
+   }
+  },
+  {
+   "name": "Concentric Castle",
+   "age": 3,
+   "cost": 5,
+   "effects": [
+    {
+     "type": "military",
+     "shields": 3
+    }
+   ],
+   "penalty": {
+    "tokens": 2
+   }
+  },
+  {
+   "name": "Agora",
+   "age": 3,
+   "cost": 6,
+   "effects": [
+    {
+     "type": "repeat_guild",
+     "description": "score one of your purple cards a second time"
+    }
+   ],
+   "penalty": {
+    "color": "yellow"
+   }
+  }
+ ]
+}

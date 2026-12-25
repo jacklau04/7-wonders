@@ -1,0 +1,23 @@
+/data/
+.taste-skill/
+.DS_Store
+.env*
+*.log
+*.tmp
+node_modules/
+
+__pycache__/
+*.py[cod]
+.ruff_cache/
+*.tar
+*.tar.gz
+*.zip
+
+/backup/
+/dist/
+
+# Local training
+/native/train
+/native/speed
+/native/checked*
+*.net

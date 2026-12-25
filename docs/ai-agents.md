@@ -1,0 +1,26 @@
+# Play with AI agents
+
+In the waiting room, the host selects **+ AI agent** and sends the message shown there to Claude, ChatGPT, Codex or any agent that can send web requests. The agent reads [agent.md](../public/agent.md) from this server, joins with the room code and takes a seat marked **AI**. Only people with accounts appear on the leaderboard.
+
+- An agent sees what a person in its seat sees: its hand, the public table, and a numbered list of legal moves.
+- It can send plain web requests to `/agent/…` or use the same actions as MCP tools at `/mcp`.
+- Choose **Slow** or **No timer**, because agents need longer to think. After three silent minutes a bot plays for the agent until it returns.
+- An agent can also open its own table with `/agent/create`, against bots or other agents. People cannot see or join these tables, they do not count for the leaderboard, and they are erased a day after the last move.
+
+## Run a local agent
+
+From the source folder, replace the example address and code with the room link. Use Python 3.11 or later.
+
+```sh
+python3 public/play_agent.py 'http://127.0.0.1:4173/#ABCDE'
+```
+
+To start a table without a host, against bots:
+
+```sh
+python3 public/play_agent.py --create http://127.0.0.1:4173 --players 4 --level medium --expansions leaders babel
+```
+
+Add `--bots 1` to leave the other seats free for agents, which join with the link it prints. `--json` prints only the final scores.
+
+The player joins as Lyra and plays one game. Use `--name` for a different name or `--locked` to enter a room password at the prompt. Control-C gives up the seat. The player uses a local scoring rule with no model calls. Edit `choose` to try another strategy. The [agent guide](../public/agent.md) describes structured moves over HTTP and MCP.

@@ -1,0 +1,2486 @@
+{
+  "meta": {
+    "expansion": "base",
+    "description": "Local edition based on the supplied second-edition deck and chains"
+  },
+  "wonders": [
+    {
+      "name": "The Colossus of Rhodes",
+      "expansion": "base",
+      "side": "A",
+      "starting_resource": "ore",
+      "stages": [
+        {
+          "cost": {
+            "resources": {
+              "wood": 2
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 3
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "bricks": 3
+            }
+          },
+          "effects": [
+            {
+              "type": "military",
+              "shields": 2
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "ore": 4
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The Colossus of Rhodes",
+      "expansion": "base",
+      "side": "B",
+      "starting_resource": "ore",
+      "stages": [
+        {
+          "cost": {
+            "resources": {
+              "stone": 3
+            }
+          },
+          "effects": [
+            {
+              "type": "military",
+              "shields": 1
+            },
+            {
+              "type": "victory_points",
+              "points": 3
+            },
+            {
+              "type": "coins",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "ore": 4
+            }
+          },
+          "effects": [
+            {
+              "type": "military",
+              "shields": 1
+            },
+            {
+              "type": "victory_points",
+              "points": 4
+            },
+            {
+              "type": "coins",
+              "amount": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The Lighthouse of Alexandria",
+      "expansion": "base",
+      "side": "A",
+      "starting_resource": "glass",
+      "stages": [
+        {
+          "cost": {
+            "resources": {
+              "stone": 2
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 3
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "ore": 2
+            }
+          },
+          "effects": [
+            {
+              "type": "production",
+              "choice": [
+                "wood",
+                "stone",
+                "bricks",
+                "ore"
+              ]
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "paper": 1,
+              "linen": 1
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The Lighthouse of Alexandria",
+      "expansion": "base",
+      "side": "B",
+      "starting_resource": "glass",
+      "stages": [
+        {
+          "cost": {
+            "resources": {
+              "bricks": 2
+            }
+          },
+          "effects": [
+            {
+              "type": "production",
+              "choice": [
+                "wood",
+                "stone",
+                "bricks",
+                "ore"
+              ]
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "ore": 3
+            }
+          },
+          "effects": [
+            {
+              "type": "production",
+              "choice": [
+                "glass",
+                "linen",
+                "paper"
+              ]
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "wood": 4
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The Temple of Artemis in Ephesus",
+      "expansion": "base",
+      "side": "A",
+      "starting_resource": "paper",
+      "stages": [
+        {
+          "cost": {
+            "resources": {
+              "bricks": 2
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 3
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "wood": 2
+            }
+          },
+          "effects": [
+            {
+              "type": "coins",
+              "amount": 9
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "ore": 2,
+              "glass": 1
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The Temple of Artemis in Ephesus",
+      "expansion": "base",
+      "side": "B",
+      "starting_resource": "paper",
+      "stages": [
+        {
+          "cost": {
+            "resources": {
+              "stone": 2
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 2
+            },
+            {
+              "type": "coins",
+              "amount": 4
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "wood": 2
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 3
+            },
+            {
+              "type": "coins",
+              "amount": 4
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "ore": 2,
+              "linen": 1
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 5
+            },
+            {
+              "type": "coins",
+              "amount": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The Hanging Gardens of Babylon",
+      "expansion": "base",
+      "side": "A",
+      "starting_resource": "wood",
+      "stages": [
+        {
+          "cost": {
+            "resources": {
+              "bricks": 2
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 3
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "ore": 2,
+              "linen": 1
+            }
+          },
+          "effects": [
+            {
+              "type": "science_wild",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "wood": 4
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The Hanging Gardens of Babylon",
+      "expansion": "base",
+      "side": "B",
+      "starting_resource": "wood",
+      "stages": [
+        {
+          "cost": {
+            "resources": {
+              "stone": 2
+            }
+          },
+          "effects": [
+            {
+              "type": "play_last_card"
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "bricks": 3,
+              "glass": 1
+            }
+          },
+          "effects": [
+            {
+              "type": "science_wild",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The Statue of Zeus in Olympia",
+      "expansion": "base",
+      "side": "A",
+      "starting_resource": "bricks",
+      "stages": [
+        {
+          "cost": {
+            "resources": {
+              "stone": 2
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 3
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "wood": 2
+            }
+          },
+          "effects": [
+            {
+              "type": "special",
+              "power": "first-color",
+              "description": "First building of each color is free"
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "bricks": 3
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The Statue of Zeus in Olympia",
+      "expansion": "base",
+      "side": "B",
+      "starting_resource": "bricks",
+      "stages": [
+        {
+          "cost": {
+            "resources": {
+              "ore": 2
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 2
+            },
+            {
+              "type": "special",
+              "power": "first",
+              "description": "Free first building each Age"
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "bricks": 3
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 3
+            },
+            {
+              "type": "special",
+              "power": "last",
+              "description": "Free last building each Age"
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "glass": 1,
+              "paper": 1,
+              "linen": 1
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The Mausoleum of Halicarnassus",
+      "expansion": "base",
+      "side": "A",
+      "starting_resource": "linen",
+      "stages": [
+        {
+          "cost": {
+            "resources": {
+              "ore": 2
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 3
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "glass": 1,
+              "paper": 1
+            }
+          },
+          "effects": [
+            {
+              "type": "build_from_discard"
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "stone": 3
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The Mausoleum of Halicarnassus",
+      "expansion": "base",
+      "side": "B",
+      "starting_resource": "linen",
+      "stages": [
+        {
+          "cost": {
+            "resources": {
+              "bricks": 2
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 2
+            },
+            {
+              "type": "build_from_discard"
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "glass": 1,
+              "paper": 1
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 1
+            },
+            {
+              "type": "build_from_discard"
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "wood": 3
+            }
+          },
+          "effects": [
+            {
+              "type": "build_from_discard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The Pyramids of Giza",
+      "expansion": "base",
+      "side": "A",
+      "starting_resource": "stone",
+      "stages": [
+        {
+          "cost": {
+            "resources": {
+              "wood": 2
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 3
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "bricks": 2,
+              "linen": 1
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 5
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "stone": 4
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The Pyramids of Giza",
+      "expansion": "base",
+      "side": "B",
+      "starting_resource": "stone",
+      "stages": [
+        {
+          "cost": {
+            "resources": {
+              "wood": 2
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 3
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "stone": 3
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 5
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "bricks": 3
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 5
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "paper": 1,
+              "stone": 4
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 7
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "name": "Lumber Yard",
+      "color": "brown",
+      "age": 1,
+      "effects": [
+        {
+          "type": "production",
+          "resources": [
+            "wood"
+          ]
+        }
+      ],
+      "at_players": [
+        3,
+        4
+      ]
+    },
+    {
+      "name": "Stone Pit",
+      "color": "brown",
+      "age": 1,
+      "effects": [
+        {
+          "type": "production",
+          "resources": [
+            "stone"
+          ]
+        }
+      ],
+      "at_players": [
+        3,
+        5
+      ]
+    },
+    {
+      "name": "Clay Pool",
+      "color": "brown",
+      "age": 1,
+      "effects": [
+        {
+          "type": "production",
+          "resources": [
+            "bricks"
+          ]
+        }
+      ],
+      "at_players": [
+        3,
+        5
+      ]
+    },
+    {
+      "name": "Ore Vein",
+      "color": "brown",
+      "age": 1,
+      "effects": [
+        {
+          "type": "production",
+          "resources": [
+            "ore"
+          ]
+        }
+      ],
+      "at_players": [
+        3,
+        4
+      ]
+    },
+    {
+      "name": "Tree Farm",
+      "color": "brown",
+      "age": 1,
+      "cost": {
+        "coins": 1
+      },
+      "effects": [
+        {
+          "type": "production",
+          "choice": [
+            "wood",
+            "bricks"
+          ]
+        }
+      ],
+      "at_players": [
+        6
+      ]
+    },
+    {
+      "name": "Excavation",
+      "color": "brown",
+      "age": 1,
+      "cost": {
+        "coins": 1
+      },
+      "effects": [
+        {
+          "type": "production",
+          "choice": [
+            "stone",
+            "bricks"
+          ]
+        }
+      ],
+      "at_players": [
+        4
+      ]
+    },
+    {
+      "name": "Clay Pit",
+      "color": "brown",
+      "age": 1,
+      "cost": {
+        "coins": 1
+      },
+      "effects": [
+        {
+          "type": "production",
+          "choice": [
+            "bricks",
+            "ore"
+          ]
+        }
+      ],
+      "at_players": [
+        3
+      ]
+    },
+    {
+      "name": "Timber Yard",
+      "color": "brown",
+      "age": 1,
+      "cost": {
+        "coins": 1
+      },
+      "effects": [
+        {
+          "type": "production",
+          "choice": [
+            "stone",
+            "wood"
+          ]
+        }
+      ],
+      "at_players": [
+        3
+      ]
+    },
+    {
+      "name": "Forest Cave",
+      "color": "brown",
+      "age": 1,
+      "cost": {
+        "coins": 1
+      },
+      "effects": [
+        {
+          "type": "production",
+          "choice": [
+            "wood",
+            "ore"
+          ]
+        }
+      ],
+      "at_players": [
+        5
+      ]
+    },
+    {
+      "name": "Mine",
+      "color": "brown",
+      "age": 1,
+      "cost": {
+        "coins": 1
+      },
+      "effects": [
+        {
+          "type": "production",
+          "choice": [
+            "ore",
+            "stone"
+          ]
+        }
+      ],
+      "at_players": [
+        6
+      ]
+    },
+    {
+      "name": "Loom",
+      "color": "grey",
+      "age": 1,
+      "effects": [
+        {
+          "type": "production",
+          "resources": [
+            "linen"
+          ]
+        }
+      ],
+      "at_players": [
+        3,
+        6
+      ]
+    },
+    {
+      "name": "Glassworks",
+      "color": "grey",
+      "age": 1,
+      "effects": [
+        {
+          "type": "production",
+          "resources": [
+            "glass"
+          ]
+        }
+      ],
+      "at_players": [
+        3,
+        6
+      ]
+    },
+    {
+      "name": "Press",
+      "color": "grey",
+      "age": 1,
+      "effects": [
+        {
+          "type": "production",
+          "resources": [
+            "paper"
+          ]
+        }
+      ],
+      "at_players": [
+        3,
+        6
+      ]
+    },
+    {
+      "name": "Well",
+      "color": "blue",
+      "age": 1,
+      "effects": [
+        {
+          "type": "victory_points",
+          "points": 3
+        }
+      ],
+      "at_players": [
+        4,
+        7
+      ],
+      "chain_enables": [
+        "Statue"
+      ]
+    },
+    {
+      "name": "Baths",
+      "color": "blue",
+      "age": 1,
+      "cost": {
+        "resources": {
+          "stone": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "victory_points",
+          "points": 3
+        }
+      ],
+      "at_players": [
+        3,
+        7
+      ],
+      "chain_enables": [
+        "Aqueduct"
+      ]
+    },
+    {
+      "name": "Altar",
+      "color": "blue",
+      "age": 1,
+      "effects": [
+        {
+          "type": "victory_points",
+          "points": 3
+        }
+      ],
+      "at_players": [
+        3,
+        5
+      ],
+      "chain_enables": [
+        "Pantheon"
+      ]
+    },
+    {
+      "name": "Theater",
+      "color": "blue",
+      "age": 1,
+      "effects": [
+        {
+          "type": "victory_points",
+          "points": 3
+        }
+      ],
+      "at_players": [
+        3,
+        6
+      ],
+      "chain_enables": [
+        "Gardens"
+      ]
+    },
+    {
+      "name": "Tavern",
+      "color": "yellow",
+      "age": 1,
+      "effects": [
+        {
+          "type": "coins",
+          "amount": 5
+        }
+      ],
+      "at_players": [
+        4,
+        5,
+        7
+      ]
+    },
+    {
+      "name": "East Trading Post",
+      "color": "yellow",
+      "age": 1,
+      "effects": [
+        {
+          "type": "trade",
+          "side": "right",
+          "category": "raw"
+        }
+      ],
+      "at_players": [
+        3,
+        7
+      ],
+      "chain_enables": [
+        "Forum"
+      ]
+    },
+    {
+      "name": "West Trading Post",
+      "color": "yellow",
+      "age": 1,
+      "effects": [
+        {
+          "type": "trade",
+          "side": "left",
+          "category": "raw"
+        }
+      ],
+      "at_players": [
+        3,
+        7
+      ],
+      "chain_enables": [
+        "Forum"
+      ]
+    },
+    {
+      "name": "Marketplace",
+      "color": "yellow",
+      "age": 1,
+      "effects": [
+        {
+          "type": "trade",
+          "side": "both",
+          "category": "manufactured"
+        }
+      ],
+      "at_players": [
+        3,
+        6
+      ],
+      "chain_enables": [
+        "Caravansery"
+      ]
+    },
+    {
+      "name": "Stockade",
+      "color": "red",
+      "age": 1,
+      "cost": {
+        "resources": {
+          "wood": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "military",
+          "shields": 1
+        }
+      ],
+      "at_players": [
+        3,
+        7
+      ]
+    },
+    {
+      "name": "Barracks",
+      "color": "red",
+      "age": 1,
+      "cost": {
+        "resources": {
+          "ore": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "military",
+          "shields": 1
+        }
+      ],
+      "at_players": [
+        3,
+        5
+      ]
+    },
+    {
+      "name": "Guard Tower",
+      "color": "red",
+      "age": 1,
+      "cost": {
+        "resources": {
+          "bricks": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "military",
+          "shields": 1
+        }
+      ],
+      "at_players": [
+        3,
+        4
+      ]
+    },
+    {
+      "name": "Apothecary",
+      "color": "green",
+      "age": 1,
+      "cost": {
+        "resources": {
+          "linen": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "science",
+          "symbol": "compass"
+        }
+      ],
+      "at_players": [
+        3,
+        5
+      ],
+      "chain_enables": [
+        "Stables",
+        "Dispensary"
+      ]
+    },
+    {
+      "name": "Workshop",
+      "color": "green",
+      "age": 1,
+      "cost": {
+        "resources": {
+          "glass": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "science",
+          "symbol": "gear"
+        }
+      ],
+      "at_players": [
+        3,
+        7
+      ],
+      "chain_enables": [
+        "Archery Range",
+        "Laboratory"
+      ]
+    },
+    {
+      "name": "Scriptorium",
+      "color": "green",
+      "age": 1,
+      "cost": {
+        "resources": {
+          "paper": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "science",
+          "symbol": "tablet"
+        }
+      ],
+      "at_players": [
+        3,
+        4
+      ],
+      "chain_enables": [
+        "Courthouse",
+        "Library"
+      ]
+    },
+    {
+      "name": "Sawmill",
+      "color": "brown",
+      "age": 2,
+      "cost": {
+        "coins": 1
+      },
+      "effects": [
+        {
+          "type": "production",
+          "resources": [
+            "wood"
+          ]
+        },
+        {
+          "type": "production",
+          "resources": [
+            "wood"
+          ]
+        }
+      ],
+      "at_players": [
+        3,
+        4
+      ]
+    },
+    {
+      "name": "Quarry",
+      "color": "brown",
+      "age": 2,
+      "cost": {
+        "coins": 1
+      },
+      "effects": [
+        {
+          "type": "production",
+          "resources": [
+            "stone"
+          ]
+        },
+        {
+          "type": "production",
+          "resources": [
+            "stone"
+          ]
+        }
+      ],
+      "at_players": [
+        3,
+        4
+      ]
+    },
+    {
+      "name": "Brickyard",
+      "color": "brown",
+      "age": 2,
+      "cost": {
+        "coins": 1
+      },
+      "effects": [
+        {
+          "type": "production",
+          "resources": [
+            "bricks"
+          ]
+        },
+        {
+          "type": "production",
+          "resources": [
+            "bricks"
+          ]
+        }
+      ],
+      "at_players": [
+        3,
+        4
+      ]
+    },
+    {
+      "name": "Foundry",
+      "color": "brown",
+      "age": 2,
+      "cost": {
+        "coins": 1
+      },
+      "effects": [
+        {
+          "type": "production",
+          "resources": [
+            "ore"
+          ]
+        },
+        {
+          "type": "production",
+          "resources": [
+            "ore"
+          ]
+        }
+      ],
+      "at_players": [
+        3,
+        4
+      ]
+    },
+    {
+      "name": "Loom",
+      "color": "grey",
+      "age": 2,
+      "effects": [
+        {
+          "type": "production",
+          "resources": [
+            "linen"
+          ]
+        }
+      ],
+      "at_players": [
+        3,
+        5
+      ]
+    },
+    {
+      "name": "Glassworks",
+      "color": "grey",
+      "age": 2,
+      "effects": [
+        {
+          "type": "production",
+          "resources": [
+            "glass"
+          ]
+        }
+      ],
+      "at_players": [
+        3,
+        5
+      ]
+    },
+    {
+      "name": "Press",
+      "color": "grey",
+      "age": 2,
+      "effects": [
+        {
+          "type": "production",
+          "resources": [
+            "paper"
+          ]
+        }
+      ],
+      "at_players": [
+        3,
+        5
+      ]
+    },
+    {
+      "name": "Aqueduct",
+      "color": "blue",
+      "age": 2,
+      "cost": {
+        "resources": {
+          "stone": 3
+        }
+      },
+      "effects": [
+        {
+          "type": "victory_points",
+          "points": 5
+        }
+      ],
+      "at_players": [
+        3,
+        7
+      ],
+      "chain_requires": "Baths"
+    },
+    {
+      "name": "Temple",
+      "color": "blue",
+      "age": 2,
+      "cost": {
+        "resources": {
+          "wood": 1,
+          "bricks": 1,
+          "glass": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "victory_points",
+          "points": 4
+        }
+      ],
+      "at_players": [
+        3,
+        6
+      ]
+    },
+    {
+      "name": "Statue",
+      "color": "blue",
+      "age": 2,
+      "cost": {
+        "resources": {
+          "wood": 1,
+          "ore": 2
+        }
+      },
+      "effects": [
+        {
+          "type": "victory_points",
+          "points": 4
+        }
+      ],
+      "at_players": [
+        3,
+        7
+      ],
+      "chain_requires": "Well"
+    },
+    {
+      "name": "Courthouse",
+      "color": "blue",
+      "age": 2,
+      "cost": {
+        "resources": {
+          "bricks": 2,
+          "linen": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "victory_points",
+          "points": 4
+        }
+      ],
+      "at_players": [
+        3,
+        5
+      ],
+      "chain_requires": "Scriptorium"
+    },
+    {
+      "name": "Forum",
+      "color": "yellow",
+      "age": 2,
+      "cost": {
+        "resources": {
+          "bricks": 2
+        }
+      },
+      "effects": [
+        {
+          "type": "production",
+          "choice": [
+            "glass",
+            "linen",
+            "paper"
+          ]
+        }
+      ],
+      "at_players": [
+        3,
+        6,
+        7
+      ],
+      "chain_requires": "East Trading Post or West Trading Post",
+      "chain_enables": [
+        "Haven"
+      ]
+    },
+    {
+      "name": "Caravansery",
+      "color": "yellow",
+      "age": 2,
+      "cost": {
+        "resources": {
+          "wood": 2
+        }
+      },
+      "effects": [
+        {
+          "type": "production",
+          "choice": [
+            "wood",
+            "stone",
+            "ore",
+            "bricks"
+          ]
+        }
+      ],
+      "at_players": [
+        3,
+        5,
+        6
+      ],
+      "chain_requires": "Marketplace",
+      "chain_enables": [
+        "Lighthouse"
+      ]
+    },
+    {
+      "name": "Vineyard",
+      "color": "yellow",
+      "age": 2,
+      "effects": [
+        {
+          "type": "tally",
+          "what": "colors",
+          "scope": "both",
+          "colors": [
+            "brown"
+          ],
+          "coins_each": 1
+        }
+      ],
+      "at_players": [
+        3,
+        6
+      ]
+    },
+    {
+      "name": "Bazar",
+      "color": "yellow",
+      "age": 2,
+      "effects": [
+        {
+          "type": "tally",
+          "what": "colors",
+          "scope": "both",
+          "colors": [
+            "grey"
+          ],
+          "coins_each": 2
+        }
+      ],
+      "at_players": [
+        4,
+        7
+      ]
+    },
+    {
+      "name": "Walls",
+      "color": "red",
+      "age": 2,
+      "cost": {
+        "resources": {
+          "stone": 3
+        }
+      },
+      "effects": [
+        {
+          "type": "military",
+          "shields": 2
+        }
+      ],
+      "at_players": [
+        3,
+        7
+      ],
+      "chain_enables": [
+        "Fortifications"
+      ]
+    },
+    {
+      "name": "Training Ground",
+      "color": "red",
+      "age": 2,
+      "cost": {
+        "resources": {
+          "wood": 1,
+          "ore": 2
+        }
+      },
+      "effects": [
+        {
+          "type": "military",
+          "shields": 2
+        }
+      ],
+      "at_players": [
+        4,
+        6,
+        7
+      ],
+      "chain_enables": [
+        "Circus"
+      ]
+    },
+    {
+      "name": "Stables",
+      "color": "red",
+      "age": 2,
+      "cost": {
+        "resources": {
+          "ore": 1,
+          "bricks": 1,
+          "wood": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "military",
+          "shields": 2
+        }
+      ],
+      "at_players": [
+        3,
+        5
+      ],
+      "chain_requires": "Apothecary"
+    },
+    {
+      "name": "Archery Range",
+      "color": "red",
+      "age": 2,
+      "cost": {
+        "resources": {
+          "wood": 2,
+          "ore": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "military",
+          "shields": 2
+        }
+      ],
+      "at_players": [
+        3,
+        6
+      ],
+      "chain_requires": "Workshop"
+    },
+    {
+      "name": "Dispensary",
+      "color": "green",
+      "age": 2,
+      "cost": {
+        "resources": {
+          "ore": 2,
+          "glass": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "science",
+          "symbol": "compass"
+        }
+      ],
+      "at_players": [
+        3,
+        4
+      ],
+      "chain_requires": "Apothecary",
+      "chain_enables": [
+        "Arena",
+        "Lodge"
+      ]
+    },
+    {
+      "name": "Laboratory",
+      "color": "green",
+      "age": 2,
+      "cost": {
+        "resources": {
+          "bricks": 2,
+          "paper": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "science",
+          "symbol": "gear"
+        }
+      ],
+      "at_players": [
+        3,
+        5
+      ],
+      "chain_requires": "Workshop",
+      "chain_enables": [
+        "Siege Workshop",
+        "Observatory"
+      ]
+    },
+    {
+      "name": "Library",
+      "color": "green",
+      "age": 2,
+      "cost": {
+        "resources": {
+          "stone": 2,
+          "linen": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "science",
+          "symbol": "tablet"
+        }
+      ],
+      "at_players": [
+        3,
+        6
+      ],
+      "chain_requires": "Scriptorium",
+      "chain_enables": [
+        "Senate",
+        "University"
+      ]
+    },
+    {
+      "name": "School",
+      "color": "green",
+      "age": 2,
+      "cost": {
+        "resources": {
+          "wood": 1,
+          "paper": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "science",
+          "symbol": "tablet"
+        }
+      ],
+      "at_players": [
+        3,
+        7
+      ],
+      "chain_enables": [
+        "Academy",
+        "Study"
+      ]
+    },
+    {
+      "name": "Pantheon",
+      "color": "blue",
+      "age": 3,
+      "cost": {
+        "resources": {
+          "bricks": 2,
+          "ore": 1,
+          "glass": 1,
+          "paper": 1,
+          "linen": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "victory_points",
+          "points": 7
+        }
+      ],
+      "at_players": [
+        3,
+        6
+      ],
+      "chain_requires": "Altar"
+    },
+    {
+      "name": "Gardens",
+      "color": "blue",
+      "age": 3,
+      "cost": {
+        "resources": {
+          "bricks": 2,
+          "wood": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "victory_points",
+          "points": 5
+        }
+      ],
+      "at_players": [
+        3,
+        4
+      ],
+      "chain_requires": "Theater"
+    },
+    {
+      "name": "Town Hall",
+      "color": "blue",
+      "age": 3,
+      "cost": {
+        "resources": {
+          "stone": 2,
+          "ore": 1,
+          "glass": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "victory_points",
+          "points": 6
+        }
+      ],
+      "at_players": [
+        3,
+        6
+      ]
+    },
+    {
+      "name": "Palace",
+      "color": "blue",
+      "age": 3,
+      "cost": {
+        "resources": {
+          "wood": 1,
+          "stone": 1,
+          "bricks": 1,
+          "ore": 1,
+          "glass": 1,
+          "linen": 1,
+          "paper": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "victory_points",
+          "points": 8
+        }
+      ],
+      "at_players": [
+        3,
+        7
+      ]
+    },
+    {
+      "name": "Senate",
+      "color": "blue",
+      "age": 3,
+      "cost": {
+        "resources": {
+          "wood": 2,
+          "stone": 1,
+          "ore": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "victory_points",
+          "points": 6
+        }
+      ],
+      "at_players": [
+        3,
+        5
+      ],
+      "chain_requires": "Library"
+    },
+    {
+      "name": "Haven",
+      "color": "yellow",
+      "age": 3,
+      "cost": {
+        "resources": {
+          "wood": 1,
+          "ore": 1,
+          "linen": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "tally",
+          "what": "colors",
+          "scope": "self",
+          "colors": [
+            "brown"
+          ],
+          "vp_each": 1,
+          "coins_each": 1
+        }
+      ],
+      "at_players": [
+        3,
+        4
+      ],
+      "chain_requires": "Forum"
+    },
+    {
+      "name": "Lighthouse",
+      "color": "yellow",
+      "age": 3,
+      "cost": {
+        "resources": {
+          "stone": 1,
+          "glass": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "tally",
+          "what": "colors",
+          "scope": "self",
+          "colors": [
+            "yellow"
+          ],
+          "vp_each": 1,
+          "coins_each": 1
+        }
+      ],
+      "at_players": [
+        3,
+        6
+      ],
+      "chain_requires": "Caravansery"
+    },
+    {
+      "name": "Chamber of Commerce",
+      "color": "yellow",
+      "age": 3,
+      "cost": {
+        "resources": {
+          "bricks": 2,
+          "paper": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "tally",
+          "what": "colors",
+          "scope": "self",
+          "colors": [
+            "grey"
+          ],
+          "vp_each": 2,
+          "coins_each": 2
+        }
+      ],
+      "at_players": [
+        4,
+        6
+      ]
+    },
+    {
+      "name": "Arena",
+      "color": "yellow",
+      "age": 3,
+      "cost": {
+        "resources": {
+          "stone": 2,
+          "ore": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "tally",
+          "what": "wonder_stages",
+          "scope": "self",
+          "vp_each": 1,
+          "coins_each": 3
+        }
+      ],
+      "at_players": [
+        3,
+        5
+      ],
+      "chain_requires": "Dispensary"
+    },
+    {
+      "name": "Fortifications",
+      "color": "red",
+      "age": 3,
+      "cost": {
+        "resources": {
+          "ore": 3,
+          "bricks": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "military",
+          "shields": 3
+        }
+      ],
+      "at_players": [
+        3,
+        7
+      ],
+      "chain_requires": "Walls"
+    },
+    {
+      "name": "Circus",
+      "color": "red",
+      "age": 3,
+      "cost": {
+        "resources": {
+          "stone": 3,
+          "ore": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "military",
+          "shields": 3
+        }
+      ],
+      "at_players": [
+        4,
+        6
+      ],
+      "chain_requires": "Training Ground"
+    },
+    {
+      "name": "Arsenal",
+      "color": "red",
+      "age": 3,
+      "cost": {
+        "resources": {
+          "wood": 2,
+          "ore": 1,
+          "linen": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "military",
+          "shields": 3
+        }
+      ],
+      "at_players": [
+        3,
+        5
+      ]
+    },
+    {
+      "name": "Siege Workshop",
+      "color": "red",
+      "age": 3,
+      "cost": {
+        "resources": {
+          "wood": 1,
+          "bricks": 3
+        }
+      },
+      "effects": [
+        {
+          "type": "military",
+          "shields": 3
+        }
+      ],
+      "at_players": [
+        3,
+        5
+      ],
+      "chain_requires": "Laboratory"
+    },
+    {
+      "name": "Lodge",
+      "color": "green",
+      "age": 3,
+      "cost": {
+        "resources": {
+          "bricks": 2,
+          "linen": 1,
+          "paper": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "science",
+          "symbol": "compass"
+        }
+      ],
+      "at_players": [
+        3,
+        6
+      ],
+      "chain_requires": "Dispensary"
+    },
+    {
+      "name": "Observatory",
+      "color": "green",
+      "age": 3,
+      "cost": {
+        "resources": {
+          "ore": 2,
+          "glass": 1,
+          "linen": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "science",
+          "symbol": "gear"
+        }
+      ],
+      "at_players": [
+        3,
+        7
+      ],
+      "chain_requires": "Laboratory"
+    },
+    {
+      "name": "University",
+      "color": "green",
+      "age": 3,
+      "cost": {
+        "resources": {
+          "wood": 2,
+          "paper": 1,
+          "glass": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "science",
+          "symbol": "tablet"
+        }
+      ],
+      "at_players": [
+        3,
+        4
+      ],
+      "chain_requires": "Library"
+    },
+    {
+      "name": "Academy",
+      "color": "green",
+      "age": 3,
+      "cost": {
+        "resources": {
+          "stone": 3,
+          "glass": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "science",
+          "symbol": "compass"
+        }
+      ],
+      "at_players": [
+        3,
+        7
+      ],
+      "chain_requires": "School"
+    },
+    {
+      "name": "Study",
+      "color": "green",
+      "age": 3,
+      "cost": {
+        "resources": {
+          "wood": 1,
+          "paper": 1,
+          "linen": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "science",
+          "symbol": "gear"
+        }
+      ],
+      "at_players": [
+        3,
+        5
+      ],
+      "chain_requires": "School"
+    },
+    {
+      "name": "Workers Guild",
+      "color": "purple",
+      "age": 3,
+      "cost": {
+        "resources": {
+          "ore": 2,
+          "wood": 1,
+          "bricks": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "tally",
+          "what": "colors",
+          "scope": "neighbours",
+          "colors": [
+            "brown"
+          ],
+          "vp_each": 1
+        }
+      ],
+      "guild": true
+    },
+    {
+      "name": "Craftsmen Guild",
+      "color": "purple",
+      "age": 3,
+      "cost": {
+        "resources": {
+          "ore": 2,
+          "stone": 2
+        }
+      },
+      "effects": [
+        {
+          "type": "tally",
+          "what": "colors",
+          "scope": "neighbours",
+          "colors": [
+            "grey"
+          ],
+          "vp_each": 2
+        }
+      ],
+      "guild": true
+    },
+    {
+      "name": "Traders Guild",
+      "color": "purple",
+      "age": 3,
+      "cost": {
+        "resources": {
+          "linen": 1,
+          "paper": 1,
+          "glass": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "tally",
+          "what": "colors",
+          "scope": "neighbours",
+          "colors": [
+            "yellow"
+          ],
+          "vp_each": 1
+        }
+      ],
+      "guild": true
+    },
+    {
+      "name": "Philosophers Guild",
+      "color": "purple",
+      "age": 3,
+      "cost": {
+        "resources": {
+          "bricks": 3,
+          "linen": 1,
+          "paper": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "tally",
+          "what": "colors",
+          "scope": "neighbours",
+          "colors": [
+            "green"
+          ],
+          "vp_each": 1
+        }
+      ],
+      "guild": true
+    },
+    {
+      "name": "Spies Guild",
+      "color": "purple",
+      "age": 3,
+      "cost": {
+        "resources": {
+          "bricks": 2,
+          "glass": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "tally",
+          "what": "colors",
+          "scope": "neighbours",
+          "colors": [
+            "red"
+          ],
+          "vp_each": 1
+        }
+      ],
+      "guild": true
+    },
+    {
+      "name": "Decorators Guild",
+      "color": "purple",
+      "age": 3,
+      "cost": {
+        "resources": {
+          "ore": 2,
+          "stone": 1,
+          "linen": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "special",
+          "power": "finish",
+          "description": "7 VP for completing your Wonder"
+        }
+      ],
+      "guild": true
+    },
+    {
+      "name": "Shipowners Guild",
+      "color": "purple",
+      "age": 3,
+      "cost": {
+        "resources": {
+          "wood": 3,
+          "glass": 1,
+          "paper": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "tally",
+          "what": "colors",
+          "scope": "self",
+          "colors": [
+            "brown",
+            "grey",
+            "purple"
+          ],
+          "vp_each": 1
+        }
+      ],
+      "guild": true
+    },
+    {
+      "name": "Scientists Guild",
+      "color": "purple",
+      "age": 3,
+      "cost": {
+        "resources": {
+          "wood": 2,
+          "ore": 2,
+          "paper": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "science_wild",
+          "count": 1
+        }
+      ],
+      "guild": true
+    },
+    {
+      "name": "Magistrates Guild",
+      "color": "purple",
+      "age": 3,
+      "cost": {
+        "resources": {
+          "wood": 3,
+          "stone": 1,
+          "linen": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "tally",
+          "what": "colors",
+          "scope": "neighbours",
+          "colors": [
+            "blue"
+          ],
+          "vp_each": 1
+        }
+      ],
+      "guild": true
+    },
+    {
+      "name": "Builders Guild",
+      "color": "purple",
+      "age": 3,
+      "cost": {
+        "resources": {
+          "stone": 3,
+          "bricks": 2,
+          "glass": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "tally",
+          "what": "wonder_stages",
+          "scope": "both",
+          "vp_each": 1
+        }
+      ],
+      "guild": true
+    },
+    {
+      "name": "Castrum",
+      "color": "red",
+      "age": 3,
+      "at_players": [
+        4,
+        7
+      ],
+      "cost": {
+        "resources": {
+          "bricks": 2,
+          "wood": 1,
+          "paper": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "military",
+          "shields": 3
+        }
+      ]
+    },
+    {
+      "name": "Ludus",
+      "color": "yellow",
+      "age": 3,
+      "at_players": [
+        5,
+        7
+      ],
+      "cost": {
+        "resources": {
+          "stone": 1,
+          "ore": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "tally",
+          "what": "colors",
+          "scope": "self",
+          "colors": [
+            "red"
+          ],
+          "vp_each": 1,
+          "coins_each": 3
+        }
+      ]
+    }
+  ]
+}

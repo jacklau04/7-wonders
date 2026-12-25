@@ -1,0 +1,440 @@
+{
+  "wonders": [
+    {
+      "name": "The Island of Catan",
+      "side": "A",
+      "starting_resource": null,
+      "requires": [
+        "leaders"
+      ],
+      "effects": [
+        {
+          "type": "harbor",
+          "description": "once per turn, use two equal resources from your brown or grey cards as any one resource"
+        }
+      ],
+      "stages": [
+        {
+          "cost": {
+            "resources": {
+              "bricks": 1,
+              "wood": 1
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 3
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "ore": 3
+            }
+          },
+          "effects": [
+            {
+              "type": "coins",
+              "amount": 7
+            },
+            {
+              "type": "plunder",
+              "amount": 2
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "stone": 2,
+              "glass": 1,
+              "paper": 1
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The Island of Catan",
+      "side": "B",
+      "starting_resource": null,
+      "requires": [
+        "leaders"
+      ],
+      "effects": [
+        {
+          "type": "harbor",
+          "description": "once per turn, use two equal resources from your brown or grey cards as any one resource"
+        }
+      ],
+      "stages": [
+        {
+          "cost": {
+            "resources": {
+              "wood": 1,
+              "linen": 1
+            }
+          },
+          "effects": [
+            {
+              "type": "leader_draw",
+              "count": 1,
+              "description": "draw a leader from the box"
+            },
+            {
+              "type": "extra_recruit",
+              "count": 1,
+              "description": "recruit an extra leader now"
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "ore": 3,
+              "paper": 1
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 5
+            },
+            {
+              "type": "military",
+              "shields": 2
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "name": "Architects Guild",
+      "color": "purple",
+      "age": 3,
+      "guild": true,
+      "cost": {
+        "resources": {
+          "ore": 3,
+          "bricks": 1,
+          "paper": 1,
+          "linen": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "tally",
+          "what": "colors",
+          "scope": "neighbours",
+          "colors": [
+            "purple"
+          ],
+          "vp_each": 3
+        }
+      ]
+    },
+    {
+      "name": "Gamers Guild",
+      "color": "purple",
+      "age": 3,
+      "guild": true,
+      "cost": {
+        "resources": {
+          "stone": 1,
+          "bricks": 1,
+          "wood": 1,
+          "ore": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "tally",
+          "what": "coins",
+          "scope": "neighbours",
+          "vp_each": 1,
+          "limit": 10,
+          "description": "1 VP / coins (neighbours), up to 10"
+        }
+      ]
+    },
+    {
+      "name": "Mourners Guild",
+      "color": "purple",
+      "age": 3,
+      "guild": true,
+      "cost": {
+        "resources": {
+          "bricks": 2,
+          "wood": 1,
+          "glass": 1,
+          "linen": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "tally",
+          "what": "victory_tokens",
+          "scope": "neighbours",
+          "vp_each": 1
+        }
+      ]
+    },
+    {
+      "name": "Shadow Guild",
+      "color": "purple",
+      "age": 3,
+      "guild": true,
+      "cost": {
+        "resources": {
+          "stone": 2,
+          "wood": 1,
+          "paper": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "tally",
+          "what": "colors",
+          "scope": "neighbours",
+          "colors": [
+            "black"
+          ],
+          "vp_each": 1
+        }
+      ],
+      "requires": [
+        "cities"
+      ]
+    },
+    {
+      "name": "Forgers Guild",
+      "color": "purple",
+      "age": 3,
+      "guild": true,
+      "cost": {
+        "resources": {
+          "ore": 3,
+          "glass": 1,
+          "linen": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "victory_points",
+          "points": 5
+        },
+        {
+          "type": "plunder",
+          "amount": 3
+        }
+      ],
+      "requires": [
+        "cities"
+      ]
+    },
+    {
+      "name": "Diplomats Guild",
+      "color": "purple",
+      "age": 3,
+      "guild": true,
+      "cost": {
+        "resources": {
+          "wood": 1,
+          "stone": 1,
+          "glass": 1,
+          "paper": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "tally",
+          "what": "colors",
+          "scope": "neighbours",
+          "colors": [
+            "white"
+          ],
+          "vp_each": 1
+        }
+      ],
+      "requires": [
+        "leaders"
+      ]
+    },
+    {
+      "name": "Engineers Guild",
+      "color": "purple",
+      "age": 3,
+      "guild": true,
+      "cost": {
+        "resources": {
+          "wood": 1,
+          "stone": 1,
+          "ore": 1,
+          "bricks": 1,
+          "paper": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "pawn_set",
+          "points": 7,
+          "description": "7 VP for a participation pawn of each Age"
+        }
+      ],
+      "requires": [
+        "edifice"
+      ]
+    },
+    {
+      "name": "Louis",
+      "color": "white",
+      "cost": {
+        "coins": 4
+      },
+      "effects": [
+        {
+          "type": "fewer_victories",
+          "points": 7,
+          "description": "7 VP, minus 1 for each of your victory tokens"
+        }
+      ],
+      "requires": [
+        "leaders"
+      ]
+    },
+    {
+      "name": "Cédrick & Thomas",
+      "color": "white",
+      "cost": {
+        "coins": 3
+      },
+      "effects": [
+        {
+          "type": "war_choice",
+          "description": "this Age, choose no war or two wars for everyone"
+        }
+      ],
+      "requires": [
+        "leaders"
+      ]
+    },
+    {
+      "name": "Courtesans Guild",
+      "color": "purple",
+      "age": 3,
+      "guild": true,
+      "cost": {
+        "resources": {
+          "wood": 1,
+          "bricks": 1,
+          "glass": 1,
+          "linen": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "copy_leader",
+          "description": "copy a Leader that a neighbor recruited"
+        }
+      ],
+      "requires": [
+        "leaders"
+      ]
+    },
+    {
+      "name": "Societas Pictorium",
+      "color": "purple",
+      "age": 3,
+      "guild": true,
+      "cost": {
+        "resources": {
+          "stone": 2,
+          "bricks": 2,
+          "wood": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "color_variety",
+          "vp_each": 1,
+          "description": "1 VP for each different color among your Age cards"
+        }
+      ]
+    },
+    {
+      "name": "Stevie",
+      "color": "white",
+      "cost": {},
+      "effects": [
+        {
+          "type": "cash_stage",
+          "description": "build a Wonder stage now, paying 1 coin for each of its resources"
+        }
+      ],
+      "requires": [
+        "leaders"
+      ]
+    },
+    {
+      "name": "Esteban",
+      "color": "white",
+      "cost": {
+        "coins": 5
+      },
+      "effects": [
+        {
+          "type": "freeze_passing",
+          "description": "once per game, freeze passing: everyone plays the next card from the same hand"
+        }
+      ],
+      "requires": [
+        "leaders"
+      ]
+    },
+    {
+      "name": "Wil",
+      "color": "white",
+      "cost": {
+        "coins": 3
+      },
+      "effects": [
+        {
+          "type": "leader_swap",
+          "description": "each opponent gives up a Leader and draws a new one. Play one of the Leaders they gave up for free"
+        }
+      ],
+      "requires": [
+        "leaders"
+      ]
+    },
+    {
+      "name": "Nimrod",
+      "color": "white",
+      "cost": {
+        "coins": 3
+      },
+      "effects": [
+        {
+          "type": "tile_rewards",
+          "coins": 3,
+          "vp_each": 1,
+          "description": "3 coins for each Babel tile you lay from now on, and 1 VP at the end for each tile you laid"
+        }
+      ],
+      "requires": [
+        "leaders",
+        "babel"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1031 @@
+{
+  "meta": {
+    "expansion": "leaders",
+    "description": "Leaders with expert cards and optional Cities leaders"
+  },
+  "wonders": [
+    {
+      "name": "The Colosseum of Rome",
+      "expansion": "leaders",
+      "side": "A",
+      "starting_resource": null,
+      "effects": [
+        {
+          "type": "build_free",
+          "colors": [
+            "white"
+          ],
+          "description": "recruit leaders for free"
+        }
+      ],
+      "stages": [
+        {
+          "cost": {
+            "resources": {
+              "bricks": 1,
+              "wood": 1,
+              "ore": 1
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 4
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "stone": 2,
+              "bricks": 1,
+              "linen": 1
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The Colosseum of Rome",
+      "expansion": "leaders",
+      "side": "B",
+      "starting_resource": null,
+      "effects": [
+        {
+          "type": "coin_discount",
+          "colors": [
+            "white"
+          ],
+          "amount": 2,
+          "neighbours_amount": 1,
+          "description": "leaders cost 2 less here, 1 less for neighbours"
+        }
+      ],
+      "stages": [
+        {
+          "cost": {
+            "resources": {
+              "wood": 1,
+              "bricks": 1
+            }
+          },
+          "effects": [
+            {
+              "type": "coins",
+              "amount": 5
+            },
+            {
+              "type": "leader_draw",
+              "count": 4,
+              "description": "draw 4 leaders from the box"
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "stone": 1,
+              "bricks": 1,
+              "glass": 1
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 3
+            },
+            {
+              "type": "extra_recruit",
+              "count": 1,
+              "description": "recruit an extra leader now"
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "stone": 2,
+              "paper": 1
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 3
+            },
+            {
+              "type": "extra_recruit",
+              "count": 1,
+              "description": "recruit an extra leader now"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "name": "Sappho",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 1
+      },
+      "effects": [
+        {
+          "type": "victory_points",
+          "points": 2
+        }
+      ]
+    },
+    {
+      "name": "Zenobia",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 2
+      },
+      "effects": [
+        {
+          "type": "victory_points",
+          "points": 3
+        }
+      ]
+    },
+    {
+      "name": "Nefertiti",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 3
+      },
+      "effects": [
+        {
+          "type": "victory_points",
+          "points": 4
+        }
+      ]
+    },
+    {
+      "name": "Cleopatra",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 4
+      },
+      "effects": [
+        {
+          "type": "victory_points",
+          "points": 5
+        }
+      ]
+    },
+    {
+      "name": "Caesar",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 5
+      },
+      "effects": [
+        {
+          "type": "military",
+          "shields": 2
+        }
+      ]
+    },
+    {
+      "name": "Hannibal",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 2
+      },
+      "effects": [
+        {
+          "type": "military",
+          "shields": 1
+        }
+      ]
+    },
+    {
+      "name": "Euclid",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 5
+      },
+      "effects": [
+        {
+          "type": "science",
+          "symbol": "compass"
+        }
+      ]
+    },
+    {
+      "name": "Ptolemy",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 5
+      },
+      "effects": [
+        {
+          "type": "science",
+          "symbol": "tablet"
+        }
+      ]
+    },
+    {
+      "name": "Pythagoras",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 5
+      },
+      "effects": [
+        {
+          "type": "science",
+          "symbol": "gear"
+        }
+      ]
+    },
+    {
+      "name": "Croesus",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 1
+      },
+      "effects": [
+        {
+          "type": "coins",
+          "amount": 6
+        }
+      ]
+    },
+    {
+      "name": "Midas",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 3
+      },
+      "effects": [
+        {
+          "type": "tally",
+          "what": "coins",
+          "scope": "self",
+          "vp_each": 1
+        }
+      ]
+    },
+    {
+      "name": "Amytis",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 4
+      },
+      "effects": [
+        {
+          "type": "tally",
+          "what": "wonder_stages",
+          "scope": "self",
+          "vp_each": 2
+        }
+      ]
+    },
+    {
+      "name": "Alexander",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 3
+      },
+      "effects": [
+        {
+          "type": "tally",
+          "what": "victory_tokens",
+          "scope": "self",
+          "vp_each": 1
+        }
+      ]
+    },
+    {
+      "name": "Phidias",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 3
+      },
+      "effects": [
+        {
+          "type": "tally",
+          "what": "colors",
+          "scope": "self",
+          "colors": [
+            "brown"
+          ],
+          "vp_each": 1
+        }
+      ]
+    },
+    {
+      "name": "Varro",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 3
+      },
+      "effects": [
+        {
+          "type": "tally",
+          "what": "colors",
+          "scope": "self",
+          "colors": [
+            "yellow"
+          ],
+          "vp_each": 1
+        }
+      ]
+    },
+    {
+      "name": "Hypatia",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 4
+      },
+      "effects": [
+        {
+          "type": "tally",
+          "what": "colors",
+          "scope": "self",
+          "colors": [
+            "green"
+          ],
+          "vp_each": 1
+        }
+      ]
+    },
+    {
+      "name": "Nebuchadnezzar",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 4
+      },
+      "effects": [
+        {
+          "type": "tally",
+          "what": "colors",
+          "scope": "self",
+          "colors": [
+            "blue"
+          ],
+          "vp_each": 1
+        }
+      ]
+    },
+    {
+      "name": "Praxiteles",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 3
+      },
+      "effects": [
+        {
+          "type": "tally",
+          "what": "colors",
+          "scope": "self",
+          "colors": [
+            "grey"
+          ],
+          "vp_each": 2
+        }
+      ]
+    },
+    {
+      "name": "Hiram",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 3
+      },
+      "effects": [
+        {
+          "type": "tally",
+          "what": "colors",
+          "scope": "self",
+          "colors": [
+            "purple"
+          ],
+          "vp_each": 2
+        }
+      ]
+    },
+    {
+      "name": "Pericles",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 6
+      },
+      "effects": [
+        {
+          "type": "tally",
+          "what": "colors",
+          "scope": "self",
+          "colors": [
+            "red"
+          ],
+          "vp_each": 2
+        }
+      ]
+    },
+    {
+      "name": "Aristotle",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 3
+      },
+      "effects": [
+        {
+          "type": "science_set_bonus",
+          "points": 3,
+          "description": "+3 VP per completed set of 3 science symbols"
+        }
+      ]
+    },
+    {
+      "name": "Justinian",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 3
+      },
+      "effects": [
+        {
+          "type": "color_sets",
+          "colors": [
+            "blue",
+            "red",
+            "green"
+          ],
+          "vp_each": 3,
+          "description": "3 VP per set of one blue + one red + one green card"
+        }
+      ]
+    },
+    {
+      "name": "Plato",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 3
+      },
+      "effects": [
+        {
+          "type": "color_sets",
+          "colors": [
+            "brown",
+            "grey",
+            "blue",
+            "yellow",
+            "red",
+            "green",
+            "purple"
+          ],
+          "vp_each": 7,
+          "description": "7 VP per set of all seven card colours"
+        }
+      ]
+    },
+    {
+      "name": "Nero",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 1
+      },
+      "effects": [
+        {
+          "type": "victory_income",
+          "coins": 2,
+          "description": "+2 coins each time you gain a military victory token"
+        }
+      ]
+    },
+    {
+      "name": "Xenophon",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 2
+      },
+      "effects": [
+        {
+          "type": "build_income",
+          "coins": 2,
+          "color": "yellow",
+          "description": "+2 coins each time you build a yellow card"
+        }
+      ]
+    },
+    {
+      "name": "Vitruvius",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 1
+      },
+      "effects": [
+        {
+          "type": "build_income",
+          "coins": 2,
+          "via_chain": true,
+          "description": "+2 coins each time you build a card free via a chain"
+        }
+      ]
+    },
+    {
+      "name": "Hatshepsut",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 2
+      },
+      "effects": [
+        {
+          "type": "build_income",
+          "coins": 1,
+          "after_trade": true,
+          "description": "+1 coin after buying resources from a neighbour"
+        }
+      ]
+    },
+    {
+      "name": "Bilkis",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 4
+      },
+      "effects": [
+        {
+          "type": "bank_purchase",
+          "count": 1,
+          "description": "once per turn buy any 1 resource from the bank for 1 coin"
+        }
+      ]
+    },
+    {
+      "name": "Maecenas",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 1
+      },
+      "effects": [
+        {
+          "type": "build_free",
+          "colors": [
+            "white"
+          ],
+          "description": "recruit all your future leaders for free"
+        }
+      ]
+    },
+    {
+      "name": "Ramses",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 5
+      },
+      "effects": [
+        {
+          "type": "build_free",
+          "colors": [
+            "purple"
+          ],
+          "description": "build all your guild (purple) cards for free"
+        }
+      ]
+    },
+    {
+      "name": "Solomon",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 3
+      },
+      "effects": [
+        {
+          "type": "build_from_discard"
+        }
+      ]
+    },
+    {
+      "name": "Archimedes",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 4
+      },
+      "effects": [
+        {
+          "type": "resource_discount",
+          "target": "green",
+          "amount": 1,
+          "description": "green cards cost 1 fewer resource"
+        }
+      ]
+    },
+    {
+      "name": "Leonidas",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 2
+      },
+      "effects": [
+        {
+          "type": "resource_discount",
+          "target": "red",
+          "amount": 1,
+          "description": "red cards cost 1 fewer resource"
+        }
+      ]
+    },
+    {
+      "name": "Hammurabi",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 2
+      },
+      "effects": [
+        {
+          "type": "resource_discount",
+          "target": "blue",
+          "amount": 1,
+          "description": "blue cards cost 1 fewer resource"
+        }
+      ]
+    },
+    {
+      "name": "Imhotep",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 3
+      },
+      "effects": [
+        {
+          "type": "resource_discount",
+          "target": "wonder",
+          "amount": 1,
+          "description": "wonder stages cost 1 fewer resource"
+        }
+      ]
+    },
+    {
+      "name": "Tomyris",
+      "color": "white",
+      "expansion": "leaders",
+      "cost": {
+        "coins": 4
+      },
+      "effects": [
+        {
+          "type": "redirect_defeats",
+          "description": "your defeat tokens are given to the winning neighbour"
+        }
+      ]
+    },
+    {
+      "name": "Aganice",
+      "cost": {
+        "coins": 0
+      },
+      "color": "white",
+      "expansion": "leaders",
+      "effects": [
+        {
+          "type": "special",
+          "power": "Aganice",
+          "description": "May replace one science symbol"
+        }
+      ],
+      "bonus": false
+    },
+    {
+      "name": "Enheduanna",
+      "cost": {
+        "coins": 4
+      },
+      "color": "white",
+      "expansion": "leaders",
+      "effects": [
+        {
+          "type": "special",
+          "power": "Enheduanna",
+          "description": "Duplicate your most common science symbol"
+        }
+      ],
+      "bonus": false
+    },
+    {
+      "name": "Gorgo",
+      "cost": {
+        "coins": 5
+      },
+      "color": "white",
+      "expansion": "leaders",
+      "effects": [
+        {
+          "type": "special",
+          "power": "Gorgo",
+          "description": "Score the value of each matching pair of victories"
+        }
+      ],
+      "bonus": false
+    },
+    {
+      "name": "Cynisca",
+      "cost": {
+        "coins": 0
+      },
+      "color": "white",
+      "expansion": "leaders",
+      "effects": [
+        {
+          "type": "special",
+          "power": "Cynisca",
+          "description": "6 VP without defeats"
+        }
+      ],
+      "bonus": false
+    },
+    {
+      "name": "Agrippina",
+      "cost": {
+        "coins": 1
+      },
+      "color": "white",
+      "expansion": "leaders",
+      "effects": [
+        {
+          "type": "special",
+          "power": "Agrippina",
+          "description": "7 VP if your only face-up leader"
+        }
+      ],
+      "bonus": false
+    },
+    {
+      "name": "Nitocris",
+      "cost": {
+        "coins": 0
+      },
+      "color": "white",
+      "expansion": "leaders",
+      "effects": [
+        {
+          "type": "special",
+          "power": "Nitocris",
+          "description": "Gain a victory for this Age"
+        }
+      ],
+      "bonus": false
+    },
+    {
+      "name": "Berenice",
+      "cost": {
+        "coins": 2
+      },
+      "color": "white",
+      "expansion": "leaders",
+      "effects": [
+        {
+          "type": "special",
+          "power": "Berenice",
+          "description": "1 extra coin on bank income once per turn"
+        }
+      ],
+      "bonus": false
+    },
+    {
+      "name": "Telesilla",
+      "cost": {
+        "coins": 3
+      },
+      "color": "white",
+      "expansion": "leaders",
+      "effects": [
+        {
+          "type": "special",
+          "power": "Telesilla",
+          "description": "Remove your defeats. Others lose their lowest victory"
+        }
+      ],
+      "bonus": false
+    },
+    {
+      "name": "Cornelia",
+      "cost": {
+        "coins": 0
+      },
+      "color": "white",
+      "expansion": "leaders",
+      "effects": [
+        {
+          "type": "special",
+          "power": "Cornelia",
+          "description": "5 VP for more yellow than both neighbors"
+        }
+      ],
+      "bonus": false
+    },
+    {
+      "name": "Theano",
+      "cost": {
+        "coins": 0
+      },
+      "color": "white",
+      "expansion": "leaders",
+      "effects": [
+        {
+          "type": "special",
+          "power": "Theano",
+          "description": "5 VP for more green than both neighbors"
+        }
+      ],
+      "bonus": false
+    },
+    {
+      "name": "Eurypyle",
+      "cost": {
+        "coins": 0
+      },
+      "color": "white",
+      "expansion": "leaders",
+      "effects": [
+        {
+          "type": "special",
+          "power": "Eurypyle",
+          "description": "5 VP for more red than both neighbors"
+        }
+      ],
+      "bonus": false
+    },
+    {
+      "name": "Phryne",
+      "cost": {
+        "coins": 0
+      },
+      "color": "white",
+      "expansion": "leaders",
+      "effects": [
+        {
+          "type": "special",
+          "power": "Phryne",
+          "description": "5 VP for more blue than both neighbors"
+        }
+      ],
+      "bonus": false
+    },
+    {
+      "name": "Makeda",
+      "cost": {
+        "coins": 0
+      },
+      "color": "white",
+      "expansion": "leaders",
+      "effects": [
+        {
+          "type": "special",
+          "power": "Makeda",
+          "description": "5 VP for more coins than both neighbors"
+        }
+      ],
+      "bonus": false
+    },
+    {
+      "name": "Darius",
+      "cost": {
+        "coins": 4
+      },
+      "color": "white",
+      "expansion": "leaders",
+      "effects": [
+        {
+          "type": "tally",
+          "what": "colors",
+          "scope": "self",
+          "colors": [
+            "black"
+          ],
+          "vp_each": 1
+        }
+      ],
+      "bonus": true
+    },
+    {
+      "name": "Diocletian",
+      "cost": {
+        "coins": 2
+      },
+      "color": "white",
+      "expansion": "leaders",
+      "effects": [
+        {
+          "type": "build_income",
+          "color": "black",
+          "coins": 2
+        }
+      ],
+      "bonus": true
+    },
+    {
+      "name": "Caligula",
+      "cost": {
+        "coins": 3
+      },
+      "color": "white",
+      "expansion": "leaders",
+      "effects": [
+        {
+          "type": "special",
+          "power": "caligula",
+          "description": "One free black card each Age"
+        }
+      ],
+      "bonus": true
+    },
+    {
+      "name": "Octavia",
+      "cost": {
+        "coins": 1
+      },
+      "color": "white",
+      "expansion": "leaders",
+      "effects": [
+        {
+          "type": "special",
+          "power": "octavia",
+          "description": "Each new stage gives 2 coins. Others lose 1"
+        }
+      ],
+      "bonus": true
+    },
+    {
+      "name": "Aspasia",
+      "cost": {
+        "coins": 3
+      },
+      "color": "white",
+      "expansion": "leaders",
+      "effects": [
+        {
+          "type": "diplomacy"
+        },
+        {
+          "type": "victory_points",
+          "points": 2
+        }
+      ],
+      "bonus": true
+    },
+    {
+      "name": "Arsinoe",
+      "cost": {
+        "coins": 0
+      },
+      "color": "white",
+      "expansion": "leaders",
+      "effects": [
+        {
+          "type": "coins",
+          "amount": 4
+        },
+        {
+          "type": "special",
+          "power": "arsinoe",
+          "description": "Others lose coins equal to this Age"
+        }
+      ],
+      "bonus": true
+    }
+  ]
+}

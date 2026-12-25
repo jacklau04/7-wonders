@@ -1,0 +1,21 @@
+# Run the game with Docker, for this computer or your home network. See docs/hosting.md.
+# To invite friends from anywhere, use compose.tailscale.yaml instead.
+services:
+  game:
+    image: ghcr.io/jacklau04/7-wonders:latest
+    ports:
+      - "${GAME_BIND:-127.0.0.1}:${GAME_PORT:-4174}:4174"
+    environment:
+      EXPERT_BOT: "${EXPERT_BOT:-everyone}"
+    volumes:
+      - game-data:/app/data/family
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 20s
+
+volumes:
+  game-data:

@@ -1,0 +1,48 @@
+# The game on a NAS, a VPS or any computer with Docker, shared with friends through Tailscale.
+# This one file is all you need. See docs/hosting.md.
+#
+#   docker compose -f compose.tailscale.yaml up -d
+#   docker compose -f compose.tailscale.yaml logs tailscale    shows a link to sign in, the first time
+#
+# Then open https://7-wonders.YOUR-NETWORK.ts.net
+name: 7-wonders
+services:
+  tailscale:
+    image: tailscale/tailscale:stable
+    hostname: "${GAME_NAME:-7-wonders}"
+    environment:
+      TS_AUTHKEY: "${TS_AUTHKEY:-}" # optional: a key from the Tailscale admin page instead of the link
+      TS_AUTH_ONCE: "true"
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /tmp/serve.json
+      # FUNNEL=true opens the game to the whole internet, so friends need no Tailscale.
+      SERVE: >-
+        {"TCP": {"443": {"HTTPS": true}},
+        "Web": {"$${TS_CERT_DOMAIN}:443": {"Handlers": {"/": {"Proxy": "http://127.0.0.1:4174"}}}},
+        "AllowFunnel": {"$${TS_CERT_DOMAIN}:443": ${FUNNEL:-false}}}
+    entrypoint: ["/bin/sh", "-c", "echo \"$$SERVE\" > /tmp/serve.json && exec /usr/local/bin/containerboot"]
+    ports:
+      - "${GAME_BIND:-127.0.0.1}:${GAME_PORT:-4174}:4174"
+    volumes:
+      - tailscale:/var/lib/tailscale
+    restart: unless-stopped
+
+  game:
+    image: ghcr.io/jacklau04/7-wonders:latest
+    network_mode: service:tailscale
+    depends_on: [tailscale]
+    environment:
+      EXPERT_BOT: "${EXPERT_BOT:-everyone}"
+    volumes:
+      - game-data:/app/data/family
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 20s
+
+volumes:
+  game-data:
+  tailscale:

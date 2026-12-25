@@ -1,0 +1,502 @@
+/* Phones, upright and on their side. Loaded last.
+   phoneScreen in table-view.js has the same query, and test/cards.mjs compares them. */
+@media (pointer: coarse) {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  button,
+  summary,
+  label,
+  select,
+  a {
+    touch-action: manipulation;
+  }
+  button:not(.built-card, .band, .stage-key),
+  select {
+    min-height: 2.5rem;
+  }
+  /* iOS zooms into any field with smaller text. */
+  input,
+  select {
+    font-size: max(1rem, 16px) !important;
+  }
+  .printed,
+  .built-card,
+  .wonder {
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}
+@media (max-width: 660px), (max-height: 500px) and (pointer: coarse) {
+  :root {
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+  }
+  :root:has(dialog[open]) {
+    overflow: hidden;
+  }
+  #game-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Windows open as a sheet from the bottom edge, near your thumb. */
+  #panel#panel {
+    width: 100%;
+    max-width: 40rem;
+    max-height: 92dvh;
+    margin: auto auto 0;
+    padding: 1rem 1rem calc(1rem + var(--safe-bottom));
+    border-width: 1px 0 0;
+    border-radius: var(--r-xl) var(--r-xl) 0 0;
+    overscroll-behavior: contain;
+  }
+  .form-end {
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+  }
+  #panel #close,
+  #panel:has(.wonder-preview) #close {
+    top: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: -0.375rem -0.375rem -1.25rem auto;
+  }
+  /* The title or card shares the first row with the close button. */
+  #panel:has(.play, #guide) #close,
+  #panel:has(article > :is(h2, h3):first-child) #close {
+    margin-bottom: -2.75rem;
+  }
+  #panel :is(article, #guide) > :is(h2, h3):first-child {
+    margin: 0;
+    padding: 0.375rem 3rem 0.375rem 0;
+  }
+  #panel:has(.review-city) #close {
+    margin-bottom: 0.25rem;
+  }
+  #talk {
+    bottom: calc(0.75rem + var(--safe-bottom));
+  }
+  #chat,
+  .playing #chat,
+  .finished #chat {
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    padding-bottom: calc(1rem + var(--safe-bottom));
+    border-radius: var(--r-xl) var(--r-xl) 0 0;
+    z-index: 6;
+  }
+
+  /* The table. Flex instead of grid, because a sticky grid item cannot leave its row. */
+  body.playing main {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 0;
+  }
+  .playing main > * {
+    flex: none;
+  }
+  .playing main > .bar:first-child {
+    gap: 0.375rem;
+    margin-bottom: 0.375rem;
+  }
+  .playing .turn-head {
+    gap: 0.5rem;
+  }
+  .playing .age-seal {
+    zoom: 0.75;
+  }
+  .playing .turn-head small,
+  .playing .pile > span {
+    display: none;
+  }
+  .playing .turn-line {
+    gap: 0.25rem 0.5rem;
+    margin-top: 0.125rem;
+  }
+  .playing .table-controls,
+  .finished .table-controls {
+    display: grid;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+    width: 100%;
+  }
+  /* Both neighbors are listed once, with what you can buy from them. */
+  .playing .city-seat.near,
+  .playing .cities.only-near {
+    display: none;
+  }
+  .playing .rivals {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.375rem;
+    margin-bottom: 0.375rem;
+  }
+  .rival-numbers .stat:nth-child(n + 4) {
+    display: none;
+  }
+  .rival > .market {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.125rem 0.5rem;
+    padding: 0.25rem 0.5rem 0.375rem;
+    border-top: 1px solid #ffffff24;
+    font-size: var(--text-xs);
+  }
+  .rival > .market > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.125rem 0.25rem;
+  }
+  .rival > .market small {
+    width: 100%;
+    color: #e2bd6d;
+  }
+  .rival > .market .piece {
+    width: 1.0625rem;
+    height: 1.0625rem;
+    vertical-align: middle;
+  }
+  /* A decision that comes up between turns goes first. */
+  .playing main:not(.docked) > :is(.rivals, .projects) {
+    order: 2;
+  }
+  .playing main > .tableau {
+    order: 3;
+  }
+  .playing main > .cities {
+    order: 4;
+    margin-bottom: 0.75rem;
+  }
+
+  /* The hand: every card in view, always at the bottom. */
+  body.playing .docked > .bar:not(:first-child),
+  body.playing .docked > .hand {
+    position: sticky;
+    z-index: 3;
+    order: 9;
+    margin: 0 calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    background: #dcc9a9;
+  }
+  body.playing .docked > .bar:not(:first-child) {
+    bottom: var(--hand);
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    margin-top: auto;
+    padding-block: 0.375rem;
+    border-top: 1px solid var(--edge-strong);
+    box-shadow: 0 -2px 16px #3a240a26;
+  }
+  .docked > .bar h3 {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: 1.2;
+  }
+  .docked > .bar .purse {
+    gap: 0.5rem;
+    font-size: var(--text-sm);
+  }
+  .docked > .bar .purse .piece {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+  /* The done button lists the same people, with the same Ping. */
+  .docked > .bar .turn-status ~ .waiting-for {
+    display: none;
+  }
+  .docked .turn-status {
+    position: static;
+  }
+  .docked .turn-status > button {
+    padding: 0 0.625rem;
+    white-space: nowrap;
+  }
+  .docked .turn-status ul {
+    right: var(--gutter);
+    left: var(--gutter);
+    width: auto;
+  }
+  body.playing .docked > .hand {
+    bottom: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.375rem;
+    padding-bottom: calc(0.375rem + var(--safe-bottom));
+  }
+  .docked > .hand:has(> :nth-child(5)):not(:has(> :nth-child(7))) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  /* Nine cards, with Cities and Armada, fit in two rows of five. */
+  body.playing .docked > .hand:has(> :nth-child(9)) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .docked > .hand .printed {
+    max-width: none;
+  }
+  .docked > .hand .face {
+    aspect-ratio: auto;
+    height: var(--face, 5.75rem);
+  }
+}
+/* Text on a phone has four levels. Titles are --text-xl or larger. Names, numbers
+   and actions are --text-md. Supporting text is --text-sm. Captions are --text-xs.
+   Card names and prices are as large as four cards in a row allow. */
+@media (max-width: 660px), (max-height: 500px) and (pointer: coarse) {
+  body.playing main .rival-head strong,
+  body.playing main .rival-head > b,
+  body.playing main .cities .city strong,
+  body.playing main .cities .seat-strip > span:not(.turn-mark, .reaction),
+  body.playing main .stat-value,
+  body.playing main .stat-value b,
+  .docked > .bar .purse {
+    font: 700 var(--text-md)/1.2 Figtree, sans-serif;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  body.playing main .duel b,
+  body.playing main .war-points {
+    font-size: var(--text-sm);
+  }
+  .playing .rival-head small,
+  .playing .rival > .market small,
+  .playing .seat-strip small,
+  .versus small {
+    font: 600 var(--text-xs)/1.3 Figtree, sans-serif;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .rival > .market,
+  .playing .turn-line,
+  .next-stage {
+    font-size: var(--text-sm);
+  }
+  .rival > .market .piece,
+  .rival-numbers .piece,
+  .cities .city .production .piece {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .docked > .bar .next-stage {
+    font-weight: 500;
+  }
+  body.playing .docked > .bar h3 {
+    font: 700 var(--text-md)/1.2 Figtree, sans-serif;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  body.playing .docked > .hand {
+    align-items: stretch;
+  }
+  .docked > .hand .printed {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+  }
+  .docked > .hand .card-name {
+    padding-inline: 0.125rem;
+    font-size: clamp(0.8125rem, 14cqw, 1rem);
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  .docked > .hand:has(> :nth-child(9)) .card-name {
+    font-size: 0.75rem;
+    hyphens: auto;
+  }
+  .docked > .hand .price-tag {
+    flex: 1;
+    gap: 0.125rem 0.1875rem;
+    min-height: 1.75rem;
+    font-size: clamp(0.8125rem, 14cqw, 1rem);
+  }
+  /* A red label with "Need" says it already, and the price needs the room. */
+  .docked > .hand .price-tag .cross {
+    display: none;
+  }
+  .play .wide,
+  .play .way b {
+    font-size: var(--text-md);
+  }
+  .play .wide > div {
+    font-size: var(--text-sm);
+  }
+  #panel .review-city > h3 {
+    font-size: var(--text-xl);
+  }
+  .room-prompt h3,
+  .lobbyGrid aside h3,
+  .lobbyGrid h4,
+  .game-options b {
+    font-size: var(--text-lg);
+  }
+  .seat-tabs button {
+    font: 700 var(--text-sm)/1.2 Figtree, sans-serif;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .seat-tabs small {
+    font: 500 var(--text-xs)/1.2 Figtree, sans-serif;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .topline > button {
+    font-size: var(--text-sm);
+  }
+  .topline #counts {
+    font-size: var(--text-sm);
+  }
+  .lobby .empty {
+    font-size: var(--text-md);
+  }
+}
+@media (max-width: 660px) {
+  :root {
+    --gutter: 0.75rem;
+  }
+  body.playing main {
+    min-height: calc(100dvh - 2.75rem);
+    padding: 0.5rem var(--gutter) 0;
+  }
+  /* During a game the menu scrolls away with the page. */
+  .playing #rail {
+    position: absolute;
+    height: 2.75rem;
+  }
+  .playing #rail .portrait {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+  body.playing {
+    padding-top: 2.75rem;
+  }
+}
+@media (max-width: 380px), (max-width: 660px) and (max-height: 600px) {
+  .docked > .hand {
+    --face: 4.75rem;
+  }
+  .playing .rival-numbers {
+    grid-template-columns: repeat(3, auto);
+  }
+}
+/* On its side a phone has width to spare and almost no height. */
+@media (min-width: 661px) and (max-height: 500px) and (pointer: coarse) {
+  :root {
+    --gutter: 0.75rem;
+    --rail: calc(3rem + var(--safe-left));
+  }
+  #rail {
+    padding: 0.25rem 0.375rem 0.25rem var(--safe-left);
+  }
+  #rail button,
+  #rail button:first-child {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  #rail span {
+    display: none;
+  }
+  #rail .portrait {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+  #panel#panel {
+    max-width: min(44rem, 100%);
+    max-height: 96dvh;
+  }
+  /* The card, what it does and what you can do with it, side by side. */
+  #panel#panel:has(.play-actions) {
+    max-width: 100%;
+    padding-inline: calc(1rem + var(--safe-left)) calc(1rem + var(--safe-right));
+  }
+  .play:has(.play-actions) {
+    grid-template: auto / 7.5rem minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .play:has(.play-actions) > * {
+    grid-area: auto;
+  }
+  .play-actions .play-head {
+    min-height: 2.75rem;
+    padding-right: 3rem;
+  }
+  #chat,
+  .playing #chat,
+  .finished #chat {
+    width: min(24rem, 100%);
+    padding-right: calc(1rem + var(--safe-right));
+    border-radius: var(--r-xl) 0 0;
+  }
+  body.playing main {
+    width: 100%;
+    max-width: none;
+    min-height: 100dvh;
+    padding: 0.375rem calc(var(--gutter) + var(--safe-right)) 0 var(--gutter);
+  }
+  body.playing main > .bar:first-child {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+  .playing .turn-head {
+    flex: 1;
+  }
+  .playing .table-controls {
+    width: auto;
+  }
+  .playing main > .bar .table-controls button {
+    min-width: 2.75rem;
+    padding: 0.25rem 0.25rem;
+  }
+  .playing .age-seal {
+    display: none;
+  }
+  .rival-numbers {
+    display: flex;
+    justify-content: flex-start;
+    gap: 0 0.875rem;
+  }
+  body.playing .docked > .hand,
+  body.playing .docked > .hand:has(> :nth-child(9)),
+  .docked > .hand:has(> :nth-child(5)):not(:has(> :nth-child(7))) {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 7rem);
+    justify-content: center;
+  }
+  .docked > .hand {
+    --face: 4.25rem;
+  }
+  body.playing .docked > .bar:not(:first-child) {
+    padding-block: 0.125rem;
+  }
+  #replay > footer {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem;
+    padding-block: 0.375rem;
+  }
+  #replay > header {
+    padding-block: 0.25rem;
+  }
+  #replay .replay-ages button {
+    min-height: 1.75rem;
+  }
+}
+@media (max-width: 340px) {
+  .create-actions .primary svg {
+    display: none;
+  }
+}

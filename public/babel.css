@@ -1,0 +1,211 @@
+/* A tile of the tower, drawn from the symbols the cards already use */
+.babel-tile {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2rem;
+  padding: 0.125rem 0.5rem 0.125rem 0.25rem;
+  border: 1px solid var(--edge-strong);
+  border-radius: var(--r-s);
+  background: linear-gradient(#f7e6bd, #e3c68b);
+  color: #33240f;
+  font: 700 var(--text-sm) / 1 Figtree, sans-serif;
+  white-space: nowrap;
+}
+.babel-tile > small {
+  min-width: 1.25rem;
+  color: #7a4b12;
+  font-size: var(--text-xs);
+  text-align: center;
+}
+.tile-face {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.babel-tile .piece {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.babel-tile b {
+  display: inline-flex;
+  align-items: center;
+}
+.babel-tile i {
+  font-style: normal;
+}
+.chain-mark {
+  width: 1.5rem;
+  height: 0.875rem;
+  fill: none;
+  stroke: #4c3a20;
+  stroke-width: 2.5;
+}
+.stage-mark {
+  color: #8a5312;
+}
+.tax {
+  color: #a02c1f;
+}
+.gift {
+  color: #23613c;
+}
+
+.tower {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.625rem;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-m);
+  background: #f3e3c0;
+  box-shadow: var(--lift-1);
+  color: #33240f;
+}
+button.tower-name,
+button.tower-name:hover:not(:disabled) {
+  flex: none;
+  padding: 0.25rem;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: 600 var(--text-sm) / 1.25 Figtree, sans-serif;
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+}
+button.tower-name:hover:not(:disabled) strong {
+  text-decoration: underline;
+}
+.tower :is(small, strong) {
+  display: block;
+}
+.tower .tower-name small,
+.my-tiles > small {
+  color: #855518;
+  font-size: var(--text-xs);
+}
+.tower-tiles,
+.tile-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tower-tiles {
+  display: grid;
+  flex: 1;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0.5rem;
+}
+.tower-tiles li {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-height: 2.5rem;
+  font-size: var(--text-sm);
+  line-height: 1.25;
+}
+.tower-tiles .open {
+  border: 1px dashed var(--edge-strong);
+  border-radius: var(--r-s);
+}
+.my-tiles {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 19rem;
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--edge);
+}
+.my-tiles > small {
+  flex-basis: 100%;
+}
+.tile-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.375rem 0;
+}
+.tile-list li > small {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.tile-list .covered {
+  opacity: 0.6;
+}
+.tower-card h3 {
+  margin: 1rem 0 0.25rem;
+}
+:is(.tile-draft, .tile-ways) button {
+  font: 600 var(--text-md) / 1.3 Figtree, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.tile-draft {
+  display: grid;
+  gap: 0.5rem;
+}
+.tile-draft .action {
+  justify-content: flex-start;
+  gap: 0.75rem;
+  margin: 0;
+  text-align: left;
+}
+.tile-draft p {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0.25rem 0 0;
+}
+.play .tile-ways .way {
+  display: flex;
+  text-align: left;
+}
+.play .babel-tile small {
+  margin: 0;
+  color: #7a4b12;
+}
+.log-note p {
+  margin: 0.25rem 0;
+}
+@media (max-width: 1100px) {
+  .tower {
+    flex-wrap: wrap;
+  }
+  .tower-tiles {
+    flex-basis: 100%;
+    order: 1;
+  }
+  .my-tiles {
+    max-width: none;
+    margin-left: auto;
+  }
+  .my-tiles > small {
+    flex-basis: auto;
+  }
+}
+@media (max-width: 600px) {
+  .tower-tiles {
+    grid-auto-flow: row;
+  }
+  .tower-tiles li {
+    align-items: center;
+    flex-direction: row;
+    min-height: 2rem;
+  }
+  .tower-tiles .open {
+    display: none;
+  }
+  .my-tiles {
+    margin-left: 0;
+    padding-left: 0;
+    border-left: 0;
+  }
+}
