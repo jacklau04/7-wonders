@@ -740,6 +740,7 @@ class Table(Session):
         return dict(
             fleets=dict(player.fleets),
             linked=player.shipyard.linked,
+            free_fleets=player.free_fleets(),  # Wonder stages move a fleet of choice, so none can be paid for
             costs={
                 track: [step if isinstance(step, int) else [r.value for r in step] for step in steps]
                 for track, steps in player.shipyard.costs.items()

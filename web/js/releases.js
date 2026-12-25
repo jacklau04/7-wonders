@@ -2,6 +2,18 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.35.1",
+    date: "2026-12-25T17:59:00-05:00",
+    title: "Clearer choices for a card",
+    notes: [
+      "A card shows its three uses: build it, build a Wonder stage or discard it. Moving a fleet or joining the project stands under the use it belongs to, with what it gives and costs.",
+      "When you cannot pay for a fleet move as well, the card says what the next space costs.",
+      "How to play explains which cards let you pay to move a fleet, and that you pay for the card and the space together.",
+      "New tips appear the first time you can move a fleet or join an Edifice project.",
+      "How to play no longer says that six of the Shipyards are our own. All seven are the printed ones.",
+    ],
+  },
+  {
     version: "1.35.0",
     date: "2026-12-25T17:47:17-05:00",
     title: "Train it your way",

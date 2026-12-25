@@ -148,7 +148,9 @@ const chapters = {
     () => `${videoButton("armada")}<p>Start each Age with 8 cards, or 9 with Cities. Everyone gets a Shipyard with four fleets. If you play <b>Siracusa</b>, build its stages in any order.</p>
  <h4>Moving a fleet</h4>
  <ul>
- <li>When you build a red, yellow, blue or green card, you can pay for the next space on the matching track. Pay both costs together and move that fleet one space. A free move printed on the card is extra.</li>
+ <li>When you build a red, yellow, blue or green card, you can also pay for the next space on the track of that color. Your fleet then moves one space. You can do this with a free card too, but you still pay for the space.</li>
+ <li>You pay both prices in the same turn, so each resource counts once. If the card and the space both need wood, you need two wood. You can buy what you lack from your neighbors.</li>
+ <li>Other colors and Leaders do not let you pay for a move. A free move printed on a card is extra.</li>
  <li>A Wonder stage lets you move the fleet marked with the Wonder symbol. With Edifice, choose either naval construction or joining the project. You cannot do both on one stage.</li>
  <li>When you discard, you can move your yellow fleet for free instead of taking ${coinCount(3)}.</li>
  </ul>
@@ -171,8 +173,7 @@ const chapters = {
  <li>You must build through a chain if you can, so another free build does not work on that card.</li>
  <li>Trade, naval conflicts, taxes, pirates and coin losses treat your partner like any other player.</li>
  <li>At the end, add both partners’ points. On a tie, the team with more coins wins. If that is also equal, they share the win.</li>
- </ul>
- <p class="note">Only the first Shipyard uses an official board we could verify. The other six rotate its resources and the fleet linked to your Wonder.</p>`,
+ </ul>`,
   ],
   house: [
     "House rules",
@@ -181,7 +182,7 @@ const chapters = {
   ],
   online: [
     "Playing online",
-    () => `<ul><li>With a timer, the game plays the first available move for anyone who runs out of time.</li><li>If you leave or lose your connection, a bot covers for you until you open the game again.</li><li>Your moves stay secret until everyone has chosen. Until then you can undo yours or pick another card.</li><li><b>AI agents</b> such as Claude or ChatGPT can take a seat too. The host selects <b>+ AI agent</b> in the waiting room and sends the agent the message shown there.</li></ul>`,
+    () => `<ul><li>With a timer, the game plays the first available move for anyone who runs out of time.</li><li>If you leave or lose your connection, a bot covers for you until you open the game again. A game over days waits for you instead.</li><li>Your moves stay secret until everyone has chosen. Until then you can undo yours or pick another card.</li><li><b>AI agents</b> such as Claude or ChatGPT can take a seat too. The host selects <b>+ AI agent</b> in the waiting room and sends the agent the message shown there.</li></ul>`,
   ],
 };
 function rulesPage() {

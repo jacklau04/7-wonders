@@ -888,9 +888,70 @@ button.ping:hover:not(:disabled) {
   letter-spacing: 0;
   text-transform: none;
 }
-.fleet-ways header small {
-  flex-basis: auto;
-  margin-left: auto;
+/* What you can do with a card, and the extras you can add to it. */
+.use header > div {
+  flex-basis: 100%;
+  color: var(--text-2);
+  font-weight: var(--regular);
+}
+.play .extra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  text-align: left;
+}
+.play .extra :is(em, small, .sellers) {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.play .extra b {
+  font: var(--medium) var(--text-md) / 1.3 Figtree, sans-serif;
+}
+.play .other-seller {
+  margin-top: 0.25rem;
+}
+.extra .or {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.extra .or > i {
+  flex: none;
+  font-style: normal;
+}
+.use header .piece {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.extra-price {
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+.play .extra small {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: var(--regular);
+}
+.play .extra .ship {
+  width: 1.25rem;
+  height: 1.25rem;
+  vertical-align: middle;
+}
+.too-dear {
+  margin: 0.5rem 0 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.too-dear :is(.ship, .piece) {
+  width: 1.25rem;
+  height: 1.25rem;
+  vertical-align: middle;
 }
 .play .way {
   display: grid;

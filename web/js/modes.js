@@ -40,6 +40,12 @@ const tips = {
   chain: (s) =>
     Object.values(s.hints || {}).some((h) => h.reason === "chain") &&
     "<b>A card is free.</b> The label ⛓ means that a card you built earlier pays for this one.",
+  fleet: (s) =>
+    s.actions.some((a) => a.sail && a.kind !== "discard") &&
+    "<b>You can move a fleet.</b> Build a card of its color and pay for its next space in the same turn. Select a card to see the move and the price of both.",
+  project: (s) =>
+    s.actions.some((a) => a.join) &&
+    "<b>You can join the project.</b> Pay its coins when you build a Wonder stage. If it is not finished when the Age ends, everyone who did not join pays the penalty.",
   science: (s) =>
     s.hand.some((n) => s.cards[n].color === "green") && s.cities[s.me].cards.some((n) => s.cards[n].color === "green") &&
     "<b>Science grows fast.</b> Two equal symbols score 4 points and three score 9. A set of three different ones adds 7.",

@@ -408,8 +408,8 @@ button.printed:is(:hover, :focus-visible) {
   background: var(--accent-soft);
 }
 /* The first way to play the card is the one most people want. */
-.play .play-head + .action,
-.play .play-head + .action:hover:not(:disabled) {
+.play .play-head + .action:not(:has(~ .chosen, ~ .ways .chosen)),
+.play .play-head + .action:not(:has(~ .chosen, ~ .ways .chosen)):hover:not(:disabled) {
   color: var(--on-deep);
   background: var(--go);
   border-color: var(--go);

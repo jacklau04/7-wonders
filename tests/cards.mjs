@@ -529,7 +529,7 @@ assert.deepEqual(brickyard.match(/pick:[0-9]+/g), ["pick:1", "pick:2"]);
 assert.equal(brickyard.match(/Build Wonder/g).length, 1);
 assert.match(brickyard, /2 more coins needed/);
 
-// Fleet moves share one heading, and a stage shows its reward once.
+// A fleet move stands under the use it belongs to, and a stage shows its reward once.
 Object.assign(state, {
   decision: "draft",
   blocked_stages: [],
@@ -542,14 +542,24 @@ Object.assign(state, {
     { name: "Well", kind: "wonder", index: 5, stage: 1, cost: 1, detail: "3 points", sail: "red" },
   ],
 });
-state.cities[state.me].shipyard = { fleets: { red: 0, yellow: 0, blue: 0, green: 0 } };
+state.cities[state.me].shipyard = { linked: "red", fleets: { red: 0, yellow: 0, blue: 0, green: 0 }, costs: { red: [["wood"]], yellow: [["stone"]], blue: [0, 0, 0, 0, ["ore"]], green: [2] } };
 const fleetMenu = menu();
-assert.deepEqual(fleetMenu.match(/pick:[0-9]+/g), ["pick:0", "pick:1", "pick:2", "pick:5", "pick:3", "pick:4"]);
-assert.equal(fleetMenu.match(/Move the yellow fleet/g).length, 1);
-assert.equal(fleetMenu.match(/Move the red fleet/g).length, 1);
-const stageOne = (html) => html.slice(html.indexOf("pick:1"), html.indexOf("pick:2"));
-const reward = stageOne(fleetMenu).match(/<\/b><div>(.+?)<\/div>/)[1];
+assert.deepEqual(fleetMenu.match(/pick:[0-9]+/g), ["pick:0", "pick:3", "pick:1", "pick:5", "pick:2", "pick:4"]);
+assert.deepEqual(fleetMenu.match(/(Build only|Stage only|Take the coins|Also move the \w+ fleet|Move the \w+ fleet instead)/g), ["Build only", "Also move the yellow fleet", "Stage only", "Also move the red fleet", "Take the coins", "Move the yellow fleet instead"]);
+const reward = fleetMenu.match(/Stage 1<\/b><div>(.+?)<\/div>/)[1];
 assert.equal(fleetMenu.split(reward).length, 2);
+
+// Without the means for both, the card says what the next space costs.
+{
+  const { decision, actions } = state;
+  Object.assign(state, { decision: "play", actions: [{ name: "Well", kind: "build", index: 0, cost: 0 }] });
+  const color = state.cards.Well.color, yard = state.cities[state.me].shipyard;
+  assert.match(menu(), new RegExp(`The next ${color} space costs .+You cannot pay for both`));
+  yard.fleets[color] = yard.costs[color].length;
+  assert.doesNotMatch(menu(), /You cannot pay for both/);
+  yard.fleets[color] = 0;
+  Object.assign(state, { decision, actions });
+}
 
 // A chain is free, so a price on it is Babel's. A fleet says what it adds, not only its new total.
 state.cities[state.me].shipyard.fleets.blue = 4;

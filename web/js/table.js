@@ -139,7 +139,6 @@ function cardActions(s, n, build) {
       a.kind === "penalty" && (a.loses ? `This costs you ${count(a.loses, "point")} now` : "This costs you no points now"),
       s.decision === "entomb_leader" && `Scores ${count(a.points, "point")}`,
       taxNote(a),
-      a.join && `${pawn(s.age)} ${coinCount(a.join)} of this joins the project`,
     ].filter(Boolean);
     return pickButton(
       a,
@@ -147,6 +146,33 @@ function cardActions(s, n, build) {
       "wide " + (a.kind === "discard" ? "" : "action"),
     );
   };
+  // A card has three uses. A fleet move or a place in the project is an extra on one of them, listed under it.
+  const extraRow = (a, k, ways) => {
+    // The same move from another seller only shows who gets the coins.
+    const before = ways[k - 1];
+    const again = before && before.sail === a.sail && before.join === a.join;
+    const only = { wonder: "Stage only", discard: "Take the coins" }[a.kind] || "Build only";
+    const label = a.sail
+      ? `${ship(a.sail)} ${a.kind === "discard" ? `Move the ${a.sail} fleet instead` : `Also move the ${a.sail} fleet`}`
+      : a.join ? `${pawn(s.age)} Also join ${esc(s.projects[s.age - 1].name)}` : only;
+    const price = a.gain ? `Take ${coinCount(a.gain)}` : a.cost ? `Costs ${coinCount(a.cost)}` : "No coins";
+    const notes = [
+      a.sail && nextSpace(s, a.sail) + (a.kind === "discard" ? "" : ` · The space costs ${spaceCost(s, a.sail)}`),
+      a.join && a.cost > a.join && `${coinCount(a.join)} of this joins the project`,
+      taxNote(a),
+    ].filter(Boolean);
+    if (again) return pickButton(a, `<span class="or"><i>or</i>${payees(s, a)}</span><span class="extra-price">${price}</span>`, "extra other-seller action");
+    return pickButton(a, `<b>${label}</b><span class="extra-price">${price}</span>${map(notes, (l) => `<small>${l}</small>`)}${payees(s, a)}`, "extra action");
+  };
+  // The fleet you could move with this use if you could pay for both.
+  const yard = canUseCard && s.cities[s.me].shipyard;
+  const fleetOf = (a) => {
+    const track = a.kind === "wonder" ? !yard.free_fleets && yard.linked : ["build", "free"].includes(a.kind) && s.cards[n].color;
+    return fleetTracks.includes(track) && yard.costs[track][yard.fleets[track]] != null && track;
+  };
+  const useOf = (a) => [a.kind, a.stage || "", a.kind === "discard" ? "" : a.detail].join();
+  const useGroup = (first, ways, tooDear) =>
+    `<section class="ways use"><header><b>${first.kind === "build" && build === "Build" ? "Build this card" : first.kind === "discard" ? "Discard this card" : actionName(s, first, build)}</b>${gives(first)}</header>${ways.map(extraRow).join("")}${tooDear ? `<p class="too-dear">${ship(tooDear)} The next ${tooDear} space costs ${spaceCost(s, tooDear)}. You cannot pay for both this turn.</p>` : ""}</section>`;
   // One action can have several ways to pay. Then the player chooses the seller.
   const groups = new Map();
   for (const a of [
@@ -159,17 +185,19 @@ function cardActions(s, n, build) {
   }
   const blocked = [...groups.values()].filter(([a]) => a.blocked);
   const open = [...groups.values()].filter(([a]) => !a.blocked).map((ways) => ways.sort((a, b) => a.cost - b.cost));
-  const fleets = fleetTracks.filter((track) => open.some(([a]) => a.sail === track));
+  const uses = new Map();
+  for (const ways of open) uses.set(useOf(ways[0]), [...(uses.get(useOf(ways[0])) || []), ...ways]);
   return (
     (!buildings.length && canUseCard ? blockedAction(build, hintFor(n)) : "") +
-    map(open.filter(([a]) => !a.sail), (ways) => {
+    map([...uses.values()], (ways) => {
       const [first, ...others] = ways;
+      const tooDear = yard && !ways.some((a) => a.sail) && fleetOf(first);
+      if (tooDear || ways.some((a) => a.sail || a.join)) return useGroup(first, ways, tooDear);
       if (!others.length) return row(first);
       return `<section class="ways"><header><b>${actionName(s, first, build)}</b>${gives(first)}${first.tax ? `<div>${taxNote(first)}</div>` : ""}<small>Choose who you buy from</small></header>${map(ways, (a) =>
         pickButton(a, `<b>${coinCount(a.cost)}${a.cost === first.cost ? "" : `<small>+${a.cost - first.cost}</small>`}</b>${payees(s, a)}`, "way action"),
       )}</section>`;
     }) +
-    map(fleets, (track) => `<section class="ways fleet-ways"><header>${ship(track)}<b>Move the ${track} fleet</b><small>${nextSpace(s, track)}</small></header>${map(open.filter(([a]) => a.sail === track).flat(), row)}</section>`) +
     (tiles.length ? `<section class="ways tile-ways"><header><b>Discard to lay a tile</b><small>It scores up to 10 points and changes the rules for everyone</small></header>${map(tiles, (a) => pickButton(a, tileLine(a.tile), "way action"))}</section>` : "") +
     (blocked.length ? `<details class="not-now"${groups.size === blocked.length ? " open" : ""}><summary>Not possible now · ${count(blocked.length, "Wonder stage")}</summary>${map(blocked, ([a]) => blockedAction(actionName(s, a, build), a.blocked, a.stage ? stageRewards(s, a.stage, a.detail) : ""))}</details>` : "")
   );
@@ -182,7 +210,7 @@ const actionName = (s, a, build) => ({
       "Build Wonder" +
       (a.stage ? " · Stage " + a.stage : "") +
       (a.join ? " and join " + s.projects[s.age - 1].name : ""),
-    discard: a.sail ? "Discard for no coins" : "Discard for " + coinCount(a.gain),
+    discard: "Discard for " + coinCount(a.gain),
     penalty: "Lose this card",
   })[a.kind];
 // Who sells what, and for how much. Your left neighbor always stands on the left.

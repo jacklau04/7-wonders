@@ -141,11 +141,17 @@ const fleetChoices = (s) =>
   })}</section>`;
 const islandChoices = (s) =>
   `<section class="settle island-choices">${map(s.actions, (a) => `<div>${card(a.name, "pick:" + a.index, true, s, s.pick === a.index)}<p>${map(cardLines(a.name, s).slice(1), (l) => `<span>${esc(l)}</span>`)}</p></div>`)}</section>`;
+// What the next space costs you, in resources or coins.
+const spaceCost = (s, track) => {
+  const y = s.cities[s.me].shipyard;
+  return shipCost(y.costs[track][y.fleets[track]]);
+};
 // What the next move of your fleet adds. Points and naval strength on the track are totals.
 const nextSpace = (s, track) => {
   const at = s.cities[s.me].shipyard.fleets[track];
   const totals = { red: catalogData.fleets.naval, blue: catalogData.fleets.points }[track];
   const now = totals?.[at];
+  if (track === "green" && !catalogData.fleets.islands[at + 1]) return `Halfway to a level ${catalogData.fleets.islands[at + 2]} island`;
   if (!now) return spaceText(track, at + 1);
   const more = totals[at + 1] - now;
   return `${track === "red" ? `${more} more naval strength` : `${count(more, "more point")}`}, ${totals[at + 1]} in all`;
