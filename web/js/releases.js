@@ -2,6 +2,19 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.31.0",
+    date: "2026-12-25T15:45:00-05:00",
+    title: "Easier to understand",
+    notes: [
+      "The shipyard shows what each step gives and what it costs, one above the other.",
+      "The log opens with the newest turn at the top and all earlier turns below it.",
+      "Your practice game is in the lobby under In progress.",
+      "The music goes on when you open another page. It changes when a new Age begins.",
+      "Rulebooks has only the PDFs, sorted by game. How to play has the explanations.",
+      "The three Edifice pages are the same size.",
+    ],
+  },
+  {
     version: "1.30.0",
     date: "2026-12-25T15:20:00-05:00",
     title: "Train an AI",

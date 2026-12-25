@@ -72,7 +72,14 @@ button.expansion-main:focus-visible {
   height: 1.5rem;
 }
 .expansion .project-pawns {
+  flex-wrap: nowrap;
   margin-left: auto;
+  white-space: nowrap;
+}
+.project-pawns > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
 }
 .expansion .babel-tile {
   padding: 0.125rem 0.375rem;
@@ -182,11 +189,6 @@ button.expansion-main:focus-visible {
 .track p {
   margin: 0.125rem 0 0.5rem;
   color: var(--text-2);
-}
-.step-cost small {
-  display: block;
-  color: var(--text-2);
-  font-size: var(--text-xs);
 }
 
 /* The enlarged board shows the cards as well. */
@@ -486,55 +488,61 @@ button.expansion-main:focus-visible {
   }
 }
 
-/* The film about the newer expansions */
-.film video {
+/* Videos */
+.video video {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
   border-radius: var(--r-m);
   background: #0b1017;
 }
-.film nav {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8.75rem, 1fr));
-  gap: 0.5rem;
-  margin-top: 0.75rem;
-}
-#panel:has(.film) {
+#panel:has(.video) {
   width: min(72rem, 96vw, 150dvh);
 }
-.films {
+.videos {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.75rem;
   margin: 0 0 1.25rem;
 }
-.films button {
-  display: block;
+.videos button {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
   padding: 0;
   overflow: hidden;
   color: var(--text-2);
   font: var(--regular) var(--text-sm) / 1.4 Figtree, sans-serif;
   text-align: left;
 }
-.films img {
+.videos img {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
 }
-.films span {
+.videos span {
   display: block;
   padding: 0.625rem 0.75rem;
 }
-.films b {
+.videos b {
   display: block;
   color: var(--text);
   font-size: var(--text-md);
   font-weight: var(--medium);
 }
+:is(.rules, .library) main > h2,
+.book-set h2 {
+  margin: 0 0 0.5rem;
+  font-size: var(--text-lg);
+}
+.book-set {
+  margin-bottom: 1.25rem;
+}
+
 .books {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
   gap: 0.5rem 0.75rem;
 }
 .books .roomline {
@@ -554,7 +562,7 @@ button.expansion-main:focus-visible {
 .ask .actions {
   margin-top: 1rem;
 }
-.watch-film {
+.watch-video {
   margin: 0.25rem 0 0.5rem;
 }
 @media (max-width: 660px) {
@@ -584,12 +592,8 @@ button.expansion-main:focus-visible {
     max-width: 5.5rem;
   }
 }
-.film nav .selected {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
 @media (max-width: 660px) {
-  .films {
+  .videos {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

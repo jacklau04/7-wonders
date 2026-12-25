@@ -62,12 +62,19 @@ function projectChips(s) {
   const p = s.projects[at];
   return `<div class="expansion edifice ${p.state}" data-cmd="project:${at}"><button type="button" class="expansion-main" data-cmd="project:${at}" title="${esc(`${p.name}. If it is built: ${p.reward.map((l) => plain(l)).join(", ")}. If it fails: ${penaltyText(p.penalty)}.`)}"><small>Edifice · Age ${names[p.age]}</small><strong>${esc(p.name)}</strong></button>
  <span class="project-deal"><span class="if-built">✓ ${map(p.reward, rewardMark)}</span>${p.state === "built" ? "" : `<span class="if-failed">× ${penaltyMark(p.penalty)}</span>`}</span>
- <span class="project-pawns">${map(joinedSeats(p), (i) => avatar(s.players[i].avatar ?? i))}${p.state === "open" ? `<span title="${count(p.pawns, "pawn")} left. The project is built when the last one is taken.">${p.pawns} × ${pawn(p.age)}</span>` : `<b>${p.state === "built" ? "Built" : "Failed"}</b>`}</span></div>`;
+ <span class="project-pawns">${map(joinedSeats(p), (i) => avatar(s.players[i].avatar ?? i))}${p.state === "open" ? `<span title="${count(p.pawns, "pawn")} left. The project is built when the last one is taken.">${pawn(p.age)} ${p.pawns} left</span>` : `<b>${p.state === "built" ? "Built" : "Failed"}</b>`}</span></div>`;
 }
+// One line of a project: the symbol first, then the same in words.
+const projectFact = (label, symbol, words) => factRow(label, `<span class="effect">${symbol}</span><span>${words}</span>`);
 const projectFacts = (p) =>
-  `${factRow("Join for", coinCount(p.cost))}${factRow("✓ Built", map(p.reward, (l) => `<span class="effect">${rewardMark(l)}</span><span>${esc(plain(l))}</span>`))}${factRow("× Failed", `<span class="effect">${penaltyMark(p.penalty)}</span><span>If you did not join, ${penaltyText(p.penalty)}, or take ${debtTokens[p.age]} debt if you cannot</span>`)}`;
+  projectFact("Join for", coinCount(p.cost), `Paid with a Wonder stage in Age ${names[p.age]}`) +
+  projectFact("✓ Built", map(p.reward, rewardMark), p.reward.map((l) => esc(plain(l))).join(", ")) +
+  projectFact("× Failed", penaltyMark(p.penalty), `If you did not join, ${penaltyText(p.penalty)}, or take ${debtTokens[p.age]} debt if you cannot`);
+// All three pages lie on top of each other, so the box keeps its size when you go from one to the next.
 function projectPanel(s, k) {
-  const p = s.projects[k];
+  modal(`<nav class="project-tabs" aria-label="Projects">${map(s.projects, (p, j) => `<button type="button" data-cmd="project:${j}" aria-pressed="${j === k}" class="${j === k ? "selected" : ""}">Age ${names[p.age]} · ${esc(p.name)}${{ open: "", built: " ✓", failed: " ×" }[p.state]}</button>`)}</nav><div class="same-size">${map(s.projects, (p, j) => `<div class="project-card" ${j === k ? "" : "inert"}>${projectPage(s, p)}</div>`)}</div>`);
+}
+function projectPage(s, p) {
   const joined = joinedSeats(p).map((i) =>
     logName(s, i),
   );
@@ -79,9 +86,9 @@ function projectPanel(s, k) {
         ? `When you build a Wonder stage this Age, you can also join. It is built as soon as the last ${p.pawns === 1 ? "pawn is" : `${p.pawns} pawns are`} taken.`
         : `You can join it in Age ${names[p.age]}, when you build a Wonder stage.`,
   }[p.state];
-  modal(`<nav class="project-tabs" aria-label="Projects">${map(s.projects, (other, j) => `<button type="button" data-cmd="project:${j}" aria-pressed="${j === k}" class="${j === k ? "selected" : ""}">Age ${names[other.age]} · ${esc(other.name)}${{ open: "", built: " ✓", failed: " ×" }[other.state]}</button>`)}</nav><div class="project-card">${projectArt(p)}<div><small>Age ${names[p.age]} Edifice</small><h2>${esc(p.name)}</h2>
+  return `${projectArt(p)}<div><small>Age ${names[p.age]} Edifice</small><h2>${esc(p.name)}</h2>
  <p>${status}</p>${projectFacts(p)}${factRow("Joined", joined.join(", ") || "Nobody yet")}
- <p class="muted">Points come only from the reward. Joining itself scores nothing, but it protects you from the penalty.</p>${filmButton("edifice")}</div></div>`);
+ <p class="muted">Joining scores nothing by itself. You get the reward if the project is built, and you are safe from the penalty if it fails.</p>${videoButton("edifice")}</div>`;
 }
 // What happened to a project this turn, for the log.
 function projectEvent(s, e) {

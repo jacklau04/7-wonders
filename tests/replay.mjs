@@ -5,13 +5,12 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 const read = (name) => readFileSync(new URL("../web/js/" + name, import.meta.url), "utf8");
-const app = read("app.js");
+const core = read("core.js");
 const script = [
   "var document = { addEventListener() {}, documentElement: { dataset: {} } }, window = document, state = null, hub = null;",
-  app.slice(app.indexOf("const esc ="), app.indexOf("const cityName =")),
-  app.match(/^const names = .*$/m)[0],
-  app.slice(app.indexOf("const types ="), app.indexOf("const automatic =")),
-  ...["artwork.js", "card-data.js", "card-prints.js", "cards.js", "wonders.js", "edifice.js", "babel.js", "armada.js", "table-view.js", "replay.js"].map(read),
+  core.slice(core.indexOf("const esc ="), core.indexOf("const cityName =")),
+  core.match(/^const names = .*$/m)[0],
+  ...["artwork.js", "card-data.js", "card-prints.js", "cards.js", "wonders.js", "edifice.js", "babel.js", "armada.js", "people.js", "scores.js", "log.js", "table.js", "replay.js"].map(read),
   "({ replayFrames, logEvent, catalogData })",
 ].join("\n");
 const { replayFrames, logEvent } = runInNewContext(script);

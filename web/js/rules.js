@@ -5,13 +5,16 @@ const sample = (n, note) =>
 // The publisher's own documents for each expansion.
 const asmodee = "https://cdn.svc.asmodee.net/";
 const rulebooks = {
+  ...supplied({
+    base: { "Base rules": "rulebooks/rules.pdf", "Cards and chains": "rulebooks/cards.pdf", "Card effects": "rulebooks/effects.pdf" },
+  }),
   leaders: {
     "Leaders rulebook": asmodee + "production-rprod/storage/downloads/games/7wonders-leaders/en/7le-en02-rules-159889321597WYA.pdf",
-    ...supplied({ "Leaders card effects": "reference/leaders.pdf" }),
+    ...supplied({ "Leaders card effects": "rulebooks/leaders.pdf" }),
   },
   cities: {
     "Cities rulebook": asmodee + "production-rprod/storage/downloads/games/7wonders-cities/en/7ci-en02-rules-1598902741Hvn9n.pdf",
-    ...supplied({ "Cities card effects": "reference/cities.pdf" }),
+    ...supplied({ "Cities card effects": "rulebooks/cities.pdf" }),
   },
   wonderpack: {
     "Wonder Pack rules": "https://desktopgames.com.ua/games/647/7_wonders_wonder_pack_rules_en.pdf",
@@ -28,38 +31,30 @@ const rulebooks = {
     "Edifice card effects": asmodee + "production-rprod/storage/downloads/games/7wonders-edifice/7ed-en02-effects-description-1674056739jgWJn.pdf",
   },
 };
-// The film about the newer expansions, and the second at which each part starts.
-let filmFolder = "";
-// Each part: its title, what it is about, its file and the second where it starts.
-const filmParts = {
-  leaders: ["Leaders", "Famous people with special powers", "leaders", 0],
-  cities: ["Cities", "Black cards, coin losses and diplomacy", "cities", 0],
-  armada: ["Armada", "Fleets, islands and the naval battle", "expansions", 11.3],
-  edifice: ["Edifice", "Projects the whole table builds", "expansions", 157.1],
-  babel: ["Tower of Babel", "Tiles that change the rules", "expansions", 224.1],
-  end: ["End of an Age", "What is scored, and in which order", "expansions", 281.1],
+// One video for each topic: its title and what it is about. The build is in the address, so nobody sees an old copy.
+let videoFolder = "";
+const videos = {
+  screen: ["The screen", "Where to find everything at the table"],
+  leaders: ["Leaders", "Famous people with special powers"],
+  cities: ["Cities", "Black cards, debt and diplomacy"],
+  armada: ["Armada", "Fleets, islands and the naval conflict"],
+  edifice: ["Edifice", "Projects the whole table builds"],
+  babel: ["Tower of Babel", "Tiles that change the rules"],
+  ending: ["End of an Age", "What is scored, and in which order"],
 };
-const filmButton = (part) =>
-  filmFolder ? `<button type="button" class="watch-film" data-cmd="film:${part}">▶ Watch</button>` : "";
-function playFilm(part) {
-  const [title, , file, start] = filmParts[part];
-  if ($("#film")?.dataset.file !== file) {
-    const path = filmFolder + file;
-    modal(`<div class="film"><h2></h2><video id="film" data-file="${file}" controls playsinline preload="metadata" poster="${path}.jpg" src="${path}.mp4"><track kind="captions" srclang="en" label="English" src="${path}.vtt"></video>
- <nav aria-label="Videos">${map(Object.entries(filmParts), ([k, [name]]) => btn(name, "film:" + k))}</nav></div>`);
-    // The game's own music waits while the film plays.
-    $("#film").onplay = $("#film").onpause = updateMusic;
-  }
-  $(".film h2").textContent = title;
-  document.querySelectorAll(".film nav button").forEach((b) => b.classList.toggle("selected", b.dataset.cmd === "film:" + part));
-  const video = $("#film");
-  video.currentTime = start;
+const videoFile = (name) => `${videoFolder}${name}?v=${root.dataset.build}`;
+const videoButton = (key) =>
+  videoFolder ? `<button type="button" class="watch-video" data-cmd="video:${key}">▶ Watch</button>` : "";
+function playVideo(key) {
+  modal(`<div class="video"><h2>${videos[key][0]}</h2><video id="video" controls playsinline preload="metadata" poster="${videoFile(key + ".jpg")}" src="${videoFile(key + ".mp4")}"><track kind="captions" srclang="en" label="English" src="${videoFile(key + ".vtt")}"></video></div>`);
+  const video = $("#video");
+  // The game's own music waits while the video plays.
+  video.onplay = video.onpause = updateMusic;
   video.play().catch(() => {});
 }
-// How to play, Rulebooks and Create game show a picture for each part.
-const filmList = () =>
-  filmFolder
-    ? `<section class="films" aria-label="Videos">${map(Object.entries(filmParts), ([k, [title, about]]) => `<button type="button" data-cmd="film:${k}"><img src="/film/${k}.jpg" alt=""><span><b>${title}</b>${about}</span></button>`)}</section>`
+const videoList = () =>
+  videoFolder
+    ? `<section class="videos" aria-label="Videos">${map(Object.entries(videos), ([key, [title, about]]) => `<button type="button" data-cmd="video:${key}"><img src="${videoFile(key + ".jpg")}" alt=""><span><b>${title}</b>${about}</span></button>`)}</section>`
     : "";
 const chapter = (id, title, body) =>
   `<section class="chapter" id="rules-${id}"><h3>${title}</h3>${body}${rulebooks[id] ? `<p class="rulebooks">${map(Object.entries(rulebooks[id]), ([name, link]) => `<a target="_blank" rel="noopener" href="${link}">${name} (PDF) ↗</a>`)}</p>` : ""}</section>`;
@@ -124,11 +119,11 @@ const chapters = {
   ],
   leaders: [
     "Leaders",
-    () => `${filmButton("leaders")}<ul><li>Start with ${coinCount(6)} instead of 3.</li><li>Before Age I, draft four Leaders. Keep one and pass the rest to the right each time.</li><li>At the start of each Age, use one of your Leaders: pay its coins to recruit it, put it under a Wonder stage, or discard it for ${coinCount(3)}.</li></ul>`,
+    () => `${videoButton("leaders")}<ul><li>Start with ${coinCount(6)} instead of 3.</li><li>Before Age I, draft four Leaders. Keep one and pass the rest to the right each time.</li><li>At the start of each Age, use one of your Leaders: pay its coins to recruit it, put it under a Wonder stage, or discard it for ${coinCount(3)}.</li></ul>`,
   ],
   cities: [
     "Cities",
-    () => `${filmButton("cities")}<ul><li>Black cards join each Age. Hands have 8 cards, so an Age has seven turns.</li><li><b>Coin losses</b> hit other players. Pay with coins. For each coin you do not have, take 1 debt, worth −1 point at the end. You may also take debt to keep your coins.</li><li><b>Diplomacy</b> ${emblem("c37")} lets you skip the next military conflict. Your two neighbors then face each other.</li></ul>`,
+    () => `${videoButton("cities")}<ul><li>Black cards join each Age. Hands have 8 cards, so an Age has seven turns.</li><li><b>Coin losses</b> hit other players. Pay with coins. For each coin you do not have, take 1 debt, worth −1 point at the end. You may also take debt to keep your coins.</li><li><b>Diplomacy</b> ${emblem("c37")} lets you skip the next military conflict. Your two neighbors then face each other.</li></ul>`,
   ],
   wonderpack: [
     "Wonder Pack",
@@ -136,7 +131,7 @@ const chapters = {
   ],
   edifice: [
     "Edifice",
-    () => `${filmButton("edifice")}<p>An official expansion from 2023. Everyone can help build one large project in each Age, and those who did not help pay if it fails. It also adds the Wonders Carthage and Ur.</p><ul><li>Each Age has one shared project with a few pawns: two for 3 players, three for 4 or 5, four for 6 and five for 7.</li><li>When you build a Wonder stage, you can also <b>join</b> the project. Pay its coins and take a pawn ${pawn(1)}${pawn(2)}${pawn(3)}. You can join once each Age.</li><li><b>Built</b> as soon as the last pawn is taken. Everyone with a pawn gets the reward at once.</li><li><b>Failed</b> if pawns are left when the Age ends, before the military conflicts. Everyone without a pawn pays the penalty. If you cannot, take debt: 2, 3 or 5 points in Ages I, II and III.</li></ul>
+    () => `${videoButton("edifice")}<p>An official expansion from 2023. Everyone can help build one large project in each Age, and those who did not help pay if it fails. It also adds the Wonders Carthage and Ur.</p><ul><li>Each Age has one shared project with a few pawns: two for 3 players, three for 4 or 5, four for 6 and five for 7.</li><li>When you build a Wonder stage, you can also <b>join</b> the project. Pay its coins and take a pawn ${pawn(1)}${pawn(2)}${pawn(3)}. You can join once each Age.</li><li><b>Built</b> as soon as the last pawn is taken. Everyone with a pawn gets the reward at once.</li><li><b>Failed</b> if pawns are left when the Age ends, before the military conflicts. Everyone without a pawn pays the penalty. If you cannot, take debt: 2, 3 or 5 points in Ages I, II and III.</li></ul>
  <p class="note">Some values were not in any public source, so we chose them: the penalties of Artisan District, Factory, Agora and Money Changer, the shields of Concentric Castle, and parts of the Night sides of Carthage and Ur.</p>`,
   ],
   promos: [
@@ -145,12 +140,12 @@ const chapters = {
   ],
   babel: [
     "Tower of Babel",
-    () => `${filmButton("babel")}<ul><li>Before Age I everyone gets three tiles, keeps one and passes the rest to the right, until everyone has three again.</li><li>Each turn you can <b>discard your card to lay a tile</b> instead of taking ${coinCount(3)}. You can also discard a Leader for it.</li><li>Tiles are revealed at the end of the turn, lowest number first. They count for <b>everyone</b> from the next turn.</li><li>Three tiles are visible with 3 or 4 players and four with 5 or more. A new tile covers the oldest one, which then stops counting.</li><li>The tiles you laid score <b>2 points for one, 5 for two or 10 for three</b>, also after they are covered. Tiles you still hold score nothing.</li></ul>
+    () => `${videoButton("babel")}<ul><li>Before Age I everyone gets three tiles, keeps one and passes the rest to the right, until everyone has three again.</li><li>Each turn you can <b>discard your card to lay a tile</b> instead of taking ${coinCount(3)}. You can also discard a Leader for it.</li><li>Tiles are revealed at the end of the turn, lowest number first. They count for <b>everyone</b> from the next turn.</li><li>Three tiles are visible with 3 or 4 players and four with 5 or more. A new tile covers the oldest one, which then stops counting.</li><li>The tiles you laid score <b>2 points for one, 5 for two or 10 for three</b>, also after they are covered. Tiles you still hold score nothing.</li></ul>
  <h4>All tiles</h4><ul class="tile-list">${map(Object.keys(catalogData.tiles), (n) => `<li>${tileLine(n)}</li>`)}</ul>`,
   ],
   armada: [
     "Armada",
-    () => `${filmButton("armada")}<p>Start each Age with 8 cards, or 9 with Cities. Everyone gets a Shipyard with four fleets. If you play <b>Siracusa</b>, build its stages in any order.</p>
+    () => `${videoButton("armada")}<p>Start each Age with 8 cards, or 9 with Cities. Everyone gets a Shipyard with four fleets. If you play <b>Siracusa</b>, build its stages in any order.</p>
  <h4>Moving a fleet</h4>
  <ul>
  <li>When you build a red, yellow, blue or green card, you can pay for the next space on the matching track. Pay both costs together and move that fleet one space. A free move printed on the card is extra.</li>
@@ -185,5 +180,8 @@ const chapters = {
   ],
 };
 function rulesPage() {
-  return `${filmList()}<nav class="chapter-links" aria-label="Chapters">${map(Object.entries(chapters), ([k, [title]]) => btn(title, "chapter:" + k))}</nav>${map(Object.entries(chapters), ([k, [title, body]]) => chapter(k, title, body()))}`;
+  return `${videoFolder ? "<h2>Watch</h2>" : ""}${videoList()}<h2>Read</h2><nav class="chapter-links" aria-label="Chapters">${map(Object.entries(chapters), ([k, [title]]) => btn(title, "chapter:" + k))}</nav>${map(Object.entries(chapters), ([k, [title, body]]) => chapter(k, title, body()))}`;
 }
+// The publisher's own documents, sorted by game. How to play has our explanation and the videos.
+const rulebooksPage = () =>
+  map(Object.entries(rulebooks), ([set, books]) => `<section class="book-set"><h2>${expand[set]}</h2><div class="books">${map(Object.entries(books), ([name, link]) => `<a class="roomline" target="_blank" rel="noopener" href="${link}">${icon("library")}<h3>${name}</h3><span>PDF ↗</span></a>`)}</div></section>`);

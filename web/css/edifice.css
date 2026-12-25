@@ -157,6 +157,17 @@ button.project.failed {
   width: 1.375rem;
   height: 1.375rem;
 }
+/* Pages of one box in the same place, as large as the largest of them. */
+.same-size {
+  display: grid;
+}
+.same-size > * {
+  grid-area: 1 / 1;
+  align-content: start;
+}
+.same-size > [inert] {
+  visibility: hidden;
+}
 .project-card {
   display: grid;
   grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
@@ -167,6 +178,11 @@ button.project.failed {
   aspect-ratio: 3 / 4;
   border: 1px solid var(--line-strong);
   border-radius: var(--r-m);
+}
+/* The symbols first and the words below them, in every line. */
+:is(.project-card, .guide-project) .fact > span:has(.effect) {
+  display: grid;
+  justify-items: start;
 }
 .project-card h2 {
   margin: 2px 0 0.5rem;
@@ -471,6 +487,10 @@ button.last-turn:hover:not(:disabled) {
 }
 .last-turn > b {
   color: var(--text-2);
+}
+.last-turn .more {
+  flex: none;
+  color: var(--accent);
 }
 .did {
   display: inline-flex;

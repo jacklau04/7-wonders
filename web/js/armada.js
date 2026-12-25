@@ -5,6 +5,7 @@ const fleetGives = {
   blue: "Points",
   green: "Islands",
 };
+const fleetTitles = { red: "Naval strength", yellow: "Coins", blue: "Points", green: "Islands" };
 const ship = (track) =>
   `<svg class="ship ${track}" viewBox="0 0 24 24" role="img" aria-label="${track} fleet"><path d="M11 2h2v2l7 8h-7v2h9l-3 7H5l-3-7h9v-2H5l6-7Z"/></svg>`;
 const anchor =
@@ -67,18 +68,27 @@ const boardingNote = (s, i) => {
   const seats = s.cities[i].shipyard?.boarded ? boardedWith(s, i) : [];
   return seats.length ? `Boarding: ${i === s.me ? "you" : esc(s.cities[i].name)} also ${i === s.me ? "fight" : "fights"} ${seats.map((j) => (j === s.me ? "you" : esc(s.cities[j].name))).join(" and ")} this Age` : "";
 };
-// Four fleets in one line: how far each is, and what its next step costs and gives.
+// What a fleet has given so far.
+const fleetNow = (y, track) =>
+  ({
+    red: () => `${catalogData.fleets.naval[y.fleets.red] || 0} ${anchor}`,
+    yellow: () => `level ${catalogData.fleets.level[y.fleets.yellow] || 0}`,
+    blue: () => `${catalogData.fleets.points[y.fleets.blue] || 0} VP`,
+    green: () => count(y.islands.length, "island"),
+  })[track]();
+// Four boxes, one for each fleet: how far it is, and what its next step costs and gives.
 function shipyardRow(s, i) {
   const y = s.cities[i].shipyard;
   if (!y) return "";
   const own = isYou(s, i),
     note = boardingNote(s, i);
-  return `<section class="shipyard" aria-label="${own ? "Your" : esc(s.cities[i].name) + "’s"} shipyard"><button type="button" class="yard-name" data-cmd="shipyard:${i}"><small>${own ? "Your shipyard" : "Shipyard"}</small><strong>${y.naval == null ? "Fleets" : `${y.naval} ${anchor}`}</strong></button>
- <ul>${map(fleetTracks, (track) => {
-   const at = y.fleets[track],
-     cost = y.costs[track][at];
-   return `<li class="${track}" title="${fleetGives[track]}${y.linked === track ? ". Wonder stages can move this fleet" : ""}">${ship(track)}<span class="berths" role="img" aria-label="${track} fleet at space ${at} of 6">${map(y.costs[track], (_, k) => `<i class="${k < at ? "past" : ""}"></i>`)}</span>${y.linked === track ? '<i class="stage-mark" title="Wonder stages can move this fleet">▲</i>' : ""}<span class="next-step">${cost == null ? "Finished" : `${shipCost(cost)}<i>→</i>${spaceGives(track, at + 1) || "–"}`}</span></li>`;
- })}</ul>${y.islands.length ? `<div class="my-islands"><small>Islands</small>${map(y.islands, (n) => `<button type="button" class="chip island" data-cmd="island:${esc(n)}">${esc(n)}</button>`)}</div>` : ""}${note ? `<p class="boarding">${note}.</p>` : ""}</section>`;
+  return `<section class="shipyard" aria-label="${own ? "Your" : esc(s.cities[i].name) + "’s"} shipyard"><ul>${map(fleetTracks, (track) => {
+    const at = y.fleets[track],
+      cost = y.costs[track][at];
+    return `<li class="${track}" data-cmd="shipyard:${i}"><button type="button" class="fleet-name" data-cmd="shipyard:${i}">${ship(track)}<b>${fleetTitles[track]}</b></button><span class="fleet-now">${fleetNow(y, track)}</span>
+ <span class="berths" role="img" aria-label="Step ${at} of 6">${map(y.costs[track], (_, k) => `<i class="${k < at ? "past" : ""}"></i>`)}</span>
+ ${cost == null ? '<span class="next-step">All 6 steps done</span>' : `<span class="next-step"><small>Next costs</small>${shipCost(cost)}</span><span class="next-step"><small>gives</small>${spaceGives(track, at + 1) || "<small>nothing yet</small>"}</span>`}</li>`;
+  })}</ul>${y.islands.length ? `<div class="my-islands"><small>Islands</small>${map(y.islands, (n) => `<button type="button" class="chip island" data-cmd="island:${esc(n)}">${esc(n)}</button>`)}</div>` : ""}${note ? `<p class="boarding">${note}.</p>` : ""}</section>`;
 }
 function shipyardChip(s) {
   const y = s.cities[s.me].shipyard;
@@ -102,23 +112,24 @@ function navalNow(s) {
   return won;
 }
 const fleetFacts = {
-  red: ["Strength for the naval conflict at the end of each Age. It is not points by itself.", (k) => `${catalogData.fleets.naval[k] || 0} naval strength`],
-  yellow: ["Coins at once. A tax makes everyone else pay. Each ◆ lowers the taxes that you pay by 1.", (k) => `commercial level ${catalogData.fleets.level[k] || 0}`],
-  blue: ["Points at the end of the game. Only the space you reach counts, not the ones before it.", (k) => count(catalogData.fleets.points[k] || 0, "point")],
-  green: ["Every second space finds an island: a card with points, resources or another bonus.", null],
+  red: "Strength for the naval conflict at the end of each Age. It is not points by itself.",
+  yellow: "Coins at once. A tax makes everyone else pay. Each ◆ is one commercial level, which lowers the taxes that you pay by 1.",
+  blue: "Points at the end of the game. Only the step you reach counts, not the ones before it.",
+  green: "Every second step finds an island: a card with points, resources or another bonus.",
 };
 function shipyardPanel(s, i) {
   const y = s.cities[i].shipyard;
   const now = y.naval == null ? null : navalNow(s);
   const place = (isYou(s, i) && "Your shipyard") || `${esc(s.cities[i].name)}’s shipyard`;
-  modal(`<div class="yard-panel"><h2>${place}</h2>${filmButton("armada")}
+  modal(`<div class="yard-panel"><h2>${place}</h2>${videoButton("armada")}
  <h3>How to move a fleet</h3>
  <ul><li>Build a <b>red, yellow, blue or green card</b> and also pay for the next space of the fleet with that color.</li><li>Build a <b>Wonder stage</b> to move the ${y.linked} fleet ${ship(y.linked)}, for the same extra price.</li><li><b>Discard a card</b> to move the yellow fleet ${ship("yellow")} for free, instead of taking 3 coins.</li></ul>
  ${now ? `<h3>${anchor} Naval conflict</h3><p>At the end of each Age, everyone compares naval strength. In Age ${names[Math.max(s.age, 1)]} the strongest city wins ${warPoints(2 * Math.max(s.age, 1) + 1)}, the second ${warPoints(2 * Math.max(s.age, 1) - 1)}, and the weakest gets ${warPoints(-Math.max(s.age, 1))}.</p>
  <div class="naval-now">${map(s.cities.map((c, j) => [c, j]).sort((a, b) => b[0].shipyard.naval - a[0].shipyard.naval), ([c, j]) => `<div class="${j === i ? "here" : ""}"><span>${logName(s, j)}</span><b>${c.shipyard.naval} ${anchor}</b><span>${now[j] ? warPoints(now[j]) : "–"}</span></div>`)}</div><p class="muted">The last column shows the points if the Age ended now.</p>` : ""}
  <h3>The four fleets</h3>
- ${map(fleetTracks, (track) => `<section class="track ${track}"><h4>${ship(track)} ${{ red: "Red: naval strength", yellow: "Yellow: coins and taxes", blue: "Blue: points", green: "Green: islands" }[track]}<span>Now ${track === "green" ? count(y.islands.length, "island") : fleetFacts[track][1](y.fleets[track])}</span></h4><p>${fleetFacts[track][0]}</p><ol>${map(y.costs[track], (cost, k) => `<li class="${k < y.fleets[track] ? "past" : k === y.fleets[track] ? "next" : ""}" title="${esc(spaceText(track, k + 1))}"><span class="step-cost"><small>${k < y.fleets[track] ? "Paid" : k === y.fleets[track] ? "Next: pay" : "Pay"}</small>${shipCost(cost)}</span><span class="step-gives">${spaceGives(track, k + 1) || "<small>nothing yet</small>"}</span>${k + 1 === y.fleets[track] ? ship(track) : ""}</li>`)}</ol></section>`)}
- <p>The last yellow space also gives 2 naval strength, and the last blue space 1.</p>
+ <p>Each box is one step. The top half is what you <b>get</b>. The bottom half is what the step <b>costs</b>: you do not receive those resources, you use them as you would for a card.</p>
+ ${map(fleetTracks, (track) => `<section class="track ${track}"><h4>${ship(track)} ${fleetTitles[track]}<span>Now ${fleetNow(y, track)}</span></h4><p>${fleetFacts[track]}</p><ol>${map(y.costs[track], (cost, k) => `<li class="${k < y.fleets[track] ? "past" : k === y.fleets[track] ? "next" : ""}" title="${esc(spaceText(track, k + 1))}"><small>${k < y.fleets[track] ? "✓ Done" : k === y.fleets[track] ? "Next step" : `Step ${k + 1}`}</small><span class="step-gives">${spaceGives(track, k + 1) || "<small>Nothing yet</small>"}</span><span class="step-cost"><small>Costs</small>${shipCost(cost)}</span>${k + 1 === y.fleets[track] ? ship(track) : ""}</li>`)}</ol></section>`)}
+ <p>The last yellow step also gives 2 naval strength, and the last blue step 1.</p>
  <h3>All fleets</h3><div class="scroll"><table class="score-sheet"><thead><tr><th>Player</th>${y.naval == null ? "" : `<th>${anchor}</th>`}${map(fleetTracks, (t) => `<th>${ship(t)}</th>`)}<th>Tokens</th><th>Islands</th></tr></thead><tbody>${map(s.cities, (c, j) => `<tr><th scope="row">${j === s.me ? "You" : esc(c.name)}</th>${y.naval == null ? "" : `<td>${c.shipyard.naval}</td>`}${map(fleetTracks, (t) => `<td>${c.shipyard.fleets[t]}</td>`)}<td>${map(c.shipyard.tokens, (v) => warPoints(v)) || "–"}</td><td>${map(c.shipyard.islands, (n) => `<button type="button" class="chip island" data-cmd="island:${esc(n)}">${esc(n)}</button>`) || "–"}</td></tr>`)}</tbody></table></div></div>`);
 }
 const islandView = { cards: catalogData.islands };

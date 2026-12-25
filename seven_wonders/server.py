@@ -115,7 +115,7 @@ def build_id():
 
 BUILD = build_id()
 WEB = ROOT / "web"
-MEDIA = ("/art/", "/pieces/", "/sounds/", "/type/", "/reference/", "/voices/", "/film/", "/preview.jpg", "/logo.png", "/favicon.png", "/touch-icon.png")
+MEDIA = ("/art/", "/pieces/", "/sounds/", "/rulebooks/", "/voices/", "/videos/", "/preview.jpg", "/logo.png", "/favicon.png", "/touch-icon.png")
 TEXT = {".js": "text/javascript", ".css": "text/css", ".json": "application/json"}
 # Inline styles place the art. Scripts only ever come from this server.
 POLICY = (
@@ -1608,12 +1608,12 @@ class Handler(SimpleHTTPRequestHandler):
             super().do_GET()
 
     def part(self, path):
-        """Send the part of a film that the browser asks for. Safari plays nothing without this."""
+        """Send the part of a video that the browser asks for. Safari plays nothing without this."""
         asked = re.fullmatch(r"bytes=(\d+)-(\d*)", self.headers.get("Range", ""))
-        film = WEB / path.removeprefix("/")
-        if not (asked and re.fullmatch(r"/film/[\w-]+\.mp4", path) and film.is_file()):
+        video = WEB / path.removeprefix("/")
+        if not (asked and re.fullmatch(r"/videos/[\w-]+\.mp4", path) and video.is_file()):
             return False
-        size = film.stat().st_size
+        size = video.stat().st_size
         first, last = int(asked[1]), min(int(asked[2] or size), size - 1)
         if first > last:
             self.send_response(416)
@@ -1627,7 +1627,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("Content-Range", f"bytes {first}-{last}/{size}")
         self.send_header("Content-Length", str(last - first + 1))
         self.end_headers()
-        with film.open("rb") as file:
+        with video.open("rb") as file:
             file.seek(first)
             left = last - first + 1
             while left:

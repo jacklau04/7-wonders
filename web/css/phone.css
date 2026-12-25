@@ -1,5 +1,5 @@
 /* Phones, upright and on their side. Loaded last.
-   phoneScreen in table-view.js has the same query, and test/cards.mjs compares them. */
+   phoneScreen in table.js has the same query, and tests/cards.mjs compares them. */
 @media (pointer: coarse) {
   html {
     -webkit-text-size-adjust: 100%;

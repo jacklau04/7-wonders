@@ -8,10 +8,11 @@ How every screen looks, and why. Change the look in one place, `web/css/theme.cs
 2. **One main button.** A screen has at most one filled button. Every other button is white with a border.
 3. **One height.** Buttons, menus and text fields are `--control` (36px) tall. Under a finger they are 40px or more.
 4. **Three weights.** `--regular` for text, `--medium` for names and controls, `--strong` for titles and totals. Nothing is bolder.
-5. **Same kind, same size.** Buttons, tiles and cards in a row are equally wide and tall, and their icons are equally large. The longest name sets the width.
+5. **Same kind, same size.** Buttons, tiles and cards in a row are equally wide and tall, and their icons are equally large. The longest name sets the width. A window keeps its size when you go from one of its tabs to the next.
 6. **Few words.** Show a symbol the player knows, and put its name in the tooltip and in the text for screen readers. Leave a box out when it has nothing to say.
 7. **The Wonder is in the middle.** Resources, yellow, red, green and blue cards stand above it. Black cards and Leaders are on its left and guilds on its right, with the same space on both sides.
-8. **What lights up works everywhere.** When a box changes under the pointer, a click on any part of it does the same thing.
+8. **A price looks like a price.** Put *Costs* before what someone pays and keep it apart from what they get. A symbol alone does not say which of the two it is.
+9. **What lights up works everywhere.** When a box changes under the pointer, a click on any part of it does the same thing.
 
 ## Text sizes
 

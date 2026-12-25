@@ -4,7 +4,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { runInNewContext, Script } from "node:vm";
 const read = (path) =>
   readFileSync(new URL("../" + path, import.meta.url), "utf8");
-const publicFiles = ["js/card-prints.js", "js/cards.js", "js/app.js"].map((n) =>
+const publicFiles = ["js/card-prints.js", "js/cards.js", "js/core.js"].map((n) =>
   read("web/" + n),
 );
 const helpers = publicFiles[2].slice(
@@ -56,22 +56,21 @@ const {
       publicFiles[2].indexOf("const cityName ="),
       publicFiles[2].indexOf("const expand ="),
     ),
-    publicFiles[2].slice(
-      publicFiles[2].indexOf("const types ="),
-      publicFiles[2].indexOf("const automatic ="),
-    ),
     read("web/js/wonders.js"),
     read("web/js/edifice.js"),
     read("web/js/babel.js"),
     read("web/js/card-data.js"),
     read("web/js/voices.js"),
     read("web/js/armada.js"),
-    read("web/js/table-view.js"),
+    read("web/js/people.js"),
+    read("web/js/scores.js"),
+    read("web/js/log.js"),
+    read("web/js/table.js"),
     "({card,stats,stageSymbols,prints,cityView,choicesFor,standings,scienceLine,scienceSteps,priceTag,hintText,cardActions,cityScores,savedScores,lossChoice,decisionNote,paintedScenes,cardLines,plain,details,boardNotes,stageForms,projectFacts,projectArt,navalNow})",
   ].join("\n"),
   {
     state,
-    document: { documentElement: { dataset: {} } },
+    document: { documentElement: { dataset: {} }, addEventListener() {} },
     icon: () => "",
     window: { addEventListener() {} },
     localStorage: {
@@ -393,13 +392,14 @@ console.log("Verified release dates", releases[0].version);
 
 // Every preview, including the Guide, has a keyboard-readable control for
 // each stage. Only the actual side selection screen can submit a choice.
-const app = publicFiles[2];
+const core = publicFiles[2],
+  boards = read("web/js/boards.js");
 const preview = runInNewContext(
   [
     "var document = { documentElement: { dataset: {} } };",
     read("web/js/artwork.js"),
-    app.slice(app.indexOf("const esc ="), app.indexOf("function notify")),
-    app.slice(app.indexOf("const paths ="), app.indexOf("let hub,")),
+    core.slice(core.indexOf("const esc ="), core.indexOf("function notify")),
+    core.slice(core.indexOf("const paths ="), core.indexOf("let hub,")),
     read("web/js/cards.js"),
     read("web/js/wonders.js"),
     read("web/js/edifice.js"),
@@ -407,10 +407,7 @@ const preview = runInNewContext(
     read("web/js/card-data.js"),
     read("web/js/voices.js"),
     read("web/js/armada.js"),
-    app.slice(
-      app.indexOf("function resourceMark("),
-      app.indexOf("function explainStage("),
-    ),
+    boards.slice(0, boards.indexOf("function explainStage(")),
     "({catalogData,compareBoards})",
   ].join("\n"),
 );
@@ -520,5 +517,40 @@ assert.equal(brickyard.match(/Build Wonder/g).length, 1);
 assert.match(brickyard, /2 more coins needed/);
 
 // The script docks the hand on exactly the screens the phone styles are for.
-const phoneScreen = read("web/js/table-view.js").match(/phoneScreen =\s*"([^"]+)"/)[1];
+const phoneScreen = read("web/js/table.js").match(/phoneScreen =\s*"([^"]+)"/)[1];
 assert.ok(read("web/css/phone.css").includes(`@media ${phoneScreen} {`));
+
+// The log starts with the newest turn, and keeps the order of events within a turn.
+{
+  const box = { hidden: false, dataset: {}, innerHTML: "", querySelector: () => null };
+  const log = read("web/js/log.js");
+  const body = log.slice(log.indexOf("const logViews"), log.indexOf("// Who still has to choose"));
+  const { renderLog } = runInNewContext(
+    `const $ = () => box, map = (l, f) => l.map(f).join(""), mySeat = () => 0, btn = () => "", names = [], cityRows = () => [], waitingLine = () => "", esc = String, avatar = () => "", logName = () => "", cityName = String, day = String, coinCount = String, logEvent = (s, e) => "[" + e.id + "]";
+     box.querySelector = () => (box.innerHTML ? { scrollHeight: 0, scrollTop: 0 } : null);
+     ${body}; ({ renderLog })`,
+    { box },
+  );
+  const event = (id, age, turn, decision) => ({ id, age, turn, decision });
+  renderLog(
+    { players: [{}], cities: [], phase: "playing", journal: [event("tile", 1, 1, "tile"), event("a", 1, 1, "play"), event("b", 1, 1, "loss"), event("c", 1, 2, "play"), event("d", 2, 1, "play")] },
+    "all",
+  );
+  assert.equal(box.innerHTML.match(/\[\w+\]/g).join(""), "[d][c][a][b][tile]");
+}
+
+// The music changes when an Age begins, not when someone opens another page.
+{
+  const sounds = read("web/js/sounds.js");
+  const body = sounds.slice(sounds.indexOf("let following"), sounds.indexOf("function keepPlace"));
+  const music = runInNewContext(
+    `const store = {}, sessionStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => (store[k] = v) }, sound = { track: "follow" }, tracks = { follow: 1, oasis: 1 };
+     let state = null, places = {}; ${body}; ({ at: (s) => ((state = s), pieceFor()), choose: (t) => (sound.track = t) })`,
+  );
+  const at = (age, code = "ABCDE") => ({ phase: "playing", age, code, round: 1 });
+  assert.deepEqual([null, at(1), null, at(1), at(2), null, at(2), at(3), at(1, "OTHER"), null].map(music.at), ["lobby", "lobby", "lobby", "lobby", "age2", "age2", "age2", "age3", "age3", "age3"]);
+  music.choose("oasis");
+  assert.equal(music.at(at(2)), "oasis");
+}
+
+console.log("Verified the order of the log and when the music changes");

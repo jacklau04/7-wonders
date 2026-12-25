@@ -31,10 +31,10 @@ Three more to run by hand:
 | --- | --- | --- |
 | A card, Wonder or Leader | `seven_wonders/engine/cards/data/*.json` | `python3 tools/build_card_data.py` and `python3 training/tables.py` |
 | A rule | `seven_wonders/engine/rules/` and `training/src/rules.c` | `python3 -S tests/test_native.py` |
-| The coach | `advice` in `seven_wonders/expert.py` and `coachPanel` in `web/js/app.js` | the unit tests |
+| The coach | `advice` in `seven_wonders/expert.py` and `coachPanel` in `web/js/table.js` | the unit tests |
 | Search results and link previews | The top of `web/index.html`, `web/preview.jpg` and `web/robots.txt` | the unit tests |
 | What a player may see | `Table.view` in `seven_wonders/table.py` | the unit tests |
-| Room settings | `room_options` in `seven_wonders/server.py` and `gameForm` in `web/js/app.js` | `python3 -S tests/settings.py` |
+| Room settings | `room_options` in `seven_wonders/server.py` and `gameForm` in `web/js/room.js` | `python3 -S tests/settings.py` |
 | The look | `web/css/theme.css` | Look at every page, also on a phone |
 | What a Leader says | `web/js/voices.js` | Record it again as an MP3 with their name in `web/voices` |
 | The rating | `elo` in `seven_wonders/server.py` | `python3 -S tools/check_rating.py` |
@@ -53,12 +53,17 @@ A saved game stores its seed and its moves, and replays them when it is opened. 
 | Script | What it draws |
 | --- | --- |
 | `artwork.js` | Which pictures to use, and our own symbols |
-| `app.js` | Pages, the lobby, the waiting room and the connection to the server |
-| `table-view.js` | The table: actions, hints, scores and the log |
-| `cards.js` | Cards and their text |
-| `wonders.js` | Wonder boards and cities |
+| `core.js` | What the others use: text, buttons, icons and windows |
+| `app.js` | The menu, the connection to the server and what each button does |
+| `lobby.js`, `room.js`, `chat.js` | The lobby, Create game and the waiting room, and the chat |
+| `pages.js`, `people.js` | Signing in, My games and Rulebooks, then profiles, the leaderboard and credits |
+| `table.js` | The table: whose turn it is, your actions and your neighbors |
+| `scores.js`, `log.js` | Points, and the game log |
+| `cards.js`, `guide.js` | Cards and their text, and the Card guide |
+| `wonders.js`, `boards.js` | Wonder boards and cities, and boards side by side with each stage explained |
+| `hints.js` | The box that explains the card under the mouse |
 | `armada.js`, `babel.js`, `edifice.js` | What each expansion adds |
-| `replay.js`, `rules.js`, `sounds.js`, `releases.js` | Replays, How to play, sound and Version history |
+| `replay.js`, `rules.js`, `train.js`, `sounds.js`, `releases.js` | Replays, How to play, Train an AI, sound and Version history |
 | `voices.js` | What each Leader says, and where the line comes from |
 | `card-data.js`, `card-prints.js` | Generated. Do not edit |
 

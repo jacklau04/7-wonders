@@ -15,7 +15,6 @@ class Phase(enum.Enum):
     AGE_II = 'age_2'
     AGE_III = 'age_3'
     CONFLICT = 'conflict'  # end-of-age military resolution
-    SCORING = 'scoring'
     FINISHED = 'finished'
 
     @classmethod

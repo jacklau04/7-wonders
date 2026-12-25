@@ -52,7 +52,7 @@ function towerPanel(s) {
   const t = s.tower;
   const laid = t.laid.map(([i, n], k) => `<li class="${t.laid.length - k > t.spaces ? "covered" : ""}">${tileLine(n)}<small>${logName(s, i)}${t.laid.length - k > t.spaces ? " · covered" : ""}</small></li>`);
   const mine = s.cities[s.me].tiles_laid;
-  modal(`<div class="tower-card"><h2>Tower of Babel</h2>${filmButton("babel")}
+  modal(`<div class="tower-card"><h2>Tower of Babel</h2>${videoButton("babel")}
  <h3>How it scores</h3>
  <ol class="ladder">${map([1, 2, 3], (k) => `<li class="${k === mine ? "here" : ""}"><b>${towerPoints[k]} VP</b><small>${count(k, "tile")} laid</small></li>`)}</ol>
  <p>${s.watching ? "" : `You laid ${count(mine, "tile")}, worth ${towerPoints[mine]} VP. ${mine < 3 && t.mine.length ? `The next one adds ${towerPoints[mine + 1] - towerPoints[mine]}.` : ""}`}</p>

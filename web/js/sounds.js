@@ -12,7 +12,7 @@ try {
   Object.assign(sound, JSON.parse(localStorage.getItem("sound")));
 } catch {}
 const tracks = {
-  follow: ["Follow the game", "One piece for the lobby and one for each Age"],
+  follow: ["Follow the game", "A new piece when an Age begins"],
   oasis: ["Moonlit oasis", "Slow harp and flute, very calm"],
   temple: ["Temple dawn", "Bells and long low strings"],
   market: ["Harbor market", "Quick lyre with hand drums"],
@@ -88,17 +88,27 @@ async function speak(name) {
   } catch {}
 }
 const musicVolume = () => sound.volume * 0.7;
-const pieceFor = () =>
-  sound.track !== "follow" && tracks[sound.track]
-    ? sound.track
-    : state?.phase === "playing" && state.age
-      ? "age" + state.age
-      : "lobby";
 // Where each piece stopped, so that it goes on from there, also after a reload.
 let places = {};
+// The piece that follows the game, and the game and Age it was chosen in.
+let following = { piece: "", game: "", age: 0 };
 try {
   places = JSON.parse(sessionStorage.getItem("music")) || {};
+  following = JSON.parse(sessionStorage.getItem("following")) || following;
 } catch {}
+// Opening another page never changes the music. Only a new Age does.
+function pieceFor() {
+  if (sound.track !== "follow" && tracks[sound.track]) return sound.track;
+  const { piece } = following;
+  if (state?.phase === "playing" && state.age) {
+    const game = state.code + state.round;
+    if (!piece || (game === following.game && state.age !== following.age)) following.piece = "age" + state.age;
+    Object.assign(following, { game, age: state.age });
+  }
+  following.piece ||= "lobby";
+  sessionStorage.setItem("following", JSON.stringify(following));
+  return following.piece;
+}
 function keepPlace() {
   if (!playing?.round) return;
   const { name, began, round } = playing;
@@ -123,8 +133,8 @@ if (otherTabs)
   };
 // The music goes on in a background tab. A new piece fades in over the old one.
 async function updateMusic() {
-  const film = document.querySelector("#film");
-  if (!sound.on || !sound.music || elsewhere || (film && !film.paused)) {
+  const video = document.querySelector("#video");
+  if (!sound.on || !sound.music || elsewhere || (video && !video.paused)) {
     if (playing) stopMusic(0.6);
     return;
   }
@@ -177,7 +187,7 @@ function saveSound() {
 function soundPanel() {
   const box = (name, title, about) =>
     `<label><input type="checkbox" name="${name}" ${sound.on && sound[name] ? "checked" : ""}><span><b>${title}</b>${about}</span></label>`;
-  modal(`<form id="sound-form" method="dialog"><h2>Sound</h2>${box("music", "Music", "Keeps playing when you switch to another tab")}
+  modal(`<form id="sound-form" method="dialog"><h2>Sound</h2>${box("music", "Music", "Keeps playing when you open another page or tab")}
  <fieldset class="music-list" ${sound.on && sound.music ? "" : "disabled"}>${map(Object.entries(tracks), ([k, [title, about]]) => `<label><input type="radio" name="track" value="${k}" ${k === (tracks[sound.track] ? sound.track : "follow") ? "checked" : ""}><span><b>${title}</b>${about}</span></label>`)}</fieldset>
  ${box("effects", "Effects", "Cards, coins, shields and a bell when someone waits for you")}
  ${box("voices", "Leaders speak", "A few words when you recruit one")}
