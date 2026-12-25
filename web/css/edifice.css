@@ -925,3 +925,64 @@ button.clear:hover:not(:disabled) {
     border-left: 0;
   }
 }
+
+/* Each strip above your board has its own color, so you can tell them apart at a glance. */
+.expansion.edifice {
+  --strip: var(--edifice);
+  --edge: var(--edifice-edge);
+}
+.expansion.babel {
+  --strip: var(--babel);
+  --edge: var(--babel-edge);
+}
+.expansion.armada {
+  --strip: var(--armada);
+  --edge: var(--armada-edge);
+}
+.expansion.mode {
+  --strip: var(--accent-soft);
+  --edge: var(--accent);
+}
+button.my-city,
+button.my-city:hover:not(:disabled) {
+  --strip: var(--good-soft);
+  --edge: var(--good);
+}
+.expansion:is(.edifice, .babel, .armada, .mode),
+button.my-city,
+button.my-city:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--edge) 30%, var(--strip));
+  border-left: 4px solid var(--edge);
+  background: var(--strip);
+}
+/* What already happened is plain text on the page. */
+button.last-turn,
+button.last-turn:hover:not(:disabled) {
+  border-color: transparent;
+  background: none;
+}
+/* Each player's moves stand one above the other, in the height of the line. */
+@media (min-width: 801px) {
+  .last-turn.crowded .did {
+    display: grid;
+    grid-template-rows: repeat(2, 0.875rem);
+    grid-auto-flow: column dense;
+    align-items: center;
+    gap: 1px 0.1875rem;
+  }
+  .last-turn.crowded .did > :not(.chip) {
+    grid-row: span 2;
+  }
+  .last-turn.crowded .chip {
+    min-width: auto;
+    padding: 1px 0.25rem;
+    overflow: visible;
+    font-size: 0.6875rem;
+    line-height: 0.75rem;
+    text-align: center;
+  }
+  /* You know what you played yourself. */
+  .last-turn.crowded .did.mine {
+    display: none;
+  }
+}

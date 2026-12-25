@@ -20,7 +20,7 @@ from itertools import combinations
 from math import isfinite, log10
 from pathlib import Path
 
-from seven_wonders import accounts
+from seven_wonders import accounts, agents
 from seven_wonders import expert as neural
 from seven_wonders.table import Table
 
@@ -201,9 +201,6 @@ def draw_table(counts, rng):
     others = [n for n in counts if n not in (first, EXPERT)]
     seats = [first, EXPERT, *rng.sample(others, rng.randint(1, min(5, len(others))))]
     rng.shuffle(seats)
-    # The first seat of a table is the host's, where the simpler bots play like Hard ones. Seats go in a circle, so turning it changes nothing.
-    while seats[0] in BOTS and seats[0] != EXPERT:
-        seats.append(seats.pop(0))
     return seats
 
 
@@ -213,14 +210,17 @@ def draw_expansions(rng):
     return [] if kind < 3 else list(neural.MODULES) if kind < 8 else [m for m in neural.MODULES if rng.random() < 0.5]
 
 
-def play(seats, expansions, seed, networks):
-    """One whole game. Returns its finished table."""
+def play(players, expansions, seed):
+    """One whole game. Returns its finished table.
+
+    A player is a Network, the strategy of a built-in bot, or a function that gets what its seat can see and
+    returns the number of a move, like choose in web/play_agent.py."""
     rng = random.Random(seed)
-    players = [dict(name=f"P{i}", wonder="", side=rng.choice("AB"), bot=True, strategy=BOTS.get(n, (0, "neural"))[1]) for i, n in enumerate(seats)]
-    table = Table(dict(seed=seed, log=[], pending={}, phase="playing", expansions=["base", *expansions], players=players))
-    table.networks = {i: networks[n] for i, n in enumerate(seats) if n in networks}
+    seats = [dict(name=f"P{i}", wonder="", side=rng.choice("AB"), bot=True, strategy=p if isinstance(p, str) else "neural") for i, p in enumerate(players)]
+    table = Table(dict(seed=seed, log=[], pending={}, phase="playing", expansions=["base", *expansions], players=seats))
+    table.networks = {i: p for i, p in enumerate(players) if isinstance(p, neural.Network)}
     while not table.done:
-        moves = {i: table._choose(i) for i in table.env.acting}
+        moves = {i: agents.ask(players[i], table, i, seats) if callable(players[i]) else table._choose(i) for i in table.env.acting}
         table._step(moves)
         table.choices.clear()
     return table
@@ -297,7 +297,7 @@ def play_batch(folder, games=BATCH, seed=None):
         except FileNotFoundError:
             continue  # withdrawn a moment ago
         expansions = draw_expansions(rng)
-        table = play(seats, expansions, rng.getrandbits(31), networks)
+        table = play([networks.get(n) or BOTS[n][1] for n in seats], expansions, rng.getrandbits(31))
         results = reached(table)
         with accounts.database(folder) as db:
             db.execute("BEGIN IMMEDIATE")

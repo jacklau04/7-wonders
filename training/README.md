@@ -27,24 +27,24 @@ On an Apple M5, a network finished ahead of the Expert 12% of the time after 1 m
 
 No computer to train on? [The notebook](https://colab.research.google.com/github/itsjacklau/7-wonders/blob/main/training/train.ipynb) does the same on Google Colab.
 
-## Let bots play each other
+## Write a bot, and let bots play each other
 
-`match.py` plays the real online game, with networks, the built-in bots and bots you write yourself in the same games. It needs Python 3.11 or later and no packages.
+`match.py` plays the online game with networks, built-in bots and your own bots at the same tables, in the mix of games that the leaderboard uses. It needs Python 3.11 or later and no packages. To compare only two networks, `./versus` is hundreds of times faster.
 
 ```sh
 python3 match.py my.net expert hard --games 200
-python3 match.py my_bot.py hard easy --expansions base
+python3 match.py ../web/play_agent.py hard easy
 python3 match.py my.net --output games.jsonl     # keep every game, with all its moves and scores
 ```
 
-The first player sits at every table and the others fill the rest. [my_bot.py](my_bot.py) is a complete bot with one function, `choose`. It beats Easy and loses to Hard, so there is room to improve it.
+The first player sits at every table and the others fill the rest. [play_agent.py](../web/play_agent.py) is a complete bot. Change its function `choose`, which gets [what a player in its seat can see](../web/agent.md). It beats Easy and loses to Hard, so there is room to improve it. The same file can [join a game on the site](../docs/ai-agents.md#run-a-local-agent).
 
 ## Send it to the leaderboard
 
 On the site, open **Train an AI**, choose the file and give it a name. It appears under **Leaderboard → Neural networks**, where anyone can also play against it. You can have three networks there.
 
 - The site takes the files that `train` and `learn.py` write, with layers up to 512 wide. With your own method, write the same format: `save` in `learn.py` shows how. The two hidden layers, what the network sees and the parts of a move are fixed.
-- A file holds only numbers. The site never runs code that you send, so a bot like `my_bot.py` plays only on your own computer.
+- A file holds only numbers. The site never runs code that you send, so a bot written in Python cannot join the leaderboard.
 - Select a network to see how it does against each of the others. **Watch** replays any of the last 300 games, step by step.
 - Each network plays at least 200 games at tables of 3 to 7. The Expert sits at every one, with other networks and the Hard and Medium bots. The mix of expansions is the one that `train` learns on.
 - The rating comes from who finished ahead of whom, with the Expert fixed at 2000. 400 points more means finishing ahead 10 times out of 11.
@@ -155,7 +155,7 @@ It gives a number to each *part* of a move, such as "take this card", "give up t
 | `src/batch.c`, `envs.py` | Many games at once, from Python |
 | `gym_env.py`, `pettingzoo_env.py` | The two standard interfaces |
 | `learn.py` | Imitation learning and PPO in PyTorch |
-| `match.py`, `my_bot.py` | Let networks, built-in bots and your own play each other, and a bot to start from |
+| `match.py` | Lets networks, built-in bots and your own play each other |
 | `train.ipynb` | Trains a network on Google Colab |
 | `src/judge.c` | Tests whether the network knows who is winning, and fits the coach's chance to win |
 | `src/versus.c` | Compares two networks |

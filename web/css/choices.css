@@ -856,6 +856,10 @@ button.ping:hover:not(:disabled) {
     var(--strong) var(--text-xs)/1 Figtree,
     sans-serif;
 }
+/* Here it stands beside the words, not above them. */
+.settle button em {
+  margin: 0;
+}
 .ways {
   margin-top: 0.625rem;
   padding: 0.75rem;

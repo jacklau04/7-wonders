@@ -55,7 +55,9 @@ function lastTurn(s) {
     same.flatMap((e) => e.unused || []).filter(([i]) => i === s.me),
     (u) => `<span class="receipt">${unusedPower(s, u)}</span>`,
   );
-  return `<div class="ledger" role="status"><button type="button" class="last-turn" data-cmd="history" aria-label="Last turn. Open the log"><b>Last turn</b>${map(Array.from({ length: n }), (_, k) => row((s.me + k) % n))}<span class="more">Full log ›</span></button>${unused}</div>`;
+  // With a Leader or a loss beside each card, the names stand in two rows.
+  const crowded = same.reduce((sum, e) => sum + e.moves.length, 0) > n + 2;
+  return `<div class="ledger" role="status"><button type="button" class="last-turn${crowded ? " crowded" : ""}" data-cmd="history" aria-label="Last turn. Open the log"><b>Last turn</b>${map(Array.from({ length: n }), (_, k) => row((s.me + k) % n))}<span class="more">Full log ›</span></button>${unused}</div>`;
 }
 // One line of the log: the choice first, then what it cost and what it gave.
 function logMove(s, e, m) {

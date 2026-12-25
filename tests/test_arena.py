@@ -134,12 +134,29 @@ class Arena(unittest.TestCase):
 
     def test_a_bot_of_your_own(self):
         training, games = server.ROOT / "training", server.DATA / "games.jsonl"
-        done = subprocess.run([sys.executable, "-S", str(training / "match.py"), str(training / "my_bot.py"), "easy", "--games", "4", "--output", str(games)], capture_output=True, text=True, timeout=120)
+        done = subprocess.run([sys.executable, "-S", str(training / "match.py"), str(server.ROOT / "web/play_agent.py"), "easy", "--games", "4", "--output", str(games)], capture_output=True, text=True, timeout=120)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("of 4 games", done.stdout)
         records = [json.loads(line) for line in games.read_text().splitlines()]
         self.assertEqual(len(records), 4)
-        self.assertTrue(all("my_bot.py" in [p["name"] for p in r["players"]] for r in records))
+        self.assertTrue(all("play_agent.py" in [p["name"] for p in r["players"]] for r in records))
+
+    def test_a_bot_sees_no_hidden_cards(self):
+        seen = []
+
+        def choose(state):
+            seen.append(state)
+            return state["moves"][-1]["choice"]
+
+        table = arena.play([choose, "random", "greedy", "adaptive"], arena.neural.MODULES, 3)
+        self.assertTrue(table.done)
+        self.assertEqual([type(a).__name__ for a in table.agents], [type(a).__name__ for a in arena.play(["adaptive", "random", "greedy", "adaptive"], [], 3).agents])
+        for state in seen:
+            self.assertTrue(state["your_turn"])
+            for city in (state["left"], state["right"], *state["others"]):
+                self.assertNotIn("hand", city)
+        with self.assertRaisesRegex(ValueError, "Choose a number"):
+            arena.play([lambda state: 0, "random", "random"], [], 3)
 
     def test_tables(self):
         rng = random.Random(3)
@@ -150,7 +167,6 @@ class Arena(unittest.TestCase):
             sizes.add(len(seats))
             self.assertEqual(len(set(seats)), len(seats))
             self.assertLessEqual({1, arena.EXPERT}, set(seats))
-            self.assertNotIn(seats[0], (-2, -3))
         self.assertEqual(sizes, {3, 4, 5, 6, 7})
         self.assertIn(len(arena.draw_table({-1: 9, -2: 9, -3: 9, 4: 0}, rng)), (3, 4))
 

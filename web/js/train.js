@@ -16,8 +16,10 @@ const improvements = [
   ["Train longer", "Run the training again with more minutes. It goes on from the same file.", "./train my.net --minutes 60"],
   ["Try a bigger network", "It can learn more, but needs more time for it. This site takes layers up to 512 wide.", "./train big.net --hidden 384 --minutes 60"],
   ["Compare two versions", "Keep a copy before you change something, then let the two play each other.", "./versus big.net my.net"],
-  ["Write a bot yourself", "<code>my_bot.py</code> is a whole bot in one short function. Change it, then see how it does against the built-in bots on your computer.", "python3 match.py my_bot.py hard easy"],
-  ["Change how it learns", "<code>learn.py</code> is a small PyTorch trainer. It can start by copying the Expert. For your own method there is a Gymnasium environment, <code>SevenWonders-v0</code>, and one for PettingZoo."],
+];
+const otherWays = [
+  ["Use your own method", "<code>learn.py</code> is a small PyTorch trainer that is easy to change. There are also environments for Gymnasium, <code>SevenWonders-v0</code>, and PettingZoo. The result is a network, so it can join the leaderboard."],
+  ["Write the rules yourself", "Change the function <code>choose</code> in <code>play_agent.py</code>, then let it play the built-in bots. It can join a room here as an AI agent, but not the leaderboard, which takes only networks.", "python3 match.py ../web/play_agent.py hard easy"],
 ];
 const learning = [
   ["It plays itself", "Thousands of games, with every seat played by the same network."],
@@ -61,6 +63,8 @@ function trainingSteps() {
     send,
   ];
 }
+const tiles = (all) =>
+  `<ul class="train-tiles further">${map(all, ([title, text, code]) => `<li><h3>${title}</h3><p>${text}</p>${code ? copyable(code) : `<a class="button" target="_blank" rel="noopener" href="${kitGuide}">Training guide ↗</a>`}</li>`)}</ul>`;
 function showTraining() {
   copyables = 0;
   main.innerHTML =
@@ -72,7 +76,9 @@ function showTraining() {
  <div class="train-goals"><p>How often a network finishes ahead of the Expert bot. Pass 50% and yours is the stronger one.</p>
  <dl>${map(trainingResults, ([time, ahead, note]) => `<div><dt>${time}${note ? ` <small>${note}</small>` : ""}</dt><dd>${meter(ahead)}</dd></div>`)}</dl><p>Measured on an Apple M5. Older computers need more time.</p></div>
  <h2>Make it stronger</h2>
- <ul class="train-tiles further">${map(improvements, ([title, text, code]) => `<li><h3>${title}</h3><p>${text}</p>${code ? copyable(code) : `<a class="button" target="_blank" rel="noopener" href="${kitGuide}">Training guide ↗</a>`}</li>`)}</ul>
+ ${tiles(improvements)}
+ <h2>Other ways to make a player</h2>
+ ${tiles(otherWays)}
  <h2>How it learns</h2>
  <ol class="train-tiles">${map(learning, ([title, text], i) => `<li><b class="step-number">${i + 1}</b><h3>${title}</h3><p>${text}</p></li>`)}</ol>
  </section>`;

@@ -148,7 +148,7 @@ class Table(Session):
         self.later_promos = revision >= 5
         self.early_shipyards = revision < 6
         self.old_pool = revision < 4 and "wonderpack" not in room["expansions"]
-        bots = ["adaptive" if not i or expert_bot(p) else p.get("strategy", "adaptive") for i, p in enumerate(self.seats)]
+        bots = ["adaptive" if expert_bot(p) else p.get("strategy", "adaptive") for p in self.seats]
         super().__init__(bots, room["seed"], room["expansions"])
         # Saved rounds keep their trade prices and action indices until rematch.
         self.env.game.legacy_rules = revision == 1

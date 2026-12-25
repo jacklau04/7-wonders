@@ -1518,6 +1518,13 @@ static void sample(uint64_t *rng, uint8_t *to, int *size, uint8_t *pool, int cou
   for (int k = 0; k < count && k < want; k++) to[(*size)++] = pool[k];
 }
 
+/* The mix that networks train on and the site's leaderboard plays: a fifth base games, a third with every expansion, the rest at random.
+   draw_expansions in seven_wonders/arena.py is the same. */
+int mix_modules(uint64_t *rng) {
+  const int kind = (int)(draw(rng) % 15);
+  return kind < 3 ? 0 : kind < 8 ? 127 : (int)(draw(rng) & 127);
+}
+
 void shuffle_setup(Setup *s, int n, int modules, int options, uint64_t seed) {
   uint64_t rng = seed;
   uint8_t pool[256];

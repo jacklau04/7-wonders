@@ -15,12 +15,12 @@ typedef struct {
 
 static void deal(Table *t) {
   Setup s;
-  int n = t->players ? t->players : 3 + (int)(draw(&t->rng) % 5), modules = t->modules < 0 ? (int)(draw(&t->rng) & 127) : t->modules;
+  int n = t->players ? t->players : 3 + (int)(draw(&t->rng) % 5), modules = t->modules < 0 ? mix_modules(&t->rng) : t->modules;
   shuffle_setup(&s, n, modules, EXPERT | BONUS, draw(&t->rng)), start_game(&t->g, &s);
 }
 
 void batch_sizes(int *out) { out[0] = INPUTS, out[1] = PARTS, out[2] = PIECES, out[3] = OPTIONS, out[4] = SEATS, out[5] = NO_PART; }
-/* players 0: 3 to 7 at random. modules -1: a random mix of expansions. */
+/* players 0: 3 to 7 at random. modules -1: another mix for each game, see mix_modules. */
 Table *batch_new(int tables, int players, int modules, uint64_t seed) {
   Table *t = calloc((size_t)tables, sizeof *t);
   for (int k = 0; t && k < tables; k++) t[k].rng = seed + (uint64_t)k * 1000003, t[k].players = players, t[k].modules = modules, deal(&t[k]);

@@ -50,12 +50,10 @@ static int choose(const float *p, int n, uint64_t *rng) {
   return k;
 }
 
-/* A fifth of the tables play the base game, a third play every expansion, the rest a random mix. */
 static void set_table(Game *g, int allowed, uint64_t *rng) {
   Setup s;
   const int n = 3 + (int)(draw(rng) % 5);
-  const float kind = uniform(rng);
-  const int modules = allowed & (kind < 0.2f ? 0 : kind < 0.53f ? 127 : (int)(draw(rng) & 127));
+  const int modules = allowed & mix_modules(rng);
   int options = (draw(rng) & 1 ? EXPERT : 0) | (draw(rng) % 4 ? BONUS : 0);
   if (modules & ARMADA && !(n & 1) && draw(rng) % 4 == 0) options |= TEAMS;
   shuffle_setup(&s, n, modules, options, draw(rng));

@@ -13,8 +13,7 @@ static void *play(void *arg) {
     static __thread Game g;
     Setup setup;
     uint64_t rng = (uint64_t)k * 7919 + 11;
-    const int n = 3 + k % 5, kind = k / 5 % 15; /* a fifth base games, a third with every expansion, the rest a random mix */
-    const int modules = kind < 3 ? 0 : kind < 8 ? 127 : (int)(draw(&rng) & 127);
+    const int n = 3 + k % 5, modules = mix_modules(&rng);
     const int mine = 1 + (int)(draw(&rng) % ((1u << n) - 2)); /* the seats of the first network, never none or all */
     shuffle_setup(&setup, n, modules, EXPERT | BONUS, draw(&rng)), start_game(&g, &setup);
     while (g.asked) {

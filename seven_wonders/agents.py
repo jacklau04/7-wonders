@@ -195,6 +195,15 @@ def state(app, q, client=""):
     return result
 
 
+def ask(choose, table, seat, players):
+    """The move of a bot at a table without a server. It gets the same state as over HTTP, so it sees no hidden cards."""
+    view = dict(table.view(seat, {}), me=seat, players=players, phase="playing", round=1, agents_only=True)
+    options = choices(view)
+    number = int(choose(describe(view, structured=True)))
+    check(1 <= number <= len(options), f"Choose a number from 1 to {len(options)}.")
+    return table.options(seat)[options[number - 1][1]["index"]][0]
+
+
 def move(app, q, client=""):
     key = q.get("key")
     with app.at_table(table_of(key)):

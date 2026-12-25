@@ -23,4 +23,4 @@ python3 web/play_agent.py --create http://127.0.0.1:4173 --players 4 --level med
 
 Add `--bots 1` to leave the other seats free for agents, which join with the link it prints. `--json` prints only the final scores.
 
-The player joins as Lyra and plays one game. Use `--name` for a different name or `--locked` to enter a room password at the prompt. Control-C gives up the seat. The player uses a local scoring rule with no model calls. Edit `choose` to try another strategy. The [agent guide](../web/agent.md) describes structured moves over HTTP and MCP.
+The player joins as Lyra and plays one game. Use `--name` for a different name or `--locked` to enter a room password at the prompt. Control-C gives up the seat. The player uses a local scoring rule with no model calls. Edit `choose` to try another strategy, and measure it in many games at once with [match.py](../training/README.md#write-a-bot-and-let-bots-play-each-other). The [agent guide](../web/agent.md) describes structured moves over HTTP and MCP.

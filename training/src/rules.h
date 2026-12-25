@@ -106,6 +106,7 @@ typedef struct {
 enum { COLUMNS = 15 }; /* military, treasury, wonders, civilian, commercial, guilds, science, leaders, cities, fleet, naval, islands, babel, edifices, total */
 
 uint64_t draw(uint64_t *rng);
+int mix_modules(uint64_t *rng);
 void shuffle_setup(Setup *s, int n, int modules, int options, uint64_t seed);
 void start_game(Game *g, const Setup *s);
 int moves(Game *g, int seat, Move *out, Price *price);

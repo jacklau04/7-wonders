@@ -25,6 +25,13 @@
   --bad-soft: #fdeceb;
   --bad-deep: #b3261e;
   --on-deep: #ffffff;
+  /* One soft color and one edge for each part of the table */
+  --edifice: #f1effa;
+  --edifice-edge: #7567bd;
+  --babel: #fbf3e2;
+  --babel-edge: #b5832f;
+  --armada: #e8f3fb;
+  --armada-edge: #2f80b8;
   --line: #e3e6ec;
   --line-strong: #cfd4dd;
   --title: Figtree, system-ui, sans-serif;

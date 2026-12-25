@@ -1,8 +1,9 @@
 """Let networks, bots and your own Python bot play real online games against each other.
 
 usage: python3 match.py PLAYER [PLAYER ...] [--games 100] [--expansions all] [--output games.jsonl]
-A player is a network file, a Python file with a bot (see my_bot.py), or expert, hard, medium or easy.
+A player is a network file, a Python file with a function choose (like ../web/play_agent.py), or expert, hard, medium or easy.
 The first one sits at every table and the others fill the rest. Without others it plays Hard bots.
+The games are those of the site's leaderboard, unless --expansions says otherwise.
 """
 import argparse
 import importlib.util
@@ -16,65 +17,41 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from seven_wonders import expert as neural  # noqa: E402
-from seven_wonders.table import Table  # noqa: E402
-
-LEVELS = dict(expert="neural", hard="adaptive", medium="greedy", easy="random")
+from seven_wonders import arena  # noqa: E402
+from seven_wonders.agents import LEVELS  # noqa: E402
 
 
 @lru_cache
-def network(path):
-    return neural.Network(path)
-
-
-@lru_cache
-def own_bot(path):
-    spec = importlib.util.spec_from_file_location(Path(path).stem, path)
+def player(name):
+    """What arena.play needs for a network file, a Python file or a level."""
+    if name in LEVELS:
+        return LEVELS[name]
+    if not name.endswith(".py"):
+        return arena.neural.Network(name)
+    spec = importlib.util.spec_from_file_location(Path(name).stem, name)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module.choose
-
-
-def modules(wanted, rng):
-    if wanted == "mixed":
-        return [m for m in neural.MODULES if rng.random() < 0.5]
-    return dict(all=neural.MODULES, base=[]).get(wanted, wanted.split(","))
 
 
 def play(job):
     """One game. Returns the players in seat order, what each reached, and the whole game if it is wanted."""
     names, seed, wanted, whole = job
     rng = random.Random(seed)
-    n = 3 + seed % 5
-    seats = [names[0]] + [rng.choice(names[1:]) for _ in range(n - 1)]
+    seats = [names[0]] + [rng.choice(names[1:]) for _ in range(2 + seed % 5)]
     rng.shuffle(seats)
-    # The first seat is the host's, where Medium and Easy bots play like Hard ones. Seats go in a circle, so turning it changes nothing.
-    while seats[0] in ("medium", "easy"):
-        seats.append(seats.pop(0))
-    players = [dict(name=f"P{i}", wonder="", side=rng.choice("AB"), bot=True, strategy=LEVELS.get(name, "neural")) for i, name in enumerate(seats)]
-    table = Table(dict(seed=seed, log=[], pending={}, phase="playing", expansions=["base", *modules(wanted, rng)], players=players))
-    own = {i: own_bot(name) for i, name in enumerate(seats) if name.endswith(".py")}
-    table.networks = {i: network(name) for i, name in enumerate(seats) if name not in LEVELS and i not in own}
-    while not table.done:
-        moves = {}
-        for i in table.env.acting:
-            if i in own:
-                options = table.options(i)
-                moves[i] = options[own[i]([move for _, move in options], table.env.game, i)][0]
-            else:
-                moves[i] = table._choose(i)
-        table._step(moves)
-        table.choices.clear()
-    game = table.env.game
+    mix = arena.draw_expansions(rng)
+    expansions = dict(mixed=mix, all=arena.neural.MODULES, base=[]).get(wanted, wanted.split(","))
+    table = arena.play([player(name) for name in seats], expansions, seed)
     record = table.review([dict(name=Path(name).name) for name in seats]) if whole else None
-    return seats, [(game.score(i).total, p.coins) for i, p in enumerate(game.players)], record
+    return seats, arena.reached(table), record
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("players", nargs="+", metavar="PLAYER")
     parser.add_argument("--games", type=int, default=100)
-    parser.add_argument("--expansions", default="all", help='"all", "base", "mixed", or names such as leaders,cities')
+    parser.add_argument("--expansions", default="mixed", help='"mixed" (as on the leaderboard), "all", "base", or names such as leaders,cities')
     parser.add_argument("--output", metavar="FILE", help="also write every game, with all its moves and scores, as one line of JSON")
     args = parser.parse_args()
     names = args.players if len(args.players) > 1 else [*args.players, "hard"]

@@ -10,6 +10,19 @@ import envs
 from envs import EXPERT
 
 
+SEEN = gym.spaces.Dict(
+    seen=gym.spaces.Box(-np.inf, np.inf, (envs.INPUTS,), np.float32),
+    parts=gym.spaces.Box(0, envs.PARTS, (envs.OPTIONS, envs.PIECES), np.uint16),
+    action_mask=gym.spaces.MultiBinary(envs.OPTIONS),
+)
+MOVES = gym.spaces.Discrete(envs.OPTIONS)
+
+
+def blank():
+    """What a seat sees when it has nothing to decide."""
+    return dict(seen=np.zeros(envs.INPUTS, np.float32), parts=np.full((envs.OPTIONS, envs.PIECES), envs.NO_PART, np.uint16), action_mask=np.zeros(envs.OPTIONS, np.int8))
+
+
 class Seat(gym.Env):
     """You play one seat. The reward comes at the end: about 1 for a win and -1 for the last place.
 
@@ -24,12 +37,7 @@ class Seat(gym.Env):
         self.setup = dict(players=players, expansions=expansions, threads=1)
         files = opponents if isinstance(opponents, (list, tuple)) else [opponents] if opponents else []
         self.networks, self.reward = [envs.Network(f) for f in files], reward
-        self.observation_space = gym.spaces.Dict(
-            seen=gym.spaces.Box(-np.inf, np.inf, (envs.INPUTS,), np.float32),
-            parts=gym.spaces.Box(0, envs.PARTS, (envs.OPTIONS, envs.PIECES), np.uint16),
-            action_mask=gym.spaces.MultiBinary(envs.OPTIONS),
-        )
-        self.action_space = gym.spaces.Discrete(envs.OPTIONS)
+        self.observation_space, self.action_space = SEEN, MOVES
         self.tables, self.start_seed = None, seed
 
     def reset(self, *, seed=None, options=None):
@@ -80,10 +88,7 @@ class Seat(gym.Env):
         place = int(self.tables.place[0, self.seat])
         if self.reward:
             reward = float(self.reward(place, self.players))
-        return self._blank(), reward, True, False, dict(place=place, valid_actions=np.arange(0))
-
-    def _blank(self):
-        return dict(seen=np.zeros(envs.INPUTS, np.float32), parts=np.full((envs.OPTIONS, envs.PIECES), envs.NO_PART, np.uint16), action_mask=np.zeros(envs.OPTIONS, np.int8))
+        return blank(), reward, True, False, dict(place=place, valid_actions=np.arange(0))
 
 
 gym.register("SevenWonders-v0", entry_point=Seat)

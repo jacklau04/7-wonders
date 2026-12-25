@@ -2,6 +2,25 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.34.3",
+    date: "2026-12-25T16:32:00-05:00",
+    title: "One bot for everything",
+    notes: [
+      "The bot you write in play_agent.py can play a room here and also many games at once on your computer. It replaces my_bot.py, and it sees only what a player sees.",
+      "The Python environments now train on the same mix of expansions as the leaderboard plays.",
+    ],
+  },
+  {
+    version: "1.34.2",
+    date: "2026-12-25T16:30:00-05:00",
+    title: "Easier to tell apart",
+    notes: [
+      "The Edifice, Babel, shipyard and city strips each have their own color.",
+      "The names in Last turn are no longer cut off when everyone made two moves.",
+      "✓ Chosen is in line with the words beside it.",
+    ],
+  },
+  {
     version: "1.34.1",
     date: "2026-12-25T16:28:00-05:00",
     title: "A bigger Wonder board",
