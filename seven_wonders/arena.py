@@ -2,7 +2,7 @@
 
 A network is a file of numbers, so nothing that someone uploads is ever run as a program. The server only
 starts this file as a program of its own, `python3 -m seven_wonders.arena FOLDER`, which plays a few games
-at the lowest priority and stops. Both read and write the tables networks and network_pairs in accounts.sqlite.
+at the lowest priority and stops. Both read and write the tables networks, network_pairs and network_games in accounts.sqlite.
 """
 import hashlib
 import json
@@ -12,6 +12,7 @@ import re
 import struct
 import sys
 import time
+import zlib
 from array import array
 from collections import defaultdict
 from functools import lru_cache
@@ -27,6 +28,7 @@ GAMES = 200  # each network plays at least this many
 BATCH = 10  # games before the program stops, so that an update of the server never waits long
 EACH = 3  # networks that one person can have here at a time
 SENT_A_DAY = 10
+KEPT = 300  # the newest games that anyone can watch
 MOST = 200  # networks on one server
 WIDEST = 512  # a wider hidden layer would take too long for each move
 # The built-in bots play along under these numbers. The Expert sits at every table and always has the rating 2000.
@@ -150,8 +152,41 @@ def standings(db, user):
                  ahead=round(against[r["id"]]) if r["id"] in against else None)
             for r in rows
         ],
-        target=GAMES, each=EACH, widest=WIDEST, largest=largest(),
+        matches=matches(db, 8), target=GAMES, each=EACH, widest=WIDEST, largest=largest(),
     )
+
+
+def matches(db, most, number=None):
+    """The newest games, or those of one network, with every seat from first to last."""
+    found = []
+    for r in db.execute("SELECT id,played,expansions,seats FROM network_games ORDER BY id DESC"):
+        seats = json.loads(r["seats"])
+        if number is None or any(s["id"] == number for s in seats):
+            found.append(dict(id=r["id"], played=r["played"], expansions=json.loads(r["expansions"]), seats=sorted(seats, key=lambda s: s["place"])))
+        if len(found) == most:
+            break
+    return found
+
+
+def profile(db, number):
+    """How one network, or a built-in bot, does against each of the others."""
+    row = db.execute("SELECT id,name FROM networks WHERE id=? AND active", (number,)).fetchone() if type(number) is int else None
+    if not row:
+        raise ValueError("This network is no longer here.")
+    against = []
+    for a, b, games, ahead in db.execute("SELECT a,b,games,ahead FROM network_pairs WHERE a=? OR b=?", (number, number)):
+        other = db.execute("SELECT name,rating FROM networks WHERE id=? AND active", (b if a == number else a,)).fetchone()
+        if other:
+            against.append(dict(name=other["name"], rating=other["rating"], games=games, ahead=round(100 * (ahead if a == number else games - ahead) / games)))
+    against.sort(key=lambda n: -n.pop("rating"))
+    return dict(id=row["id"], name=row["name"], against=against, matches=matches(db, 10, number))
+
+
+def replay(db, number):
+    row = db.execute("SELECT review FROM network_games WHERE id=?", (number,)).fetchone() if type(number) is int else None
+    if not row:
+        raise ValueError(f"This game is no longer here. The site keeps the last {KEPT}.")
+    return json.loads(zlib.decompress(row["review"]))
 
 
 def waiting(folder):
@@ -179,7 +214,7 @@ def draw_expansions(rng):
 
 
 def play(seats, expansions, seed, networks):
-    """One whole game. Returns what each seat reached, to compare: points, then coins."""
+    """One whole game. Returns its finished table."""
     rng = random.Random(seed)
     players = [dict(name=f"P{i}", wonder="", side=rng.choice("AB"), bot=True, strategy=BOTS.get(n, (0, "neural"))[1]) for i, n in enumerate(seats)]
     table = Table(dict(seed=seed, log=[], pending={}, phase="playing", expansions=["base", *expansions], players=players))
@@ -188,6 +223,11 @@ def play(seats, expansions, seed, networks):
         moves = {i: table._choose(i) for i in table.env.acting}
         table._step(moves)
         table.choices.clear()
+    return table
+
+
+def reached(table):
+    """What each seat reached, to compare: points, then coins."""
     game = table.env.game
     return [(game.score(i).total, p.coins) for i, p in enumerate(game.players)]
 
@@ -218,14 +258,27 @@ def rate(pairs, ratings):
     return {n: ANCHOR + 400 * log10(s) for n, s in strength.items()}
 
 
-def record(db, seats, reached):
-    for (a, x), (b, y) in combinations(sorted(zip(seats, reached)), 2):
+def record(db, seats, results):
+    for (a, x), (b, y) in combinations(sorted(zip(seats, results)), 2):
         db.execute("INSERT OR IGNORE INTO network_pairs VALUES (?,?,0,0)", (a, b))
         db.execute("UPDATE network_pairs SET games=games+1, ahead=ahead+? WHERE a=? AND b=?", (1 if x > y else 0.5 if x == y else 0, a, b))
     db.executemany("UPDATE networks SET games=games+1 WHERE id=?", [(n,) for n in seats])
     pairs = {(a, b): (games, ahead) for a, b, games, ahead in db.execute("SELECT a,b,games,ahead FROM network_pairs")}
     ratings = dict(db.execute("SELECT id,rating FROM networks").fetchall())
     db.executemany("UPDATE networks SET rating=? WHERE id=?", [(r, n) for n, r in rate(pairs, ratings).items()])
+
+
+def keep(db, seats, results, table, expansions):
+    """Save the game for people to watch, and let go of the oldest."""
+    known = {r["id"]: r for r in db.execute("SELECT networks.id, networks.name, COALESCE(portraits.avatar, networks.uid % 55) AS avatar FROM networks LEFT JOIN portraits USING (uid)")}
+    rows = [dict(id=n, name=known[n]["name"], points=mine[0], place=1 + sum(other > mine for other in results)) for n, mine in zip(seats, results)]
+    # Nobody who watches sits at this table, whatever a network is called.
+    review = dict(table.review([dict(name=known[n]["name"], avatar=known[n]["avatar"] if n > 0 else -n) for n in seats]), me=-1)
+    for city, player in zip(review["cities"], review["players"]):
+        city["name"] = player["name"]
+    number = db.execute("INSERT INTO network_games (played,expansions,seats,review) VALUES (?,?,?,?)",
+                        (int(time.time()), json.dumps(expansions), json.dumps(rows), zlib.compress(json.dumps(review, separators=(",", ":")).encode()))).lastrowid
+    db.execute("DELETE FROM network_games WHERE id<=?", (number - KEPT,))
 
 
 def play_batch(folder, games=BATCH, seed=None):
@@ -243,10 +296,13 @@ def play_batch(folder, games=BATCH, seed=None):
                     networks[n] = neural.Network(weights(folder, n))
         except FileNotFoundError:
             continue  # withdrawn a moment ago
-        reached = play(seats, draw_expansions(rng), rng.getrandbits(31), networks)
+        expansions = draw_expansions(rng)
+        table = play(seats, expansions, rng.getrandbits(31), networks)
+        results = reached(table)
         with accounts.database(folder) as db:
             db.execute("BEGIN IMMEDIATE")
-            record(db, seats, reached)
+            record(db, seats, results)
+            keep(db, seats, results, table, expansions)
         played += 1
     return played
 

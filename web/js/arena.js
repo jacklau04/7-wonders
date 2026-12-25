@@ -96,14 +96,34 @@ function showArena() {
   const people = arena.networks.filter((n) => !n.bot);
   const row = (n) => `<tr class="${n.mine ? "me" : n.bot ? "built-in" : ""}">
  <td>${n.bot || n.rating == null ? "–" : ++place}</td>
- <th scope="row"><div>${n.bot ? `<i class="portrait bot">${icon("train")}</i>` : avatar(n.avatar)}<span>${esc(n.name)}<small>${n.bot ? "Built in" : esc(n.owner)}</small></span></div></th>
+ <th scope="row"><div>${n.bot ? `<i class="portrait bot">${icon("train")}</i>` : avatar(n.avatar)}<span>${btn(esc(n.name), "network:" + n.id, "link")}<small>${n.bot ? "Built in" : esc(n.owner)}</small></span></div></th>
  <td class="rating">${n.rating ?? "–"}</td>
  <td>${n.ahead == null ? "–" : meter(n.ahead)}</td>
  <td>${n.bot ? "–" : n.games < arena.target ? `${n.games} of ${arena.target}` : n.games}</td>
  <td>${n.bot ? "" : `<div>${btn("Play", "playNetwork:" + n.id)}${n.mine || hub.admin ? btn("Withdraw", "withdrawNetwork:" + n.id, n.mine ? "" : "admin-only") : ""}</div>`}</td></tr>`;
   main.innerHTML += `${people.length ? "" : '<div class="empty">No one has sent a network yet. Yours can be the first.</div>'}
  <div class="scroll"><table class="ranks networks"><thead><tr><th>#</th><th>Network</th><th>Rating</th><th>Ahead of the Expert</th><th>Games</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${map(arena.networks, row)}</tbody></table></div>
- <p class="ranks-note">Each network plays at least ${arena.target} games, against the others and the built-in bots, with every mix of expansions. Until then its rating can still move a lot. The Expert always has 2000. You can have ${arena.each} networks here.</p>`;
+ <p class="ranks-note">Each network plays at least ${arena.target} games, against the others and the built-in bots, with every mix of expansions. Until then its rating can still move a lot. The Expert always has 2000. You can have ${arena.each} networks here.</p>
+ ${arena.matches.length ? `<h2>Latest games</h2>${matchList(arena.matches)}` : ""}`;
+}
+const ago = (time) => {
+  const minutes = Math.max(0, Math.round((Date.now() / 1000 - time) / 60));
+  return minutes < 1 ? "Just now" : minutes < 60 ? `${minutes} min ago` : minutes < 1440 ? `${Math.floor(minutes / 60)} h ago` : `${Math.floor(minutes / 1440)} d ago`;
+};
+const mixOf = (names) =>
+  names.length === Object.keys(expand).length - 1 ? "All expansions" : names.map((k) => expand[k]).join(", ") || "Base game";
+const matchList = (matches) =>
+  `<ul class="matches">${map(matches, (m) => `<li><div><ol>${map(m.seats, (s) => `<li class="place-${s.place}"><span>${s.place}</span>${esc(s.name)} <b>${s.points}</b></li>`)}</ol><small>${ago(m.played)} · ${mixOf(m.expansions)}</small></div>${btn("Watch", "watchMatch:" + m.id)}</li>`)}</ul>`;
+async function networkPanel(id) {
+  try {
+    const { network: n, error } = await post({ op: "network", id });
+    if (error) return notify(error);
+    modal(`<div class="network-panel"><h2>${esc(n.name)}</h2>
+ ${n.against.length ? `<h3>How often it finishes ahead</h3><dl>${map(n.against, (o) => `<div><dt>${esc(o.name)} <small>${o.games} ${o.games === 1 ? "game" : "games"}</small></dt><dd>${meter(o.ahead)}</dd></div>`)}</dl>` : "<p>Its first games start soon.</p>"}
+ ${n.matches.length ? `<h3>Latest games</h3>${matchList(n.matches)}` : ""}</div>`);
+  } catch {
+    notify("Connection lost. Try again.");
+  }
 }
 function playNetwork(id) {
   const n = arena.networks.find((n) => n.id === id);

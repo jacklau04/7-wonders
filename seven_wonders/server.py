@@ -509,31 +509,7 @@ def record_result(room, t):
     if game.teams:
         order = dict(zip((p["team"] for p in scores), places(scores)))
         scores.sort(key=lambda p: (order[p["team"]], p["team"]))
-    # Seat order must be kept for the trades. Do not archive private hands,
-    # draft picks, the seed, or account identifiers in a review.
-    room["_review"] = dict(
-        phase="finished",
-        opening=t.opening,
-        journal=t.journal,
-        draft_direction="right" if game.pass_leaders_right else "left",
-        teams=game.teams,
-        players=[dict(name=p["name"], avatar=p.get("avatar", i)) for i, p in enumerate(room["players"])],
-        cities=[
-            dict(
-                name=p.name,
-                wonder=p.wonder.name,
-                wonder_side=p.wonder.side,
-                coins=p.coins,
-                debt=p.debt,
-                edifice_debt=sum(p.edifice_debt),
-                score_breakdown=game.score(i).as_dict(),
-                cards=[c.name for c in p.cards],
-                stages=[j + 1 for j in p.built_slots],
-                **({"shipyard": t.shipyard(i)} if p.shipyard else {}),
-            )
-            for i, p in enumerate(game.players)
-        ],
-    )
+    room["_review"] = t.review([dict(name=p["name"], avatar=p.get("avatar", i)) for i, p in enumerate(room["players"])])
     room.setdefault("results", []).append(
         dict(scores=scores, ended=int(time.time()), round=room["round"], review=True)
     )
@@ -640,7 +616,11 @@ def strategy(q, user):
 
 
 def arena_request(q, user, db):
-    """Withdraw a network, or only show how all of them do."""
+    """Show how all networks do, one of them, or a game they played. Or withdraw one."""
+    if q["op"] == "network":
+        return dict(network=arena.profile(db, q.get("id")))
+    if q["op"] == "match":
+        return dict(review=arena.replay(db, q.get("id")))
     if q["op"] == "withdraw":
         arena.withdraw(db, DATA, user, q.get("id"))
         db.commit()
@@ -1093,7 +1073,7 @@ def signed_in(q, token):
             names = q.get("names")
             check(isinstance(names, list) and len(names) <= 7 and all(isinstance(n, str) for n in names))
             return dict(portraits=accounts.portraits(db, names))
-        if op in ("arena", "withdraw"):
+        if op in ("arena", "withdraw", "network", "match"):
             return arena_request(q, user, db)
         if op == "chat":
             channel = str(q.get("code", ""))
@@ -1730,6 +1710,8 @@ class Handler(SimpleHTTPRequestHandler):
         else:
             self.reply(200, raw, kind, headers, zipped)
         return True
+
+    status = None  # curl asks "Expect: 100-continue" before a large file, and that answer has no send_response
 
     def send_response(self, code, message=None):
         self.status = code

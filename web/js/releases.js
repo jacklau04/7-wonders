@@ -2,6 +2,18 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.33.0",
+    date: "2026-12-25T16:30:00-05:00",
+    title: "Watch neural networks play",
+    notes: [
+      "Watch the games between neural networks, step by step. See the latest ones under Leaderboard → Neural networks.",
+      "Select a network there to see how often it finishes ahead of each of the others.",
+      "Train an AI in your browser with a notebook on Google Colab. You install nothing.",
+      "Write your own bot in Python and let it play the built-in bots on your computer.",
+      "For researchers: a standard Gymnasium environment, SevenWonders-v0, and whole games saved as data.",
+    ],
+  },
+  {
     version: "1.32.2",
     date: "2026-12-25T16:02:00-05:00",
     title: "Fewer notes on cards",

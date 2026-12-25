@@ -25,14 +25,27 @@ On an Apple M5, a network finished ahead of the Expert 12% of the time after 1 m
 
 `--threads` sets the processor cores to use, `--hidden` the size of a new network, and `--modules 0` trains on the base game only. Ctrl-C saves and stops.
 
-`python3 match.py my.net 400` plays against the online Hard bots instead, with every expansion. It needs Python 3.11 or later.
+No computer to train on? [The notebook](https://colab.research.google.com/github/itsjacklau/7-wonders/blob/main/training/train.ipynb) does the same on Google Colab.
+
+## Let bots play each other
+
+`match.py` plays the real online game, with networks, the built-in bots and bots you write yourself in the same games. It needs Python 3.11 or later and no packages.
+
+```sh
+python3 match.py my.net expert hard --games 200
+python3 match.py my_bot.py hard easy --expansions base
+python3 match.py my.net --output games.jsonl     # keep every game, with all its moves and scores
+```
+
+The first player sits at every table and the others fill the rest. [my_bot.py](my_bot.py) is a complete bot with one function, `choose`. It beats Easy and loses to Hard, so there is room to improve it.
 
 ## Send it to the leaderboard
 
 On the site, open **Train an AI**, choose the file and give it a name. It appears under **Leaderboard → Neural networks**, where anyone can also play against it. You can have three networks there.
 
 - The site takes the files that `train` and `learn.py` write, with layers up to 512 wide. With your own method, write the same format: `save` in `learn.py` shows how. The two hidden layers, what the network sees and the parts of a move are fixed.
-- A file holds only numbers. The site never runs code that you send.
+- A file holds only numbers. The site never runs code that you send, so a bot like `my_bot.py` plays only on your own computer.
+- Select a network to see how it does against each of the others. **Watch** replays any of the last 300 games, step by step.
 - Each network plays at least 200 games at tables of 3 to 7. The Expert sits at every one, with other networks and the Hard and Medium bots. The mix of expansions is the one that `train` learns on.
 - The rating comes from who finished ahead of whom, with the Expert fixed at 2000. 400 points more means finishing ahead 10 times out of 11.
 
@@ -46,7 +59,7 @@ The C engine also comes as Python environments, and `learn.py` is a small PyTorc
 python3 -m venv env && source env/bin/activate
 pip install numpy torch gymnasium pettingzoo
 python3 learn.py my.net --imitate 1.5 --minutes 1.5
-python3 match.py my.net 100
+python3 match.py my.net
 ```
 
 Those three minutes made a network that won 89 of 100 games against Hard bots, where an equal player would win 22. Most of that comes from copying the Expert. From nothing, `--minutes 1.5 --expansions base` won 75 of 100 base games against Easy bots and 48 of 100 against Medium. Networks from `learn.py` and `train` have the same file format, so you can start with one and go on with the other.
@@ -63,23 +76,25 @@ Those three minutes made a network that won 89 of 100 games against Hard bots, w
 | Use | Class | Interface |
 | --- | --- | --- |
 | Train fast | `envs.Tables` | Many games at once in numpy arrays, on every core. About 14,000 games a second with random moves on an M5 |
-| One seat, with the Expert or chance in the others | `gym_env.Seat` | Gymnasium, also in `AsyncVectorEnv` with a process for each game |
+| One seat, with networks or chance in the others | `SevenWonders-v0` in `gym_env` | Gymnasium, also in `AsyncVectorEnv` with a process for each game |
 | Every seat | `pettingzoo_env.AllSeats` | PettingZoo, parallel |
 
 ```python
+import gymnasium
 import numpy as np
-from gym_env import Seat
+from gym_env import EXPERT
 
-env = Seat(players=4, expansions=["leaders", "cities"])
-seen, _ = env.reset(seed=1)
+env = gymnasium.make("SevenWonders-v0", players=4, expansions=["leaders", "cities"], opponents=[EXPERT, "my.net"])
+seen, info = env.reset(seed=1)
 over = False
 while not over:
-    legal = np.flatnonzero(seen["action_mask"])
-    seen, reward, over, _, info = env.step(np.random.choice(legal))
+    seen, reward, over, _, info = env.step(np.random.choice(info["valid_actions"]))
 print(info["place"], reward)            # place 0 is the winner
 ```
 
-An action is a place in the list of legal moves, and `action_mask` says which places are filled. The list differs every time, so look at `parts` to know what a move does. It gives up to six numbers for each move, such as "take Baths" or "pay 3 coins". The network adds up the worth of the parts.
+`reward=lambda place, players: float(place == 0)` counts only wins.
+
+An action is a place in the list of legal moves. `valid_actions` and `action_mask` both say which places are filled. The list differs every time, so look at `parts` to know what a move does. It gives up to six numbers for each move, such as "take Baths" or "pay 3 coins". The network adds up the worth of the parts.
 
 ### Look ahead
 
@@ -140,7 +155,8 @@ It gives a number to each *part* of a move, such as "take this card", "give up t
 | `src/batch.c`, `envs.py` | Many games at once, from Python |
 | `gym_env.py`, `pettingzoo_env.py` | The two standard interfaces |
 | `learn.py` | Imitation learning and PPO in PyTorch |
-| `match.py` | Plays a trained network against the online bots |
+| `match.py`, `my_bot.py` | Let networks, built-in bots and your own play each other, and a bot to start from |
+| `train.ipynb` | Trains a network on Google Colab |
 | `src/judge.c` | Tests whether the network knows who is winning, and fits the coach's chance to win |
 | `src/versus.c` | Compares two networks |
 | `src/duel.c` | Tests whether the search helps |

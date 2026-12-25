@@ -1,7 +1,7 @@
 """Train a network in PyTorch: first by copying a teacher, then by playing against itself.
 
     python3 learn.py my.net --imitate 3 --minutes 20
-    python3 match.py my.net 200          # play it against the bots of the site
+    python3 match.py my.net              # play it against the bots of the site
 
 train.c does the second part much faster. This file is the one to read and change when you want to try an idea.
 It saves the same file format, so its networks also play in C and on the site.

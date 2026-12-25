@@ -16,7 +16,8 @@ const improvements = [
   ["Train longer", "Run the training again with more minutes. It goes on from the same file.", "./train my.net --minutes 60"],
   ["Try a bigger network", "It can learn more, but needs more time for it. This site takes layers up to 512 wide.", "./train big.net --hidden 384 --minutes 60"],
   ["Compare two versions", "Keep a copy before you change something, then let the two play each other.", "./versus big.net my.net"],
-  ["Change how it learns", "<code>learn.py</code> is a small PyTorch trainer. It can start by copying the Expert. There are Gymnasium and PettingZoo environments for your own method too."],
+  ["Write a bot yourself", "<code>my_bot.py</code> is a whole bot in one short function. Change it, then see how it does against the built-in bots on your computer.", "python3 match.py my_bot.py hard easy"],
+  ["Change how it learns", "<code>learn.py</code> is a small PyTorch trainer. It can start by copying the Expert. For your own method there is a Gymnasium environment, <code>SevenWonders-v0</code>, and one for PettingZoo."],
 ];
 const learning = [
   ["It plays itself", "Thousands of games, with every seat played by the same network."],
@@ -32,6 +33,7 @@ const agentTask = `Train a neural network to play 7 Wonders for me, on this comp
 5. Tell me how often my network finished ahead of the Expert, and where the file my.net is, so that I can send it to the leaderboard.
 6. Suggest one change that could make it stronger, and try it if I agree.`;
 
+const notebook = "https://colab.research.google.com/github/itsjacklau/7-wonders/blob/main/training/train.ipynb";
 let trainWay = "self",
   trainSystem = /Win/.test(navigator.platform) ? "windows" : /Linux/.test(navigator.platform) ? "linux" : "mac";
 let copyables = 0;
@@ -45,6 +47,11 @@ const choices = (cmd, all, chosen, label) =>
 function trainingSteps() {
   const [, how, install] = systems[trainSystem];
   const send = ["Send it to the leaderboard", `It plays everyone else’s networks on this site. The file is in the folder <code>7-wonders/training</code>.${trainWay === "self" ? ` <code>${showFolder[trainSystem]}</code> opens that folder.` : ""}`, networkForm(), "send"];
+  if (trainWay === "browser")
+    return [
+      ["Open the notebook", "It trains on a free computer from Google, so you install nothing. You need a Google account. Choose <b>Runtime → Run all</b> and keep the page open for about 15 minutes.", `<a class="button" target="_blank" rel="noopener" href="${notebook}">Open in Google Colab ↗</a>`],
+      [send[0], "It plays everyone else’s networks on this site. The notebook downloads the file <code>my.net</code> at the end.", ...send.slice(2)],
+    ];
   if (trainWay === "agent")
     return [["Give this to your agent", "Claude Code, Codex or another agent that can use the terminal on your computer. It takes about 15 minutes.", copyable(agentTask, "Copy the task")], send];
   return [
@@ -59,7 +66,7 @@ function showTraining() {
   main.innerHTML =
     heading("train", "Teach a neural network to play 7 Wonders, and see how it does against everyone else’s", btn("Leaderboard", "ranking:networks")) +
     `<section class="train">
- <div class="train-start"><p>You need a computer and 15 minutes. You do not need a graphics card or to know anything about AI.</p>${choices("trainWay", { self: "Do it yourself", agent: "Let an AI agent do it" }, trainWay, "How to start")}</div>
+ <div class="train-start"><p>It takes about 15 minutes. You do not need a graphics card or to know anything about AI.</p>${choices("trainWay", { self: "On your computer", browser: "In your browser", agent: "With an AI agent" }, trainWay, "How to start")}</div>
  <ol class="train-steps">${map(trainingSteps(), ([title, text, body, id], i) => `<li${id ? ` id="${id}"` : ""}><b class="step-number">${i + 1}</b><div><h3>${title}</h3><p>${text}</p></div><div>${body}</div></li>`)}</ol>
  <h2>What to expect</h2>
  <div class="train-goals"><p>How often a network finishes ahead of the Expert bot. Pass 50% and yours is the stronger one.</p>

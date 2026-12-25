@@ -867,6 +867,35 @@ class Table(Session):
         if self.done:
             room["phase"] = "finished"
 
+    def review(self, players):
+        """The public record of a finished game, for its replay. ``players`` holds each seat's name and avatar.
+
+        Seat order must be kept for the trades. It holds no private hands, draft picks, seed or account numbers."""
+        game = self.env.game
+        return dict(
+            phase="finished",
+            opening=self.opening,
+            journal=self.journal,
+            draft_direction="right" if game.pass_leaders_right else "left",
+            teams=game.teams,
+            players=players,
+            cities=[
+                dict(
+                    name=p.name,
+                    wonder=p.wonder.name,
+                    wonder_side=p.wonder.side,
+                    coins=p.coins,
+                    debt=p.debt,
+                    edifice_debt=sum(p.edifice_debt),
+                    score_breakdown=game.score(i).as_dict(),
+                    cards=[c.name for c in p.cards],
+                    stages=[j + 1 for j in p.built_slots],
+                    **({"shipyard": self.shipyard(i)} if p.shipyard else {}),
+                )
+                for i, p in enumerate(game.players)
+            ],
+        )
+
     def projects(self):
         """The Edifice projects, one per Age (public). ``holders`` counts each seat's pawns."""
         game = self.env.game

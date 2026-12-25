@@ -473,6 +473,10 @@ document.addEventListener("click", async (e) => {
     case "sendNetwork":
       go("train");
       return $("#send").scrollIntoView({ block: "center" });
+    case "network":
+      return networkPanel(+arg);
+    case "watchMatch":
+      return api("match", { id: +arg, about: { code: "arena", title: "Neural networks", round: +arg }, replay: true });
     case "playNetwork":
       return playNetwork(+arg);
     case "withdrawNetwork":

@@ -7,6 +7,7 @@ import subprocess
 import sys
 import unittest
 from array import array
+from unittest import mock
 
 import test_game
 from test_game import server
@@ -97,6 +98,20 @@ class Arena(unittest.TestCase):
             self.assertGreaterEqual(rows[name]["games"], 2)
             self.assertLess(rows[name]["rating"], arena.ANCHOR)
             self.assertLess(rows[name]["ahead"], 50)
+        # Anyone can look at a network and watch its games.
+        about = self.ask("network", ann, id=rows["Chance"]["id"])["network"]
+        self.assertEqual(sum(n["games"] for n in about["against"] if n["name"] == "Expert bot"), rows["Chance"]["games"])
+        self.assertEqual(len(about["matches"]), rows["Chance"]["games"])
+        for match in self.ask("arena", ann)["arena"]["matches"]:
+            review = self.ask("match", ann, id=match["id"])["review"]
+            points = {p["name"]: c["score_breakdown"]["total"] for p, c in zip(review["players"], review["cities"])}
+            self.assertEqual(points, {s["name"]: s["points"] for s in match["seats"]})
+            self.assertEqual((match["seats"][0]["place"], review["me"]), (1, -1))
+            self.assertTrue(review["journal"])
+        for op in ("network", "match"):
+            for wrong in (999, "1", None, True):
+                self.assertIn("no longer here", self.ask(op, ann, id=wrong)["error"])
+        self.assertTrue(server.api(dict(op="match", id=1), "")["signedOut"])
         with accounts.database(server.DATA) as db:
             db.execute("UPDATE networks SET games=? WHERE id>0", (arena.GAMES,))
         self.assertFalse(arena.waiting(server.DATA))
@@ -109,6 +124,22 @@ class Arena(unittest.TestCase):
         done = subprocess.run([sys.executable, "-S", "-m", "seven_wonders.arena", str(server.DATA)], cwd=server.ROOT, capture_output=True, text=True, timeout=120)
         self.assertEqual((done.returncode, json.loads(done.stdout)), (0, dict(played=1)), done.stderr)
         self.assertFalse(arena.waiting(server.DATA))
+
+    def test_only_the_newest_games_are_kept(self):
+        self.submit(self.register("Ann"), "Chance", network(1))
+        with mock.patch.object(arena, "KEPT", 2):
+            arena.play_batch(server.DATA, 3, seed=5)
+        with accounts.database(server.DATA) as db:
+            self.assertEqual([r["id"] for r in db.execute("SELECT id FROM network_games")], [2, 3])
+
+    def test_a_bot_of_your_own(self):
+        training, games = server.ROOT / "training", server.DATA / "games.jsonl"
+        done = subprocess.run([sys.executable, "-S", str(training / "match.py"), str(training / "my_bot.py"), "easy", "--games", "4", "--output", str(games)], capture_output=True, text=True, timeout=120)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("of 4 games", done.stdout)
+        records = [json.loads(line) for line in games.read_text().splitlines()]
+        self.assertEqual(len(records), 4)
+        self.assertTrue(all("my_bot.py" in [p["name"] for p in r["players"]] for r in records))
 
     def test_tables(self):
         rng = random.Random(3)
@@ -163,7 +194,7 @@ class Arena(unittest.TestCase):
         self.assertEqual(post(Origin="https://elsewhere.example")[0], 403)
         self.assertEqual(post(**{"Content-Type": "text/plain"})[0], 403)
         self.assertTrue(json.loads(post(Cookie="")[1])["signedOut"])
-        self.assertIn("sent", json.loads(post()[1]))
+        self.assertIn("sent", json.loads(post(Expect="100-continue")[1]))
         self.assertIn("already here", json.loads(post()[1])["error"])
 
 

@@ -130,25 +130,30 @@
   border-radius: var(--r-l);
   background: var(--surface);
 }
-.train-goals dl {
+.train-goals dl,
+.network-panel dl {
   display: grid;
   gap: 0.625rem;
   margin: 0.875rem 0;
 }
-.train-goals dl > div {
+.train-goals dl > div,
+.network-panel dl > div {
   display: grid;
   grid-template-columns: 15rem minmax(0, 1fr);
   align-items: center;
 }
-.train-goals dt {
+.train-goals dt,
+.network-panel dt {
   font-size: var(--text-md);
   font-weight: var(--medium);
 }
-.train-goals dt small {
+.train-goals dt small,
+.network-panel dt small {
   color: var(--text-2);
   font: var(--regular) var(--text-sm) / 1.4 Figtree, sans-serif;
 }
-.train-goals dd {
+.train-goals dd,
+.network-panel dd {
   margin: 0;
 }
 /* A share of 100%, with a mark at half. */
@@ -230,7 +235,8 @@
   .train-steps li > :last-child {
     grid-column: 1 / -1;
   }
-  .train-goals dl > div {
+  .train-goals dl > div,
+  .network-panel dl > div {
     grid-template-columns: 1fr;
     gap: 0.25rem;
   }
