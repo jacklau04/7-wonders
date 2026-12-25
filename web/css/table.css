@@ -430,6 +430,32 @@
 .loss p {
   margin: 0;
 }
+.loss-parts {
+  width: min(100%, 24rem);
+  margin: 0;
+  text-align: left;
+}
+.loss-parts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.1875rem 0;
+}
+.loss-parts .sum {
+  margin-top: 0.1875rem;
+  padding-top: 0.375rem;
+  border-top: 1px solid var(--line-strong);
+}
+.loss-parts small {
+  display: block;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.loss-parts dd {
+  margin: 0;
+  font-weight: var(--strong);
+  white-space: nowrap;
+}
 .loss-tokens {
   display: flex;
   flex-wrap: wrap;
@@ -1050,8 +1076,9 @@ summary {
   #game-summary {
     display: none;
   }
-  .create-actions button {
+  .create-actions.actions button {
     flex: auto;
+    min-width: 0;
     padding-inline: 0.75rem;
     white-space: nowrap;
   }
@@ -1167,7 +1194,7 @@ summary {
 }
 .sr {
   position: absolute;
-  width: 1px;
+  width: 1px !important; /* a field is as wide as its form */
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);

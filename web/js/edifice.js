@@ -91,14 +91,16 @@ function projectPage(s, p) {
  <p class="muted">Joining scores nothing by itself. You get the reward if the project is built, and you are safe from the penalty if it fails.</p>${videoButton("edifice")}</div>`;
 }
 // What happened to a project this turn, for the log.
-function projectEvent(s, e) {
+// ``chosen`` has the moves of the players who could choose what to lose.
+function projectEvent(s, e, chosen, show) {
   const who = (i) => logName(s, i);
   if (e.kind === "built")
     return `<div class="log-note good"><b>${esc(e.name)} is built.</b> ${[...new Set(e.seats)].map(who).join(", ")} gained its reward.</div>`;
-  const losses = map(
-    e.penalties,
-    (p) =>
-      `<span>${who(p.seat)} ${p.card ? `lost ${cardChip(s, p.card)}` : p.coins ? `lost ${coinCount(p.coins)}` : p.tokens ? `lost ${map(p.tokens, (v) => warPoints(v))}` : `took ${p.debt} debt`}</span>`,
-  );
-  return `<div class="log-note bad"><b>${esc(e.name)} failed.</b> Pawns were left at the end of the Age. ${losses}</div>`;
+  const losses = [...e.penalties, ...chosen.map((m) => ({ ...m, card: m.name }))]
+    .filter((p) => show(p.seat))
+    .sort((a, b) => a.seat - b.seat);
+  const title = losses.some((p) => p.tokens) ? "Military tokens removed" : losses.some((p) => p.card) ? "Cards lost" : losses.some((p) => p.coins) ? "Coins lost" : "Debt taken";
+  const lost = (p) =>
+    p.card ? cardChip(s, p.card) : p.coins ? `−${coinCount(p.coins)}` : p.tokens ? `−${p.tokens.reduce((a, b) => a + b)} VP` : `${p.debt} debt`;
+  return `<div class="log-note bad"><p><b>${esc(e.name)} failed</b></p>${losses.length ? `<p>${title}</p>` : ""}${map(losses, (p) => `<p class="penalty"><span>${who(p.seat)}${p.note || ""}</span> <b>${lost(p)}</b></p>`)}</div>`;
 }

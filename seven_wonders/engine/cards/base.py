@@ -198,18 +198,6 @@ class Cost:
     coins: int = 0
     resources: Counter = field(default_factory=Counter)
 
-    @classmethod
-    def of(cls, *resources: Resource, coins: int = 0) -> 'Cost':
-        """Build a cost from positional resources plus optional coins.
-
-        Example: ``Cost.of(WOOD, WOOD, coins=2)``.
-        """
-        return cls(coins=coins, resources=Counter(resources))
-
-    @classmethod
-    def free(cls) -> 'Cost':
-        return cls()
-
     def __post_init__(self) -> None:
         # Normalise a plain mapping/iterable into a Counter for ergonomics.
         if not isinstance(self.resources, Counter):

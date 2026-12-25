@@ -59,6 +59,8 @@ function lastTurn(s) {
   const crowded = same.reduce((sum, e) => sum + e.moves.length, 0) > n + 2;
   return `<div class="ledger" role="status"><button type="button" class="last-turn${crowded ? " crowded" : ""}" data-cmd="history" aria-label="Last turn. Open the log"><b>Last turn</b>${map(Array.from({ length: n }), (_, k) => row((s.me + k) % n))}<span class="more">Full log ›</span></button>${unused}</div>`;
 }
+const playedFor = (e, m) =>
+  (e.covered?.includes(m.seat) ? " <em>bot played</em>" : "") + (e.timeout.includes(m.seat) ? " <em>ran out of time</em>" : "");
 // One line of the log: the choice first, then what it cost and what it gave.
 function logMove(s, e, m) {
   const change = e.changes.find((c) => c.seat === m.seat) || {};
@@ -86,10 +88,8 @@ function logMove(s, e, m) {
       )
     : "";
   const extra = m.sail ? `and moved a fleet` : m.kind === "discard" ? `for ${coinCount(3)}` : "";
-  const covered = e.covered?.includes(m.seat) ? " <em>bot played</em>" : "";
-  const late = e.timeout.includes(m.seat) ? " <em>ran out of time</em>" : "";
   return `<div class="move ${m.seat === mySeat(s) ? "mine" : ""}">${avatar(s.players[m.seat].avatar ?? m.seat)}<div>
- <p><b>${logName(s, m.seat)}</b> ${moveVerb(e, m)} ${moveObject(s, m)} ${extra}${m.freeze ? "and froze the hands, so nobody passed" : ""}${m.join ? ` ${pawn(e.age, true)}` : ""}${covered}${late}</p>
+ <p><b>${logName(s, m.seat)}</b> ${moveVerb(e, m)} ${moveObject(s, m)} ${extra}${m.freeze ? "and froze the hands, so nobody passed" : ""}${m.join ? ` ${pawn(e.age, true)}` : ""}${playedFor(e, m)}</p>
  ${gains || how ? `<p class="gains">${gains}${how ? `<span class="paid">${how}</span>` : ""}</p>` : ""}</div>
  ${change.balance == null ? "" : `<span class="after" title="Coins after this turn">${coinCount(change.balance)}</span>`}</div>`;
 }
@@ -99,6 +99,11 @@ function logChange(s, e, d) {
   const moved = e.moves.find((m) => m.seat === d.seat);
   // The 3 coins for a sold card are already on its line.
   const income = (d.income || 0) - (moved?.kind === "discard" && !moved.sail ? 3 : 0);
+  // A penalty and a returned token already have their own line.
+  const returned = [...(d.returned || [])];
+  for (const told of [...e.moves, ...(e.edifices || []).flatMap((p) => p.penalties || [])].filter((m) => m.seat === d.seat))
+    for (const v of told.tokens || (told.kind === "victory" ? [told.value] : []))
+      if (returned.includes(v)) returned.splice(returned.indexOf(v), 1);
   const bits = [
     ...sold.map(([from, , k]) => `${coinCount(k)} from ${logName(s, from, "you")}`),
     ...(income > 0 ? [`${coinCount(income)} from effects`] : []),
@@ -107,11 +112,11 @@ function logChange(s, e, d) {
   ];
   const lost = [
     ...(income < 0 ? [coinCount(-income)] : []),
-    ...(d.returned ? [map(d.returned, (v) => warPoints(v))] : []),
+    ...(returned.length ? [map(returned, (v) => warPoints(v))] : []),
     ...(d.debt ? [`${d.debt} debt`] : []),
   ];
   if (!bits.length && !lost.length) return "";
-  return `<div class="log-change ${d.seat === mySeat(s) ? "mine" : ""}"><b>${logName(s, d.seat)}</b> ${[bits.length && "received " + bits.join(", "), lost.length && (d.debt && !d.returned && income >= 0 ? "took " : "lost ") + lost.join(", ")].filter(Boolean).join(" and ")}</div>`;
+  return `<div class="log-change ${d.seat === mySeat(s) ? "mine" : ""}"><b>${logName(s, d.seat)}</b> ${[bits.length && "received " + bits.join(", "), lost.length && (d.debt && !returned.length && income >= 0 ? "took " : "lost ") + lost.join(", ")].filter(Boolean).join(" and ")}</div>`;
 }
 function logConflict(s, b, only) {
   const seats = b.active;
@@ -137,8 +142,15 @@ function logConflict(s, b, only) {
 }
 function logEvent(s, e, only) {
   const show = (i) => !only || only.includes(i);
+  // The failed project lists every penalty, also those that players chose one step later.
+  const failed = (x) => x.age === e.age && x.edifices?.some((p) => p.kind === "failed");
+  const chosen = s.journal
+    .filter((x) => x.decision === "penalty" && x.age === e.age)
+    .flatMap((x) => x.moves.map((m) => ({ ...m, note: playedFor(x, m) })));
   const moves =
-    e.decision === "draft"
+    e.decision === "penalty" && s.journal.some(failed)
+      ? ""
+      : e.decision === "draft"
       ? `<p>Everyone kept one Leader in secret${e.turn < 4 ? ` and passed the rest to the ${s.draft_direction}` : ""}.</p>`
       : e.decision === "tile"
         ? `<p>Everyone kept one Babel tile in secret and passed the rest to the right.${e.turn === 2 ? " The last tile is theirs too." : ""}</p>`
@@ -162,7 +174,7 @@ function logEvent(s, e, only) {
       .flatMap((p) => p.penalties || [])
       .filter((p) => p.card).length;
   return `<section class="turn"><h4>${eventTitle(e)}</h4>${moves}${changes}
- ${map(e.edifices || [], (p) => projectEvent(s, p))}
+ ${map(e.edifices || [], (p) => projectEvent(s, p, chosen, show))}
  ${e.tower ? towerEvent(s, e.tower) : ""}
  ${seaEvents(s, e, show)}
  ${map((e.unused || []).filter(([i]) => show(i)), (u) => `<p class="paid">${unusedPower(s, u)}.</p>`)}

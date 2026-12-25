@@ -14,7 +14,7 @@ GitHub runs all of these for every pull request and every push to `main`.
 | --- | --- |
 | `python3 -S -m unittest discover -s tests` | Rules, scores, privacy, saves, reconnects, AI agents, and that the C rules match the Python rules |
 | `python3 -S tests/playthroughs.py` | 400 complete games over all seat counts and expansion mixes |
-| `python3 -S tests/settings.py` | 15,984 combinations of room settings |
+| `python3 -S tests/settings.py` | Every combination of room settings |
 | `node tests/cards.mjs` | Card text, pictures and symbols, and the release list |
 | `node tests/replay.mjs` | Replays show the same cities as the games they came from |
 | `make -C training check` | The C rules, with memory and arithmetic checks |

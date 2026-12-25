@@ -54,7 +54,7 @@ class EdificeRules:
 
     def _reward(self, i: int, project: Project) -> None:
         self.players[i].add_edifice(project.edifice)
-        self._activate(i, project.edifice.effects)
+        self._activate(i, project.edifice.effects, card=project.edifice.name)
 
     def _finish_projects(self) -> None:
         for project in self.projects:

@@ -218,7 +218,7 @@ function showFrame(at) {
  <div class="replay-city" data-seat="${seat}">${cityView(s, frame.cities[seat], before)}${shipyardRow(s, seat)}</div>
  <aside class="replay-side">${standingsChart()}<div class="log-entries" aria-live="polite">${
    frame.event
-     ? logEvent(log, frame.event)
+     ? logEvent({ ...log, journal: [frame.event] }, frame.event)
      : `<section class="turn"><h4>Setup</h4>${map(frame.cities, (c, i) => `<div class="move">${avatar(g.players[i].avatar ?? i)}<div><p><b>${logName(g, i)}</b> ${esc(cityName(c.wonder))} · ${day(c.wonder_side)}</p></div><span class="after">${coinCount(c.coins)}</span></div>`)}</section>`
  }</div></aside>`;
   const slider = $("#replay input");

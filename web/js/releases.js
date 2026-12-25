@@ -2,6 +2,25 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.34.12",
+    date: "2026-12-25T17:29:00-05:00",
+    title: "Tidier pages",
+    notes: [
+      "On a phone, Cancel in Create game is no longer cut off.",
+      "Train an AI no longer scrolls sideways.",
+    ],
+  },
+  {
+    version: "1.34.11",
+    date: "2026-12-25T17:27:56-05:00",
+    title: "Every loss explained",
+    notes: [
+      "When you lose coins, you see every effect that takes them, what each one takes and what you have left.",
+      "Pressing a coin to take debt works again when you have a military defeat.",
+      "The log shows what a failed Edifice costs each player once, in one list.",
+    ],
+  },
+  {
     version: "1.34.10",
     date: "2026-12-25T17:19:36-05:00",
     title: "How sure a rating is",

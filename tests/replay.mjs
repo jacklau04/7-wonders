@@ -20,7 +20,8 @@ const games = JSON.parse(
   }),
 );
 const plain = (value) => JSON.parse(JSON.stringify(value));
-let steps = 0;
+let steps = 0,
+  penalties = 0;
 for (const game of games) {
   const [setup, ...frames] = replayFrames(game);
   assert.deepEqual(plain(setup.cities.map((c) => c.coins)), game.opening);
@@ -42,7 +43,18 @@ for (const game of games) {
     assert.doesNotMatch(logEvent(game, frame.event), /undefined|NaN|\[object/);
     steps++;
   });
+  // The log names each player once below a failed project, and never repeats the tokens.
+  for (const e of game.journal)
+    for (const p of (e.edifices || []).filter((p) => p.kind === "failed")) {
+      const later = game.journal.filter((x) => x.decision === "penalty" && x.age === e.age);
+      const log = [e, ...later].map((x) => logEvent(game, x)).join("");
+      const paid = p.penalties.length + later.flatMap((x) => x.moves).length;
+      assert.equal(log.match(/class="penalty"/g)?.length || 0, paid);
+      if (p.penalties.some((x) => x.tokens)) assert.doesNotMatch(log, /class="log-change[^>]*>(?:(?!<\/div>).)* lost <span class="war-points/);
+      penalties += paid;
+    }
   assert.deepEqual(plain(frames.at(-1).points), game.cities.map((c) => c.score_breakdown.total));
   assert.deepEqual(plain(frames.at(-1).event.points), plain(frames.at(-1).points));
 }
+assert.ok(penalties);
 console.log(`Verified ${steps} replay steps in ${games.length} games.`);

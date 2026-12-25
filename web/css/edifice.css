@@ -617,9 +617,11 @@ button.last-turn:hover:not(:disabled) {
 .log-note.bad {
   border-color: var(--bad);
 }
-.log-note > span {
-  display: block;
-  margin-top: 0.25rem;
+.log-note .penalty {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 18rem;
 }
 .log-war h4 {
   position: static;

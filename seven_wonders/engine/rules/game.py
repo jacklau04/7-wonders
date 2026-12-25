@@ -9,7 +9,7 @@ matters for the direction hands are passed and for side-specific trade discounts
 from __future__ import annotations
 
 import itertools
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import dataclass, replace
 from typing import Callable, Dict, Generator, List, Optional, Sequence, Tuple
 
@@ -127,6 +127,7 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
         self.teams = False  # seats 0-1, 2-3 and 4-5 play as partners
         self.frozen_passing = False  # Esteban: the hands stay where they are after this turn
         self.losses = Counter()
+        self.loss_causes = defaultdict(list)  # what each seat's loss is made of, for the player who pays it
         self.token_choices = {}
         self.question = ''  # what a CHOICE decision asks
         self.transfers = []
@@ -477,13 +478,17 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
                 else:
                     city.tokens.remove(choices[0])
 
+    def _owe(self, i: int, coins: int, cause: Dict[str, object]) -> None:
+        self.losses[i] += coins
+        self.loss_causes[i].append(dict(cause, coins=coins))
+
     def _flush_pending(self) -> None:
         """Resolve queued cross-player build effects (end of turn: gains, then losses)."""
         pending, self._pending = self._pending, []
         if not self.legacy_rules:
             from seven_wonders.engine.effects.library import PlunderPer
             pending.sort(key=lambda pair: isinstance(pair[1], (Plunder, PlunderPer)))
-        for ctx, effect in pending:
+        for ctx, effect, cause in pending:
             if self.player_choices and ctx.debt_tokens and isinstance(effect, (Plunder, PlunderPer)):
                 # Only voluntary payments can become debt. Fixed debt stays mandatory.
                 before = [(p.coins, p.debt) for p in self.players]
@@ -491,7 +496,7 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
                 for i, (p, (coins, debt)) in enumerate(zip(self.players, before)):
                     owed = coins - p.coins + p.debt - debt
                     if owed:
-                        self.losses[i] += owed
+                        self._owe(i, owed, cause)
                         p.coins, p.debt = coins, debt
             else:
                 # Reserve grants (including cashing in defeats) are income.
@@ -551,9 +556,9 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
             else:
                 self._return_tokens(i)
         if card.name == 'Arsinoe':
-            self._pending.append((self.context(i), Plunder(self.age)))
+            self._pending.append((self.context(i), Plunder(self.age), dict(seat=i, card=card.name)))
         source = -2 if self.revised_effects and card.name == "Solomon" else CARD
-        self._activate(i, card.effects, source)
+        self._activate(i, card.effects, source, card=card.name)
         self._income(i, self.build_event(card, via_chain, pay))
         if card.pays_stage:
             self._build_stage(i, *self.cash_stage(i, option), card, pay)
@@ -587,17 +592,19 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
         p = self.players[i]
         return p.has('Berenice') and getattr(p, 'bonus_stamp', None) != (self.age, self.turn, self.decision)
 
-    def _activate(self, i: int, effects, source: int = OWN_STAGE) -> None:
+    def _activate(self, i: int, effects, source: int = OWN_STAGE, **cause) -> None:
         """Trigger the build-time effects of a newly built card or wonder stage.
 
         ``source`` places owed discard builds in the Wonder Pack FAQ's order: a board's own stages
         (Halicarnassus, then the Great Wall by their ``priority``), stages the Manneken Pis copies,
         cards (Solomon), then copied leaders (the Courtesans' Guild).
+        ``cause`` names the card or the stage, so players can see why they lose coins.
         """
         player = self.players[i]
+        cause = dict(seat=i, **cause)
         ctx = self.context(i)
         for effect in effects:
-            self._activate_fleet(i, effect)
+            self._activate_fleet(i, effect, cause)
             if getattr(self, '_payouts', None) is not None:
                 self._payouts.append((i, effect, ctx))
             else:
@@ -617,7 +624,7 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
             for _ in range(effect.leader_draws()):  # Rome B: draw leaders from the box now
                 if self.leader_box:
                     player.leaders_hand.append(self.leader_box.pop())
-            self._pending.append((ctx, effect))  # cross-player: deferred to end of turn
+            self._pending.append((ctx, effect, cause))  # cross-player: deferred to end of turn
 
     def _do_wonder(
         self, i: int, card: Card, split: Optional[Tuple[int, int]] = None, option: Optional[int] = None
@@ -645,11 +652,11 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
         # pile, so Halicarnassus / Solomon cannot build it later.
         if player.has('Octavia'):
             self._gain(i, 2)
-            self._pending.append((self.context(i), Plunder(1)))
+            self._pending.append((self.context(i), Plunder(1), dict(seat=i, card='Octavia')))
         if player.free_fleets():  # Lost Island
             player.pending_fleets.append(1)
         copied = player.wonder.stages[slot].copy is not None
-        self._activate(i, stage.effects, COPIED_STAGE if copied else OWN_STAGE)
+        self._activate(i, stage.effects, COPIED_STAGE if copied else OWN_STAGE, stage=slot + 1)
         self._income(i, BuildEvent(None, traded=pay.traded, neighbours_traded=(_sides(pay) + (len(pay.free_sides) if self.revised_effects else 0))))
 
     def _do_discard(self, i: int, card: Card, sail: bool = False) -> None:
@@ -680,7 +687,7 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
         else:
             player.coins -= self.build_tax(card)
         player.add_card(card)
-        self._activate(i, card.effects, CARD)
+        self._activate(i, card.effects, CARD, card=card.name)
         self._income(i, BuildEvent(card.color.value))
 
     def _olympia(self, player, card):
@@ -1190,6 +1197,7 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
                     self.players[i].coins -= pay
                     self.players[i].debt += self.losses[i] - pay
             self.losses.clear()
+            self.loss_causes.clear()
             self.tick += 1
 
     def _power_steps(self) -> AgeSteps:
@@ -1247,7 +1255,7 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
                     if options:
                         card = (yield self._ask(DecisionKind.COPY_LEADER, {i: options}))[i].card
                         player.add_copied_leader(card)
-                        self._activate(i, card.effects, COPIED_LEADER)
+                        self._activate(i, card.effects, COPIED_LEADER, card='Courtesans Guild')
                         if card.pays_stage:
                             guild = next(c for c in player.cards if any(e.leader_copies() for e in c.effects))
                             yield from self._cash_steps(i, guild)

@@ -516,7 +516,7 @@ document.addEventListener("click", async (e) => {
       return api("pick", { index: +arg + freezing * s.actions.length });
     case "lossPlan": {
       lossPlan = { step: s.step, debt: +arg };
-      const box = main.querySelector(".loss"),
+      const box = main.querySelector(".settle.loss"),
         at = [...box.querySelectorAll(".loss-tokens button")].indexOf(document.activeElement);
       box.outerHTML = lossChoice(s);
       main.querySelectorAll(".loss-tokens button")[at]?.focus();

@@ -135,8 +135,8 @@ class Consistency(unittest.TestCase):
     def test_berenice_once_on_multiple_grants(self):
         self.players[1].add_card(self.card("Berenice"))
         self.game._pending = [
-            (self.game.context(0), Grant(1)),
-            (self.game.context(2), Grant(1)),
+            (self.game.context(0), Grant(1), {}),
+            (self.game.context(2), Grant(1), {}),
         ]
         self.game._flush_pending()
         self.assertEqual(self.players[1].coins, 13)
@@ -232,7 +232,7 @@ class Consistency(unittest.TestCase):
         game = self.game
         player = self.players[2]
         player.coins = 0
-        game._pending = [(game.context(0), Plunder(1)), (game.context(1), Grant(1))]
+        game._pending = [(game.context(0), Plunder(1), {}), (game.context(1), Grant(1), {})]
         game._flush_pending()
         self.assertEqual((player.coins, player.debt), (0, 0))
 
@@ -268,7 +268,7 @@ class Consistency(unittest.TestCase):
         game = self.game
         game.player_choices = True
         self.players[2].coins = 0
-        game._pending = [(game.context(0), Plunder(2))]
+        game._pending = [(game.context(0), Plunder(2), {})]
         game._flush_pending()
         steps = game._settlement_steps()
         choice = next(steps)

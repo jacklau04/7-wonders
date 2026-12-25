@@ -11,7 +11,7 @@ from seven_wonders.engine.bots.baselines import GreedyAgent
 from seven_wonders.engine.bots.leader_values import LEADER_VALUES
 from seven_wonders.engine.cards.base import Cost
 from seven_wonders.engine.effects.base import BuildEvent
-from seven_wonders.engine.effects.library import CashDefeats, GainToken, Plunder, PlunderPer, _targets
+from seven_wonders.engine.effects.library import CashDefeats, GainToken, _targets
 from seven_wonders.engine.rules.actions import Action
 from seven_wonders.engine.rules.armada import COINS, ISLANDS, TAX, TRACKS
 from seven_wonders.engine.rules.armada import POINTS as FLEET_POINTS
@@ -84,7 +84,6 @@ POWERS = dict(
     discard_build=lambda e: e.discard_builds(),
     leader_build=lambda e: e.extra_recruits(),
     entomb_leader=lambda e: e.leader_entombs(),
-    loss=lambda e: isinstance(e, (Plunder, PlunderPer)) or e.pirates(),
     war=lambda e: e.war_choice(),
     copy_leader=lambda e: e.leader_copies(),
     give=lambda e: e.leader_swaps(),
@@ -509,9 +508,11 @@ class Table(Session):
         g, decision = self.env.game, self.env.decision.value
         if decision == "choice":
             decision = g.question
+        if decision == "loss":
+            return list(g.loss_causes[i])
         if decision != "victory" and decision not in POWERS:
             return []
-        others = decision in ("loss", "victory", "give")
+        others = decision in ("victory", "give")
         for event in reversed(self.journal):
             if event["age"] != g.age:
                 break
@@ -526,21 +527,12 @@ class Table(Session):
                 elif kind == "wonder":
                     stage = player.stages_built[player.built_slots.index(m["stage"] - 1)]
                     asks = any(map(POWERS[decision], stage.effects))
-                    if decision == "loss" and player.has("Octavia"):
-                        found.append(dict(seat=seat, card="Octavia"))
                 else:
                     # The Courtesans Guild asks for the Leader it copied.
                     cards = [self.cards[name], *(player.copied_leaders if name == "Courtesans Guild" else [])]
-                    asks = name == "Arsinoe" and others or any(POWERS[decision](e) for c in cards for e in c.effects)
+                    asks = any(POWERS[decision](e) for c in cards for e in c.effects)
                 if asks:
                     found.append(dict(seat=seat, **(dict(stage=m["stage"]) if kind == "wonder" else dict(card=name))))
-            if decision == "loss":
-                for toll in event.get("fleets", []):
-                    if toll.get("tax"):
-                        found += [dict(seat=seat, fleet="yellow") for seat in toll["seats"]]
-                    elif "island" in toll and any(e.pirates() for e in self.cards[toll["island"]].effects):
-                        found.append(dict(seat=toll["seat"], card=toll["island"]))
-                found = [c for c in found if c["seat"] != i]
             if found:
                 return found
         return []
@@ -1048,7 +1040,7 @@ class Table(Session):
             c["plenty"] = sorted({s[0] for s in c["production"] if c["production"].count(s) >= PLENTY})
             for key in ("production", "trade_production"):
                 c[key] = [s for k, s in enumerate(c[key]) if len(s) > 1 or s[0] not in c["plenty"] or s not in c[key][:k]]
-            c["tiles_laid"], c["tiles_left"] = player.tiles_laid, len(player.tiles)
+            c["tiles_laid"] = player.tiles_laid
             c["edifice_debt"] = sum(player.edifice_debt)
             c["passes_defeats"] = player.redirects_defeats()
             if player.shipyard:

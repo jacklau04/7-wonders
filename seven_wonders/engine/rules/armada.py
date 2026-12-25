@@ -173,7 +173,7 @@ class ArmadaRules:
             self._explorers.append((ISLANDS[space], i))
         return True
 
-    def _activate_fleet(self, i: int, effect) -> None:
+    def _activate_fleet(self, i: int, effect, cause: Dict[str, object]) -> None:
         """The Armada part of a newly built effect."""
         player = self.players[i]
         if player.shipyard is None:
@@ -186,14 +186,14 @@ class ArmadaRules:
         if effect.boards():
             self.players[(i + effect.boards()) % self.n].boarded_by.append(i)
         if effect.pirates():
-            self._pirates.append(i)
+            self._pirates.append(cause)
         if effect.draws_island() and self.island_decks[effect.draws_island()]:
             self._settle_island(i, self.island_decks[effect.draws_island()].pop())
 
     def _settle_island(self, i: int, card: Card) -> None:
         self.players[i].add_island(card)
         self.fleet_events.append(dict(seat=i, island=card.name))
-        self._activate(i, card.effects, -1)
+        self._activate(i, card.effects, -1, card=card.name)
 
     def _fleet_steps(self):
         """Free moves of a fleet of choice, then exploration, until nothing is owed."""
@@ -241,15 +241,19 @@ class ArmadaRules:
             if player.shipyard is None or player.immune_to_tolls():
                 continue
             level = LEVEL[player.fleets['yellow']]
-            owed = max(0, top - level) if top and i not in owners else 0
-            owed += level * sum(pirate != i for pirate in self._pirates)
+            tolls = []
+            if top > level and i not in owners:
+                first, *others = sorted(owners)
+                tolls.append((top - level, dict(seat=first, others=others, fleet='yellow', tax=top, level=level)))
+            if level:
+                tolls += [(level, dict(cause, level=level)) for cause in self._pirates if cause['seat'] != i]
             if 'cities' in self.expansions:
-                if owed:
-                    self.losses[i] += owed
-            elif owed := min(owed, player.coins):
+                for coins, cause in tolls:
+                    self._owe(i, coins, cause)
+            elif owed := min(sum(coins for coins, _ in tolls), player.coins):
                 player.coins -= owed
                 paid.append((i, owed))
-        self.fleet_events.append(dict(tax=top, seats=sorted(owners), pirates=self._pirates, paid=paid))
+        self.fleet_events.append(dict(tax=top, seats=sorted(owners), pirates=[cause['seat'] for cause in self._pirates], paid=paid))
         self._taxes, self._pirates = [], []
         yield from self._settlement_steps()
 

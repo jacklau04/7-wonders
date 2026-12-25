@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass
-from typing import Any, Callable, Dict, Generator, List, Mapping, Optional, Sequence
+from typing import Any, Dict, Generator, List, Mapping, Optional, Sequence
 
 from seven_wonders.engine.bots import BOTS
 from seven_wonders.engine.bots.base import Agent
@@ -100,7 +100,7 @@ class Deal:
             raise ValueError(f'seat {seat}: {action.kind.value} {action.card.name} is not legal')
 
     def _run(self, rng: random.Random) -> Decisions:
-        """The whole game: deal each Age and pass on its decisions."""
+        """The whole game: deal each Age and pass its decisions on."""
         game = self.game
         if self.content.edifices:
             game.set_projects([rng.choice([e for e in self.content.edifices if e.age == age]) for age in (1, 2, 3)])
@@ -117,24 +117,11 @@ class Deal:
             if age > game.last_age:
                 break
             if self.leaders:
-                yield from self._relay(game.recruit_steps(age), lambda point: point.kind is not DecisionKind.RECRUIT)
+                yield from game.recruit_steps(age)
             deck = build_age_deck(self.content, age, game.n, rng, game.rules.extra_guilds)
             self.decks[age] = [c.name for c in deck]
-            yield from self._relay(game.age_steps(age, deal_hands(deck, game.n)), lambda point: True)
+            yield from game.age_steps(age, deal_hands(deck, game.n))
         game.phase = Phase.FINISHED
-
-    def _relay(self, steps: Decisions, public: Callable[[DecisionPoint], bool]) -> Decisions:
-        """Pass decisions on, and add the public ones to the history that every seat sees."""
-        try:
-            point = next(steps)
-            while True:
-                actions = yield point
-                if public(point):
-                    moves = [(actions[i].kind, actions[i].card.name) if i in actions else None for i in range(self.game.n)]
-                    self._observations.record(point.age, point.turn, moves)
-                point = steps.send(actions)
-        except StopIteration:
-            return
 
 
 class Session:

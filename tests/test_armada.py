@@ -128,6 +128,19 @@ class Fleets(unittest.TestCase):
         point = next(g._toll_steps())
         self.assertEqual((point.kind, sorted(point.options)), (DecisionKind.LOSS, [1, 2, 3]))
 
+    def test_a_loss_names_the_tax_and_each_pirate(self):
+        g = game(expansions=ALL)
+        g.players[0].fleets["yellow"] = 5
+        g.players[2].fleets["yellow"] = 3
+        g.advance(0, "yellow")  # tax 4
+        g._activate(1, CONTENT.card("Pirate Crew").effects, card="Pirate Crew")
+        next(g._toll_steps())
+        self.assertEqual(g.losses[2], 4)
+        self.assertEqual(g.loss_causes[2], [
+            dict(seat=0, others=[], fleet="yellow", tax=4, level=2, coins=2),
+            dict(seat=1, card="Pirate Crew", level=2, coins=2),
+        ])
+
     def test_far_trade(self):
         g = game(5)
         g.players[0].add_card(CONTENT.card("Eastern Emporium"))

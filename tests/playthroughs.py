@@ -72,7 +72,11 @@ def run(seed, coverage):
             elif decision not in ("loss", "victory", "choice", "tile"):
                 coverage["cards"].update(hand)
             else:
-                assert not table.view(i, {})["hand"]
+                view = table.view(i, {})
+                assert not view["hand"]
+                if decision == "loss":
+                    asked = view["actions"][0]
+                    assert sum(c["coins"] for c in view["causes"]) == asked["value"] + asked["debt"]
             if decision == "play":
                 assert len(hand) == 7 + extra - game.turn
                 if len(hand) > len(set(hand)):

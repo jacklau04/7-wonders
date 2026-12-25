@@ -37,7 +37,6 @@ const {
   cityScores,
   savedScores,
   lossChoice,
-  decisionNote,
   paintedScenes,
   cardLines,
   plain,
@@ -67,7 +66,7 @@ const {
     read("web/js/scores.js"),
     read("web/js/log.js"),
     read("web/js/table.js"),
-    "({card,stats,stageSymbols,prints,cityView,choicesFor,standings,scienceLine,scienceSteps,priceTag,hintText,cardActions,cityScores,savedScores,lossChoice,decisionNote,paintedScenes,cardLines,plain,details,boardNotes,stageForms,projectFacts,projectArt,navalNow,conflictWith})",
+    "({card,stats,stageSymbols,prints,cityView,choicesFor,standings,scienceLine,scienceSteps,priceTag,hintText,cardActions,cityScores,savedScores,lossChoice,paintedScenes,cardLines,plain,details,boardNotes,stageForms,projectFacts,projectArt,navalNow,conflictWith})",
   ].join("\n"),
   {
     state,
@@ -233,23 +232,21 @@ assert.match(
   hintText({ reason: "coins", short: 1, cost: 3 }),
   /1 more coin needed/,
 );
-assert.match(
-  lossChoice({ decision: "loss", actions: [{ value: 1, debt: 1, index: 0 }] }),
-  /1 debt/,
-);
-assert.match(
-  decisionNote({
-    me: 0,
-    decision: "loss",
-    cards: { Octavia: { color: "white" } },
-    players: [{ name: "Ann" }, { name: "Bo" }],
-    reserve: [],
-    hand: [],
-    actions: [{ value: 1 }],
-    causes: [{ seat: 1, card: "Octavia" }, { seat: 1, stage: 2 }],
-  }),
-  /Bo’s .*Octavia.* and Bo’s Wonder stage II make you lose coins/,
-);
+{
+  const words = (html) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  const loss = (causes, actions) =>
+    words(lossChoice({ me: 0, step: 1, decision: "loss", cards: {}, players: [{ name: "Ann" }, { name: "Bo" }, { name: "Cy" }], cities: [{ coins: 18 }], causes, actions }));
+  const two = loss(
+    [{ seat: 1, fleet: "yellow", tax: 4, level: 2, coins: 2 }, { seat: 2, card: "Pirate Crew", level: 2, coins: 2 }],
+    [{ value: 4, debt: 0, index: 0 }, { value: 3, debt: 1, index: 1 }],
+  );
+  assert.match(two, /Bo · Yellow fleet Tax 4 − your commercial level 2 −.*2.*Cy · Pirate Crew Your commercial level 2 −.*2.*Total −.*4.*Balance 18 →.*14/);
+  const one = loss([{ seat: 1, stage: 2, coins: 2 }], [{ value: 1, debt: 1, index: 0 }]);
+  assert.match(one, /Bo · Wonder stage II.*Balance 18 →.*17.*1 debt/);
+  assert.doesNotMatch(one, /Total/);
+}
+assert.match(plain("1 VP / coins (neighbours), up to 10"), /up to 10 points/);
+assert.ok(read("web/js/card-data.js").includes("1 VP / coins (neighbours), up to 10"));
 const finalCity = {
   name: "Test",
   coins: 5,

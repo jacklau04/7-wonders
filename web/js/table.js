@@ -317,13 +317,9 @@ function skipButton(s) {
 const isSpecialDecision = (s) =>
   s.actions.length > 0 && !["draft", "recruit", "play", "last_card"].includes(s.decision);
 // Which card or Wonder stage asks for this decision.
+const causeName = (s, { card, stage }) => (stage ? `Wonder stage ${["", "I", "II", "III", "IV"][stage]}` : cardChip(s, card));
 const causeText = (s) =>
-  s.causes
-    .map(({ seat, card, stage, fleet }) => {
-      const what = fleet ? `${fleet} fleet` : stage ? `Wonder stage ${["", "I", "II", "III", "IV"][stage]}` : cardChip(s, card);
-      return `${seat === s.me ? "Your" : esc(s.players[seat].name) + "’s"} ${what}`;
-    })
-    .join(" and ");
+  s.causes.map((c) => `${c.seat === s.me ? "Your" : esc(s.players[c.seat].name) + "’s"} ${causeName(s, c)}`).join(" and ");
 // Why you are asked, and whether you must choose.
 function decisionNote(s) {
   const cause = causeText(s) || "An effect";
@@ -333,7 +329,7 @@ function decisionNote(s) {
     discard_build: `${cause} lets you build one discarded card for free.`,
     leader_build: `${cause} lets you recruit one more Leader now. You pay its cost.${tooDear.length ? ` You cannot afford ${tooDear.map(esc).join(", ")}.` : ""}`,
     entomb_leader: `${cause} makes you bury one of your Leaders. You lose its effect and score twice its cost.`,
-    loss: `${cause} ${s.causes.length > 1 ? "make" : "makes"} you lose coins.`,
+    loss: "Press a coin to take 1 debt instead.",
     victory: `${cause} makes you return one victory token.`,
     penalty: `${esc(project?.name || "The project")} failed and you have no pawn on it, so you must lose ${s.actions[0].tokens ? "two victory tokens" : "one of these cards"}.`,
     tile: "Keep one tile and pass the rest to the right. Later you can discard a card to lay a tile, which changes the rules for everyone.",
@@ -350,6 +346,17 @@ function decisionNote(s) {
 const answerButtons = (s) =>
   `<section class="settle"><h3>Choose one</h3>${map(s.actions, (a) => btn(s.pick === a.index ? `<em>✓ Chosen</em>${esc(a.label)}` : esc(a.label), "pick:" + a.index, "action", s.pick === a.index))}</section>`;
 let lossPlan = {};
+// Every effect that takes coins, what each one takes, and what stays in the treasury.
+function lossParts(s, lost, paid) {
+  const row = (label, value, look = "") => `<div class="${look}"><dt>${label}</dt><dd>${value}</dd></div>`;
+  const parts = s.causes.map((c) => {
+    const who = [c.seat, ...(c.others || [])].map((i) => esc(s.players[i].name)).join(" and ");
+    const why = c.tax ? `Tax ${c.tax}${c.level ? ` − your commercial level ${c.level}` : ""}` : c.level ? `Your commercial level ${c.level}` : "";
+    return row(`${who} · ${c.fleet ? "Yellow fleet" : causeName(s, c)}${why && `<small>${why}</small>`}`, `−${coinCount(c.coins)}`);
+  });
+  const { coins } = s.cities[s.me];
+  return `<dl class="loss-parts">${parts.join("")}${parts.length > 1 ? row("Total", `−${coinCount(lost)}`, "sum") : ""}${row("Balance", `${coins} → ${coinCount(coins - paid)}`, parts.length > 1 ? "" : "sum")}</dl>`;
+}
 function lossChoice(s) {
   const button = (a, content, look) =>
     btn(s.pick === a.index ? `<em>✓ Chosen</em>${content}` : content, "pick:" + a.index, look, s.pick === a.index);
@@ -371,7 +378,7 @@ function lossChoice(s) {
       next = now.debt + (debt ? -1 : 1);
     return `<button type="button" class="${debt ? "owed" : "paid-coin"}" data-cmd="lossPlan:${next}" ${ways.some((a) => a.debt === next) ? "" : "disabled"} aria-label="${debt ? "1 debt. Pay 1 coin instead" : "1 coin. Take 1 debt instead"}">${debt ? "−1" : piece("coin", "")}</button>`;
   });
-  return `<section class="settle loss">${ways.length > 1 ? `<div class="loss-tokens">${tokens.join("")}</div><p>Press a coin to take 1 debt instead.</p>` : ""}${button(now, `<b>${price}${now.debt ? ` (−${now.debt} VP)` : ""}</b>`, "action")}</section>`;
+  return `<section class="settle loss">${lossParts(s, lost, now.value)}<div class="loss-tokens">${tokens.join("")}</div>${button(now, `<b>${price}${now.debt ? ` (−${now.debt} VP)` : ""}</b>`, "action")}</section>`;
 }
 function effects(s, prev) {
   if (
