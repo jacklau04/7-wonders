@@ -2,7 +2,7 @@
 # To invite friends from anywhere, use compose.tailscale.yaml instead.
 services:
   game:
-    image: ghcr.io/jacklau04/7-wonders:latest
+    image: ghcr.io/itsjacklau/7-wonders:latest
     ports:
       - "${GAME_BIND:-127.0.0.1}:${GAME_PORT:-4174}:4174"
     environment:

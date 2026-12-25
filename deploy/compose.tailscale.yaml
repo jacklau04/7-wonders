@@ -28,7 +28,7 @@ services:
     restart: unless-stopped
 
   game:
-    image: ghcr.io/jacklau04/7-wonders:latest
+    image: ghcr.io/itsjacklau/7-wonders:latest
     network_mode: service:tailscale
     depends_on: [tailscale]
     environment:

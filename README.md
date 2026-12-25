@@ -21,7 +21,7 @@ On a Mac you can double-click a file in [deploy/mac](deploy/mac/) instead.
 **On a NAS or VPS**, one file runs the game with Docker and gives friends a private address through Tailscale:
 
 ```sh
-curl -O https://raw.githubusercontent.com/jacklau04/7-wonders/main/deploy/compose.tailscale.yaml
+curl -O https://raw.githubusercontent.com/itsjacklau/7-wonders/main/deploy/compose.tailscale.yaml
 docker compose -f compose.tailscale.yaml up -d
 docker compose -f compose.tailscale.yaml logs tailscale    # shows a link to sign in, once
 ```

@@ -1,5 +1,5 @@
 // Train an AI: how to teach a network with the kit in training/, on your own computer.
-const kitAddress = "https://github.com/jacklau04/7-wonders";
+const kitAddress = "https://github.com/itsjacklau/7-wonders";
 const kitGuide = kitAddress + "/tree/main/training#readme";
 const learning = [
   ["It plays itself", "Thousands of games at once, with every seat played by the same network."],

@@ -52,7 +52,7 @@ To do it every night at 5, add this line with `crontab -e`, or put the commands 
 0 5 * * * cd /path/to/folder && docker compose -f compose.tailscale.yaml pull -q && docker compose -f compose.tailscale.yaml up -d
 ```
 
-[Packages](https://github.com/jacklau04/7-wonders/pkgs/container/7-wonders) lists the newest image. **Version history** at the bottom of the lobby shows what your server runs.
+[Packages](https://github.com/itsjacklau/7-wonders/pkgs/container/7-wonders) lists the newest image. **Version history** at the bottom of the lobby shows what your server runs.
 
 ## On your computer, with Tailscale
 
