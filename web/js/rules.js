@@ -32,7 +32,7 @@ const rulebooks = {
 let film = "";
 const filmParts = { armada: ["Armada", 11.3], edifice: ["Edifice", 157.1], babel: ["Tower of Babel", 224.1], end: ["End of an Age", 281.1] };
 const filmButton = (part) =>
-  film ? `<button type="button" class="watch-film" data-cmd="film:${part}">▶ Watch how it works</button>` : "";
+  film ? `<button type="button" class="watch-film" data-cmd="film:${part}">▶ Watch</button>` : "";
 function playFilm(part) {
   if (!$("#film")) {
     modal(`<div class="film"><h2>Armada, Edifice and Babel</h2><video id="film" controls playsinline preload="metadata" poster="${film}.jpg" src="${film}.mp4"><track kind="captions" srclang="en" label="English" src="${film}.vtt"></video>
@@ -44,6 +44,12 @@ function playFilm(part) {
   video.currentTime = filmParts[part]?.[1] || 0;
   video.play().catch(() => {});
 }
+// One picture for each part of the film. How to play, Rulebooks and Create game show it.
+const filmAbout = { armada: "Fleets, islands and the naval battle", edifice: "Projects the whole table builds", babel: "Tiles that change the rules", end: "What is scored, and in which order" };
+const filmList = () =>
+  film
+    ? `<section class="films" aria-label="Videos">${map(Object.entries(filmParts), ([k, [title]]) => `<button type="button" data-cmd="film:${k}"><img src="/film/${k}.jpg" alt=""><span><b>${title}</b>${filmAbout[k]}</span></button>`)}</section>`
+    : "";
 const chapter = (id, title, body) =>
   `<section class="chapter" id="rules-${id}"><h3>${title}</h3>${body}${rulebooks[id] ? `<p class="rulebooks">${map(Object.entries(rulebooks[id]), ([name, link]) => `<a target="_blank" rel="noopener" href="${link}">${name} (PDF) ↗</a>`)}</p>` : ""}</section>`;
 const cardColors = [
@@ -168,5 +174,5 @@ const chapters = {
   ],
 };
 function rulesPage() {
-  return `${film ? `<button type="button" class="film-card" data-cmd="film:start"><img src="${film}.jpg" alt=""><span><strong>▶ Watch: Armada, Edifice and Babel</strong>How the naval battle, the projects and the tower work, in 5 minutes</span></button>` : ""}<nav class="chapter-links" aria-label="Chapters">${map(Object.entries(chapters), ([k, [title]]) => btn(title, "chapter:" + k))}</nav>${map(Object.entries(chapters), ([k, [title, body]]) => chapter(k, title, body()))}`;
+  return `${filmList()}<nav class="chapter-links" aria-label="Chapters">${map(Object.entries(chapters), ([k, [title]]) => btn(title, "chapter:" + k))}</nav>${map(Object.entries(chapters), ([k, [title, body]]) => chapter(k, title, body()))}`;
 }

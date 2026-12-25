@@ -1,18 +1,15 @@
-// Music and effects. Decoding whole files also works in Safari, whose audio
-// element needs range requests that this server does not answer.
+// Music, effects and the Leaders' voices, decoded as whole files.
 const sound = {
-  music: true,
-  effects: true,
+  on: true,
   voices: true,
+  // Quiet until someone asks for them in this browser.
+  music: false,
+  effects: false,
   volume: 0.5,
   track: "follow",
-  // Silent until someone asks for sound in this browser.
-  on: false,
 };
 try {
-  Object.assign(sound, JSON.parse(localStorage.getItem("sound")) || {
-    on: localStorage.getItem("table-sound") === "yes",
-  });
+  Object.assign(sound, JSON.parse(localStorage.getItem("sound")));
 } catch {}
 const tracks = {
   follow: ["Follow the game", "One piece for the lobby and one for each Age"],
@@ -71,12 +68,11 @@ async function playEffect(name) {
   } catch {}
 }
 // One Leader at a time. A new one interrupts the last.
-let speaking;
+let speaking, lastSpeaker;
 async function speak(name) {
-  const [line] = leaderLines[name] || [];
-  if (!line) return;
-  notify(`${name}: “${line}”`);
-  if (!openSpeakers()) return;
+  if (!leaderLines[name]) return;
+  if (!sound.on || !sound.voices || !openSpeakers()) return;
+  lastSpeaker = name;
   try {
     const buffer = await clip(`../voices/${name.toLowerCase()}.mp3`),
       level = speakers.createGain(),

@@ -1,0 +1,49 @@
+# Design playbook
+
+How every screen looks, and why. Change the look in one place, `web/css/theme.css`, and use its names everywhere else.
+
+## The rules
+
+1. **Light and quiet.** The page is light gray and panels are white with a thin border. Color belongs to the cards, the pieces and the one thing to do next.
+2. **One main button.** A screen has at most one filled button. Every other button is white with a border.
+3. **One height.** Buttons, menus and text fields are `--control` (36px) tall. Under a finger they are 40px or more.
+4. **Three weights.** `--regular` for text, `--medium` for names and controls, `--strong` for titles and totals. Nothing is bolder.
+5. **Same kind, same size.** Tiles and cards in a row are equally wide and tall, and their icons are equally large.
+6. **Few words.** Show a symbol the player knows, and put its name in the tooltip and in the text for screen readers. Leave a box out when it has nothing to say.
+7. **The Wonder is in the middle.** Resources, yellow, red, green and blue cards stand above it. Black cards and Leaders are on its left and guilds on its right, with the same space on both sides.
+
+## Text sizes
+
+| Name | Size | For |
+| --- | --- | --- |
+| `--text-xs` | 12px | Labels |
+| `--text-sm` | 13px | Secondary text |
+| `--text-md` | 14px | Text and controls |
+| `--text-lg`, `--text-xl` | 15, 16px | Important text, section titles |
+| `--text-2xl`, `--text-3xl` | 18, 22px | Window titles |
+| `--text-4xl` | 26px | Page titles |
+
+Sizes are in `rem`. They stay the same on every laptop and grow only on larger screens.
+
+## Colors
+
+| Name | For |
+| --- | --- |
+| `--page`, `--surface`, `--surface-3` | The page, panels, and quiet fills |
+| `--text`, `--text-2`, `--label` | Text, secondary text, labels |
+| `--accent`, `--accent-soft` | The main button, and what is selected |
+| `--good`, `--good-soft` | A gain |
+| `--bad`, `--bad-soft` | A loss, a price you cannot pay, or a button that deletes |
+| `--go`, `--bad-deep` | Filled green and red, with `--on-deep` words |
+
+Text needs a contrast of at least 4.5 to 1. Cards, boards and tokens keep the colors they are printed in.
+
+## Space and corners
+
+Leave 8px between controls, 12px between cards and 20px between sections. Corners are `--r-m` on controls, `--r-l` on panels and `--r-xl` on windows. Use `--lift-1` for panels and `--lift-3` for windows.
+
+## Before you add something
+
+- Does the player need it to decide something now? If not, put it in How to play or leave it out.
+- Is there already a class for it? Start with `.actions`, `.tile`, `.roomline`, `.filters`, `.chip` and `.settings`.
+- Look at it at 1280×720, 1440×900, 1920×1080 and on a phone 390px wide.

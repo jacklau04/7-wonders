@@ -2,6 +2,18 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.28.0",
+    date: "2026-12-25T21:30:00-05:00",
+    title: "A lighter, calmer look",
+    notes: [
+      "The whole site is light, with smaller and thinner text and one size for every button, menu and field.",
+      "Your Wonder stands in the middle of the table, with cards on both sides of it.",
+      "End closes a practice game for good.",
+      "A Leader speaks when you open their card. You can turn this off under Sound.",
+      "Less text at the table, on the leaderboard and on the cards.",
+    ],
+  },
+  {
     version: "1.27.0",
     date: "2026-12-25T19:30:00-05:00",
     title: "Learn the new expansions",

@@ -200,6 +200,19 @@ class FamilyRoom(unittest.TestCase):
             self.assertEqual(refused.exception.code, 416)
             refused.exception.close()
 
+    def test_leaving_a_practice_game_ends_it(self):
+        host = self.register("Athena")
+        self.code = self.send("practice", host, capacity=3)["code"]
+        self.assertTrue(self.send("leave", host)["left"])
+        self.assertFalse([r for r in self.send("directory", host)["rooms"] if r["code"] == self.code])
+        self.assertIn("error", self.send("back", host))
+
+    def test_portraits_of_named_accounts(self):
+        host = self.register("Athena")
+        shown = self.send("directory", host)["avatar"]
+        self.assertEqual(self.send("portraits", host, names=["athena", "Nobody"])["portraits"], {"athena": shown})
+        self.assertIn("error", self.send("portraits", host, names="athena"))
+
     def test_coach_helps_only_in_practice(self):
         host = self.register("Athena")
         view = self.send("practice", host, capacity=5, strategy="random", expansions=["leaders", "cities"])

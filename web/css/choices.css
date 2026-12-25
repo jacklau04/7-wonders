@@ -3,14 +3,13 @@
   width: min(66.875rem, 96vw);
   padding: clamp(0.9375rem, 2.6vw, 2rem);
   border: 0;
-  background: linear-gradient(125deg, var(--surface), var(--inset) 68%);
+  background: var(--surface);
   box-shadow: var(--lift-3);
   color: var(--text);
   border-radius: var(--r-xl);
 }
 #panel:has(.wonder-preview)::backdrop {
-  background: var(--inset);
-  backdrop-filter: blur(7px);
+  background: #10182866;
 }
 #panel:has(.wonder-preview) #close {
   color: var(--text);
@@ -19,7 +18,7 @@
   height: 2.125rem;
   width: 2.125rem;
   font:
-    400 var(--text-2xl)/1 Figtree,
+    var(--regular) var(--text-2xl)/1 Figtree,
     sans-serif;
   background: var(--surface);
   box-shadow: none;
@@ -31,7 +30,7 @@
 .side-setup h2 {
   margin: 0 auto;
   padding-inline: 2.25rem;
-  font: 700 clamp(1.375rem, 2.5vw, 2rem) / 1.2 var(--title);
+  font: var(--strong) var(--text-3xl) / 1.2 var(--title);
   text-align: center;
 }
 .side-comparison {
@@ -42,26 +41,24 @@
   margin-top: 1.25rem;
 }
 .side-board {
-  --tint: #ffda8a;
-  --wash: #e0af5521;
-  background: #13222e;
+  --tint: #8a5a00;
+  --wash: #fff6df;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-l);
   overflow: hidden;
-  color: #fff4df;
+  color: var(--text);
   text-align: left;
   min-width: 0;
   container-type: inline-size;
   box-shadow: var(--lift-1);
 }
 .side-board[data-side="B"] {
-  --tint: #bddfff;
-  --wash: #78bbff21;
-  border-color: #95b9da55;
-  background: #111e30;
+  --tint: #24557f;
+  --wash: #eaf3fb;
 }
 .side-board.picked {
-  outline: 3px solid #d9ac58;
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 .vista {
@@ -84,12 +81,11 @@
 .vista:after {
   content: "";
   z-index: -1;
-  background: linear-gradient(transparent 46%, #12243240 64%, #13222e 100%);
+  background: linear-gradient(transparent 60%, #101828a6);
 }
 [data-side="B"] .vista:after {
   background:
-    linear-gradient(165deg, #10215497, #17426c44 54%, #091f42ad 82%, #111e30),
-    linear-gradient(transparent 46%, #111e30 100%);
+    linear-gradient(165deg, #10215466, #17426c22 54%, #091f42ad);
 }
 .vista h3 {
   position: absolute;
@@ -106,7 +102,7 @@
 .vista h3 svg {
   width: 1em;
   height: 1em;
-  color: var(--tint);
+  color: #ffda8a;
 }
 .starting-mark {
   position: absolute;
@@ -131,7 +127,7 @@ button.stage-key:hover:not(:disabled) {
   background: transparent;
   border-radius: var(--r-s);
   padding: 2.5cqw 1cqw;
-  color: #fff0d5;
+  color: var(--text);
   font-family: Figtree, sans-serif;
   min-width: 0;
   transition: background 0.15s ease;
@@ -143,7 +139,7 @@ button.stage-key:hover:not(:disabled) {
   top: 8%;
   bottom: 8%;
   width: 1px;
-  background: #e0efff22;
+  background: var(--line);
 }
 button.stage-key:hover:not(:disabled),
 .stage-key:focus-visible,
@@ -172,7 +168,7 @@ button.stage-key[aria-pressed="true"] {
 }
 .stage-cost i {
   white-space: nowrap;
-  font: 700 clamp(0.6875rem, 3.2cqw, 1rem) / 1 var(--title);
+  font: var(--strong) clamp(0.6875rem, 3.2cqw, 1rem) / 1 var(--title);
   margin-right: 1.1cqw;
   color: var(--tint);
 }
@@ -222,7 +218,7 @@ button.stage-key[aria-pressed="true"] {
   border-radius: 0.2em;
   background: linear-gradient(#3b2a20, #1c1411);
   color: #ffe7b5;
-  font: 700 1em/1 var(--title);
+  font: var(--strong) 1em/1 var(--title);
 }
 .copy-mark.left::before,
 .copy-mark.right::after {
@@ -240,7 +236,7 @@ button.stage-key[aria-pressed="true"] {
 .stage-key .effect-word {
   overflow-wrap: normal;
   font:
-    650 clamp(0.6875rem, 3cqw, 0.9375rem) / 1.1 Figtree,
+    var(--strong) clamp(0.6875rem, 3cqw, 0.9375rem) / 1.1 Figtree,
     sans-serif;
   letter-spacing: normal;
   text-wrap: balance;
@@ -251,7 +247,7 @@ button.stage-key[aria-pressed="true"] {
   background: linear-gradient(0deg, #0c1827 12%, #0c1827e8 76%, transparent);
   padding: 9% 5% 3%;
   font:
-    500 clamp(0.8125rem, 3.6cqw, 1.0625rem) / 1.3 Figtree,
+    var(--medium) clamp(0.8125rem, 3.6cqw, 1.0625rem) / 1.3 Figtree,
     sans-serif;
   overflow-wrap: anywhere;
   color: #fff;
@@ -275,7 +271,7 @@ button.stage-key[aria-pressed="true"] {
 .side-power,
 .stage-list {
   font:
-    500 var(--text-sm)/1.35 Figtree,
+    var(--medium) var(--text-sm)/1.35 Figtree,
     sans-serif;
   color: var(--text);
   text-align: center;
@@ -289,7 +285,7 @@ button.stage-key[aria-pressed="true"] {
   cursor: pointer;
   color: var(--text);
   border-top: 1px solid var(--line);
-  font-weight: 550;
+  font-weight: var(--medium);
 }
 .stage-list summary:hover {
   background: var(--wash);
@@ -318,7 +314,7 @@ button.stage-key[aria-pressed="true"] {
 .stage-list li::before {
   content: counter(stage, upper-roman);
   color: var(--tint);
-  font: 700 var(--text-md)/1 var(--title);
+  font: var(--strong) var(--text-md)/1 var(--title);
 }
 .stage-list li > span:last-child > span {
   display: block;
@@ -339,9 +335,9 @@ button.stage-key[aria-pressed="true"] {
   box-shadow: none;
   background: var(--tint);
   font:
-    700 var(--text-md)/1.15 Figtree,
+    var(--medium) var(--text-md)/1.15 Figtree,
     sans-serif;
-  color: #142334;
+  color: var(--on-deep);
 }
 .side-board .ts-button:disabled {
   opacity: 1;
@@ -353,7 +349,7 @@ button.stage-key[aria-pressed="true"] {
 }
 .side-setup > p {
   font:
-    500 var(--text-md) Figtree,
+    var(--medium) var(--text-md) Figtree,
     sans-serif;
   margin: 0.375rem 0 0;
 }
@@ -365,7 +361,7 @@ button.stage-key[aria-pressed="true"] {
   justify-content: center;
   gap: 0.375rem;
   font:
-    550 var(--text-sm)/1.35 Figtree,
+    var(--medium) var(--text-sm)/1.35 Figtree,
     sans-serif;
 }
 .setup-seats {
@@ -405,13 +401,13 @@ button.stage-key[aria-pressed="true"] {
 .lobbyGrid aside p,
 .roomline {
   font:
-    500 var(--text-md)/1.35 Figtree,
+    var(--medium) var(--text-md)/1.35 Figtree,
     sans-serif;
   letter-spacing: normal;
 }
 .available-boards summary {
   cursor: pointer;
-  font-weight: 650;
+  font-weight: var(--strong);
 }
 .lobbyGrid {
   grid-template-columns: minmax(0, 1fr) minmax(18.75rem, 29%);
@@ -427,7 +423,7 @@ button.stage-key[aria-pressed="true"] {
 .room-prompt p {
   margin: 0;
   font:
-    500 var(--text-md)/1.4 Figtree,
+    var(--medium) var(--text-md)/1.4 Figtree,
     sans-serif;
 }
 .row + button.wide {
@@ -451,7 +447,7 @@ button.stage-key[aria-pressed="true"] {
   border-radius: var(--r-l);
   background: var(--surface);
   font:
-    500 var(--text-sm)/1.35 Figtree,
+    var(--medium) var(--text-sm)/1.35 Figtree,
     sans-serif;
 }
 .pick-order b {
@@ -487,7 +483,7 @@ button.stage-key[aria-pressed="true"] {
   position: relative;
   overflow: hidden;
   border-radius: var(--r-l);
-  background: #152533;
+  background: var(--surface);
   box-shadow: var(--lift-1);
   border: 1px solid var(--line);
 }
@@ -507,7 +503,7 @@ button.stage-key[aria-pressed="true"] {
     var(--focus) 50%;
 }
 .wonder-tile .choice b {
-  font: 700 clamp(0.9375rem, 1.5vw, 1.375rem) / 1.1 var(--title);
+  font: var(--strong) clamp(0.9375rem, 1.5vw, 1.375rem) / 1.1 var(--title);
   text-wrap: balance;
 }
 .wonder-tile .choice .tile-res {
@@ -542,7 +538,7 @@ button.tool-btn {
   min-height: 2.25rem;
   min-width: 2.25rem;
   font:
-    650 var(--text-sm) Figtree,
+    var(--strong) var(--text-sm) Figtree,
     sans-serif;
   letter-spacing: 0;
 }
@@ -554,15 +550,15 @@ button.tool-btn svg {
   width: 100%;
   border: 0;
   background: none;
-  color: #ffdfa6;
+  color: var(--text-2);
   box-shadow: none;
   padding: 0.625rem 0.375rem 0.8125rem;
 }
 .wonder-tile button.tool-btn:hover {
-  background: #ffffff12;
+  background: var(--hover);
 }
 .wonder-tile button:focus-visible {
-  outline: 2px solid #ffe8ab;
+  outline: 2px solid var(--accent);
   outline-offset: -3px;
 }
 @media (max-width: 900px) {
@@ -600,7 +596,7 @@ button.tool-btn svg {
 }
 #counts {
   font:
-    550 var(--text-md) Figtree,
+    var(--medium) var(--text-md) Figtree,
     sans-serif;
 }
 #rooms .roomline,
@@ -635,7 +631,7 @@ button.tool-btn svg {
   display: block;
   margin-top: 0.3125rem;
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: var(--medium);
   color: var(--text-2);
 }
 .blocked-action .piece {
@@ -667,7 +663,7 @@ button.tool-btn svg {
   align-items: center;
   gap: 0.5625rem;
   font:
-    700 var(--text-md)/1.35 Figtree,
+    var(--strong) var(--text-md)/1.35 Figtree,
     sans-serif;
   white-space: nowrap;
 }
@@ -715,18 +711,18 @@ button.tool-btn svg {
 }
 .score-sheet tbody tr[data-category]:not([data-category="total"]) .row-best {
   background: color-mix(in srgb, var(--tint) 42%, var(--surface));
-  font-weight: 850;
+  font-weight: var(--strong);
 }
 .score-sheet td {
   font:
-    550 var(--text-md)/1.35 Figtree,
+    var(--medium) var(--text-md)/1.35 Figtree,
     sans-serif;
   font-variant-numeric: tabular-nums;
 }
 .score-sheet [data-category="total"] td,
 .score-sheet .team-total td {
   font-size: var(--text-lg);
-  font-weight: 800;
+  font-weight: var(--strong);
 }
 .city-points {
   display: grid;
@@ -740,7 +736,7 @@ button.tool-btn svg {
   justify-content: space-between;
   gap: 0.3125rem;
   font:
-    600 var(--text-md)/1.4 Figtree,
+    var(--medium) var(--text-md)/1.4 Figtree,
     sans-serif;
 }
 .city-points .score-key {
@@ -754,7 +750,7 @@ button.tool-btn svg {
   align-items: center;
   gap: 0.5rem;
   font:
-    600 var(--text-sm)/1.2 Figtree,
+    var(--medium) var(--text-sm)/1.2 Figtree,
     sans-serif;
 }
 .late {
@@ -781,9 +777,9 @@ button.ping:hover:not(:disabled) {
   border: 0;
   border-radius: var(--r-xl);
   background: var(--go);
-  color: var(--text);
+  color: var(--on-deep);
   font:
-    600 var(--text-sm)/1 Figtree,
+    var(--medium) var(--text-sm)/1 Figtree,
     sans-serif;
   letter-spacing: 0;
   text-transform: none;
@@ -802,7 +798,7 @@ button.ping:hover:not(:disabled) {
   background: var(--surface-3);
   color: var(--text);
   font:
-    700 var(--text-xs)/1.3 Figtree,
+    var(--strong) var(--text-xs)/1.3 Figtree,
     sans-serif;
   letter-spacing: 0;
   text-shadow: none;
@@ -835,7 +831,7 @@ button.ping:hover:not(:disabled) {
 }
 .turn-mark.done {
   background: var(--go);
-  color: var(--text);
+  color: var(--on-deep);
 }
 .hand .printed.chosen {
   outline: 3px solid var(--good);
@@ -857,7 +853,7 @@ button.ping:hover:not(:disabled) {
   margin-bottom: 0.25rem;
   color: var(--good);
   font:
-    700 var(--text-xs)/1 Figtree,
+    var(--strong) var(--text-xs)/1 Figtree,
     sans-serif;
 }
 .ways {
@@ -873,7 +869,7 @@ button.ping:hover:not(:disabled) {
   align-items: center;
   gap: 0.25rem 0.625rem;
   font:
-    600 var(--text-md)/1.3 Figtree,
+    var(--medium) var(--text-md)/1.3 Figtree,
     sans-serif;
 }
 .ways header small {
@@ -902,7 +898,7 @@ button.ping:hover:not(:disabled) {
 }
 .play .way b {
   font:
-    700 var(--text-md)/1.2 Figtree,
+    var(--strong) var(--text-md)/1.2 Figtree,
     sans-serif;
 }
 .play .way small {
@@ -924,7 +920,7 @@ button.ping:hover:not(:disabled) {
   align-items: center;
   gap: 0.25rem;
   font:
-    600 var(--text-sm)/1.2 Figtree,
+    var(--medium) var(--text-sm)/1.2 Figtree,
     sans-serif;
 }
 .seller i {
@@ -977,7 +973,7 @@ button.ping:hover:not(:disabled) {
   background: var(--surface-2);
   color: var(--text);
   font:
-    650 var(--text-sm)/1 Figtree,
+    var(--strong) var(--text-sm)/1 Figtree,
     sans-serif;
   letter-spacing: 0;
   text-transform: none;
@@ -1025,7 +1021,7 @@ button.ping:hover:not(:disabled) {
   gap: 0.5625rem;
   min-height: 2.625rem;
   font:
-    500 var(--text-sm)/1.2 Figtree,
+    var(--medium) var(--text-sm)/1.2 Figtree,
     sans-serif;
 }
 .turn-status li + li {
@@ -1062,7 +1058,7 @@ button.ping:hover:not(:disabled) {
   padding: 0;
   list-style: none;
   font:
-    500 var(--text-sm)/1.5 Figtree,
+    var(--medium) var(--text-sm)/1.5 Figtree,
     sans-serif;
 }
 :is(.science-notes, .science-now) .piece {
@@ -1075,7 +1071,7 @@ button.ping:hover:not(:disabled) {
 .lobbyGrid h4 {
   margin: 0 0 0.625rem;
   font:
-    700 var(--text-md)/1.3 Figtree,
+    var(--strong) var(--text-md)/1.3 Figtree,
     sans-serif;
 }
 .before-start {
@@ -1114,7 +1110,7 @@ button.ping:hover:not(:disabled) {
   border-radius: 50%;
   background: var(--surface-3);
   font:
-    600 var(--text-xs)/1.35 Figtree,
+    var(--medium) var(--text-xs)/1.35 Figtree,
     sans-serif;
   text-align: center;
 }
@@ -1125,7 +1121,7 @@ button.ping:hover:not(:disabled) {
   width: 6.5rem;
   transform: translate(-50%, -50%);
   font:
-    650 var(--text-sm)/1.25 Figtree,
+    var(--strong) var(--text-sm)/1.25 Figtree,
     sans-serif;
   text-align: center;
 }
@@ -1155,7 +1151,7 @@ button.ping:hover:not(:disabled) {
   margin: 0 0 1rem;
   padding-left: 1.375rem;
   font:
-    500 var(--text-md)/1.4 Figtree,
+    var(--medium) var(--text-md)/1.4 Figtree,
     sans-serif;
 }
 .next-steps li {
@@ -1180,7 +1176,7 @@ button.ping:hover:not(:disabled) {
     var(--image) center / cover;
   color: #fffbee;
   font:
-    650 var(--text-sm)/1.2 Figtree,
+    var(--strong) var(--text-sm)/1.2 Figtree,
     sans-serif;
   letter-spacing: 0;
   text-align: left;

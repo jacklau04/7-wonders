@@ -259,7 +259,7 @@
   body.playing main .stat-value,
   body.playing main .stat-value b,
   .docked > .bar .purse {
-    font: 700 var(--text-md)/1.2 Figtree, sans-serif;
+    font: var(--strong) var(--text-md)/1.2 Figtree, sans-serif;
     letter-spacing: 0;
     text-transform: none;
   }
@@ -271,7 +271,7 @@
   .playing .rival > .market small,
   .playing .seat-strip small,
   .versus small {
-    font: 600 var(--text-xs)/1.3 Figtree, sans-serif;
+    font: var(--medium) var(--text-xs)/1.3 Figtree, sans-serif;
     letter-spacing: 0;
     text-transform: none;
   }
@@ -287,10 +287,10 @@
     height: 1.25rem;
   }
   .docked > .bar .next-stage {
-    font-weight: 500;
+    font-weight: var(--medium);
   }
   body.playing .docked > .bar h3 {
-    font: 700 var(--text-md)/1.2 Figtree, sans-serif;
+    font: var(--strong) var(--text-md)/1.2 Figtree, sans-serif;
     letter-spacing: 0;
     text-transform: none;
   }
@@ -305,7 +305,7 @@
   .docked > .hand .card-name {
     padding-inline: 0.125rem;
     font-size: clamp(0.8125rem, 14cqw, 1rem);
-    font-weight: 700;
+    font-weight: var(--strong);
     line-height: 1.1;
   }
   .docked > .hand:has(> :nth-child(9)) .card-name {
@@ -339,12 +339,12 @@
     font-size: var(--text-lg);
   }
   .seat-tabs button {
-    font: 700 var(--text-sm)/1.2 Figtree, sans-serif;
+    font: var(--strong) var(--text-sm)/1.2 Figtree, sans-serif;
     letter-spacing: 0;
     text-transform: none;
   }
   .seat-tabs small {
-    font: 500 var(--text-xs)/1.2 Figtree, sans-serif;
+    font: var(--medium) var(--text-xs)/1.2 Figtree, sans-serif;
     letter-spacing: 0;
     text-transform: none;
   }

@@ -53,7 +53,7 @@ button.project:hover:not(:disabled) {
   box-shadow: var(--lift-1);
   color: var(--text);
   font:
-    600 var(--text-sm)/1.25 Figtree,
+    var(--medium) var(--text-sm)/1.25 Figtree,
     sans-serif;
   letter-spacing: 0;
   text-align: left;
@@ -250,7 +250,7 @@ button.project.failed {
 }
 .choices-of > i {
   font:
-    600 var(--text-xs)/1 Figtree,
+    var(--medium) var(--text-xs)/1 Figtree,
     sans-serif;
   opacity: 0.85;
   white-space: nowrap;
@@ -318,7 +318,7 @@ button.my-city:hover:not(:disabled) {
   box-shadow: var(--lift-1);
   color: var(--text);
   font:
-    600 var(--text-md)/1.25 Figtree,
+    var(--medium) var(--text-md)/1.25 Figtree,
     sans-serif;
   letter-spacing: 0;
   text-align: left;
@@ -408,8 +408,8 @@ button.my-city:hover:not(:disabled) {
   padding: 2px 0.4375rem 1px;
   border-radius: var(--r-s);
   background: var(--tint, var(--surface-3));
-  color: var(--text);
-  font-weight: 650;
+  color: var(--on-deep);
+  font-weight: var(--medium);
   line-height: 1.3;
   white-space: nowrap;
 }
@@ -461,7 +461,7 @@ button.last-turn:hover:not(:disabled) {
   box-shadow: none;
   color: var(--text);
   font:
-    600 var(--text-sm)/1.3 Figtree,
+    var(--medium) var(--text-sm)/1.3 Figtree,
     sans-serif;
   letter-spacing: 0;
   text-transform: none;
@@ -513,7 +513,7 @@ button.last-turn:hover:not(:disabled) {
   background: var(--surface-2);
   color: var(--text-2);
   font:
-    700 var(--text-sm)/1.3 Figtree,
+    var(--strong) var(--text-sm)/1.3 Figtree,
     sans-serif;
   letter-spacing: 0;
 }
@@ -575,7 +575,7 @@ button.last-turn:hover:not(:disabled) {
 }
 .move .after {
   font-size: var(--text-sm);
-  font-weight: 650;
+  font-weight: var(--strong);
   white-space: nowrap;
 }
 .log-change {
@@ -621,7 +621,7 @@ button.last-turn:hover:not(:disabled) {
 .log-tabs.who button {
   padding-inline: 0.25rem;
   font:
-    600 var(--text-sm)/1.3 Figtree,
+    var(--medium) var(--text-sm)/1.3 Figtree,
     sans-serif;
   letter-spacing: 0;
   text-transform: none;
@@ -655,7 +655,7 @@ button.clear:hover:not(:disabled) {
   border-radius: var(--r-m);
   background: var(--surface-2);
   font:
-    500 var(--text-md)/1.5 Figtree,
+    var(--medium) var(--text-md)/1.5 Figtree,
     sans-serif;
   overflow-wrap: anywhere;
   user-select: all;
@@ -692,13 +692,10 @@ button.clear:hover:not(:disabled) {
 }
 .stat {
   display: inline-flex;
-  flex-direction: column;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
   align-items: center;
-  gap: 2px;
-}
-.stat + .stat {
-  padding-left: 0.5625rem;
-  border-left: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  gap: 0.375rem;
 }
 .stat-value {
   display: inline-flex;
@@ -707,19 +704,18 @@ button.clear:hover:not(:disabled) {
   gap: 0.25rem;
   min-height: 1.4375rem;
   font:
-    700 var(--text-md)/1 Figtree,
+    var(--strong) var(--text-md)/1 Figtree,
     sans-serif;
   font-variant-numeric: tabular-nums;
 }
 .stat > small,
 .city .stat > small,
 .my-city .stat > small {
-  color: inherit;
+  color: var(--text-2);
   font:
-    600 var(--text-xs)/1.1 Figtree,
+    var(--medium) var(--text-xs)/1.1 Figtree,
     sans-serif;
   letter-spacing: 0;
-  opacity: 0.82;
   text-transform: none;
   white-space: nowrap;
 }
@@ -732,23 +728,25 @@ button.clear:hover:not(:disabled) {
   background: var(--surface-3);
   color: var(--text);
   font:
-    750 var(--text-sm)/1.1 Figtree,
+    var(--strong) var(--text-sm)/1.1 Figtree,
     sans-serif;
   text-align: center;
   text-shadow: none;
   white-space: nowrap;
 }
 .war-points.win {
-  background: var(--go);
+  background: var(--good-soft);
+  color: var(--good);
 }
 .war-points.loss {
-  background: var(--bad-deep);
+  background: var(--bad-soft);
+  color: var(--bad);
 }
 /* Debt keeps the burgundy of the score sheet and a round shape. */
 .stat .debt {
   border-radius: var(--r-l);
-  background: var(--bad-deep);
-  box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--bad-soft);
+  color: var(--bad);
 }
 /* A forecast is outlined. Points already scored are filled. */
 .next-war .duel b {
@@ -784,7 +782,7 @@ button.clear:hover:not(:disabled) {
   box-shadow: 0 0 0 0.25cqw #f3e3bd;
   color: #fff;
   font:
-    800 3.5cqw/1 Figtree,
+    var(--strong) 3.5cqw/1 Figtree,
     sans-serif;
 }
 .battle-token.win > b {
@@ -804,94 +802,30 @@ button.clear:hover:not(:disabled) {
   border-radius: 1.4cqw;
   background: #7a2c46;
   font:
-    800 3.4cqw/1 Figtree,
+    var(--strong) 3.4cqw/1 Figtree,
     sans-serif;
 }
 .diplomacy small {
   color: #fff;
   font:
-    600 2.2cqw/1 Figtree,
+    var(--medium) 2.2cqw/1 Figtree,
     sans-serif;
 }
-/* Cells wrap here, so the line before the first one in a row is cut off. */
-@media (min-width: 661px) {
-  .stats,
-  .cities .city .stats {
-    column-gap: 1.1875rem;
-    clip-path: inset(0);
-  }
-  .stats .stat {
-    margin-left: -0.625rem;
-    padding-left: 0.5625rem;
-    border-left: 1px solid color-mix(in srgb, currentColor 28%, transparent);
-  }
-  .stats .stat:first-child {
-    border-left-color: transparent;
-  }
-}
-/* Narrow places show three cells to a row. */
+/* A gap separates the numbers, and they wrap where the space ends. */
+.stats,
+.cities .city .stats,
 .rival-numbers {
-  display: grid;
-  grid-template-columns: repeat(3, auto);
-  justify-content: space-between;
-  column-gap: 1px;
-}
-.rival-numbers .stat + .stat {
-  padding-left: 0.1875rem;
-}
-.rival-numbers .stat > small {
-  font-size: var(--text-xs);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
 }
 .rival-numbers .duel b {
   min-width: 0;
-  padding-inline: 0.125rem;
-}
-.rival-numbers .stat:nth-child(3n + 1) {
-  padding-left: 0;
-  border-left: 0;
-}
-/* Three short cells, then two to a row, as the labels with VP are wide. */
-.rival-numbers:has(.stat:nth-child(5)) {
-  grid-template-columns: repeat(6, auto);
-  .stat {
-    grid-column: span 2;
-  }
-  .stat:nth-child(n + 4) {
-    grid-column: span 3;
-  }
-  .stat:nth-child(2n + 4) {
-    padding-left: 0;
-    border-left: 0;
-  }
 }
 @media (max-width: 660px) {
+  .stats,
   .cities .city .stats {
-    display: grid;
-    grid-template-columns: repeat(3, auto);
-    justify-content: space-between;
-  }
-  .cities .city .stats:has(.stat:nth-child(5)) {
-    grid-template-columns: repeat(6, auto);
-    .stat {
-      grid-column: span 2;
-    }
-    .stat:nth-child(n + 4) {
-      grid-column: span 3;
-    }
-    .stat:nth-child(2n + 4) {
-      padding-left: 0;
-      border-left: 0;
-    }
-  }
-  .stat + .stat {
-    padding-left: 0.375rem;
-  }
-  :is(.cities, .rival-numbers) .stat:nth-child(3n + 1) {
-    padding-left: 0;
-    border-left: 0;
-  }
-  .stats {
-    column-gap: 0.375rem;
+    column-gap: 0.5rem;
   }
   .stat-value {
     font-size: var(--text-sm);
@@ -906,28 +840,6 @@ button.clear:hover:not(:disabled) {
   .city .stat > small,
   .my-city .stat > small {
     font-size: var(--text-xs);
-  }
-}
-@media (max-width: 400px) {
-  .cities .stat > small,
-  .rival-numbers .stat > small {
-    font-size: var(--text-xs);
-  }
-  .cities .city .stats {
-    column-gap: 2px;
-  }
-  .stat + .stat,
-  .rival-numbers .stat + .stat {
-    padding-left: 3px;
-  }
-  .stat-value {
-    gap: 2px;
-  }
-}
-@media (max-width: 375px) {
-  .cities .city .stat > small {
-    font-size: 0.6875rem;
-    letter-spacing: 0;
   }
 }
 /* Declining an optional power, beside the cards and in their window. */

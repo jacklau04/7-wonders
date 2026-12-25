@@ -10,7 +10,7 @@
 body {
   margin: 0;
   min-height: 100dvh;
-  background: radial-gradient(ellipse at top, var(--surface), transparent 75%);
+  background: var(--page);
 }
 .bar,
 .row,
@@ -31,8 +31,10 @@ a {
 a:hover {
   color: var(--label);
 }
-small {
-  font-weight: 700;
+b,
+strong,
+th {
+  font-weight: var(--strong);
 }
 main {
   max-width: 100rem;
@@ -46,22 +48,21 @@ small {
 h1,
 h2 {
   font-family: var(--title);
-  font-weight: 400;
-  letter-spacing: -0.04em;
+  font-weight: var(--strong);
+  letter-spacing: -0.01em;
   margin: 0.3125rem 0;
 }
 h1 {
-  font-size: clamp(3.375rem, 8vw, 5.375rem);
-  text-shadow: 0 4px 15px #050e19;
+  font-size: var(--text-4xl);
   margin: 0.4375rem 0 1.625rem;
   line-height: 1.05;
 }
 h2 {
-  font-size: clamp(1.625rem, 3vw, 2.4375rem);
+  font-size: var(--text-2xl);
 }
 h3 {
   font-size: var(--text-xl);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   margin: 0.5625rem 0;
 }
 p,
@@ -97,7 +98,7 @@ input {
 button {
   cursor: pointer;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--medium);
   transition:
     background-color 0.16s,
     border-color 0.16s,
@@ -118,12 +119,9 @@ input:focus {
   outline-offset: 2px;
 }
 button.primary {
-  background: linear-gradient(110deg, var(--surface-2), var(--surface-3));
-  color: var(--text);
+  background: var(--accent);
+  color: var(--on-accent);
   border-color: var(--accent);
-  font-size: var(--text-md);
-  font-weight: 750;
-  padding: 0.875rem 1rem;
 }
 button.primary:hover:not(:disabled) {
   filter: brightness(1.09);
@@ -133,7 +131,7 @@ button.primary:hover:not(:disabled) {
 }
 label {
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--medium);
 }
 label {
   min-width: 0;
@@ -142,7 +140,7 @@ em {
   font-style: normal;
   font-size: var(--text-xs);
   color: var(--label);
-  font-weight: 400;
+  font-weight: var(--regular);
   margin-left: 0.3125rem;
 }
 input:not([type="checkbox"]) {
@@ -151,7 +149,7 @@ input:not([type="checkbox"]) {
   margin-top: 0.5rem;
   padding: 0.8125rem 0.75rem;
   background: var(--inset);
-  font-weight: 400;
+  font-weight: var(--regular);
   font-size: var(--text-md);
 }
 input::placeholder {
@@ -171,7 +169,7 @@ fieldset {
   flex-wrap: wrap;
 }
 fieldset label {
-  font-weight: 400;
+  font-weight: var(--regular);
   display: flex;
   align-items: center;
   gap: 0.4375rem;
@@ -284,7 +282,7 @@ fieldset label {
 .city {
   background-image: linear-gradient(0deg, #041322 20%, #07142299), var(--image);
   padding: 0.875rem;
-  font-weight: 400;
+  font-weight: var(--regular);
   font-size: var(--text-sm);
 }
 .city strong {
@@ -345,7 +343,7 @@ article .hand {
 }
 .play .wide div {
   margin-top: 0.3125rem;
-  font-weight: 400;
+  font-weight: var(--regular);
 }
 .action {
   background: var(--surface);
@@ -368,7 +366,7 @@ td {
 tr:last-child,
 th {
   color: var(--label);
-  font-weight: bold;
+  font-weight: var(--strong);
 }
 td:first-child,
 th:first-child {

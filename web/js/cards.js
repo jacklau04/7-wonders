@@ -729,11 +729,6 @@ function effectRows(n, view) {
     return effectRow(effectSymbol(e, l, n, d), when, esc(words[0].toUpperCase() + words.slice(1)));
   });
 }
-// Their words, with where they come from, and their voice.
-function leaderQuote(n) {
-  const [line, source] = leaderLines[n] || [];
-  return line ? `<blockquote class="quote"><button type="button" data-cmd="hear:${esc(n)}" aria-label="Hear ${esc(n)}" title="Hear ${esc(n)}">${icon("sound")}</button><p>“${esc(line)}”<small>${esc(source || "Written for this game")}</small></p></blockquote>` : "";
-}
 function details(n, view = state, extra = "", source = "") {
   const d = printFor(n, view),
     color = view.cards[n].color;
@@ -747,7 +742,7 @@ function details(n, view = state, extra = "", source = "") {
           ? stageSymbols(cost) + (/,/.test(cost) ? `<i>${esc(cost.toLowerCase())}</i>` : "")
           : `${stageSymbols(cost || "")}<i>${esc((cost || "").toLowerCase())}</i>`;
   return `<div class="card-details"><header><small class="kind ${color}">${types[color] || `Level ${view.cards[n].level || catalogData.islands[n].level} island`}</small>${source && `<small class="source">${esc(source)}</small>`}<strong>${esc(n)}</strong></header>
- ${effectRows(n, view)}<div class="facts">${cost ? factRow("Cost", price) : ""}${d.requires ? factRow("Chain", `Free if you have ${esc(d.requires)}`) : ""}${d.chains ? factRow("Later", `Makes ${esc(d.chains.join(" and "))} free`) : ""}</div>${leaderQuote(n)}${extra}</div>`;
+ ${effectRows(n, view)}<div class="facts">${cost ? factRow("Cost", price) : ""}${d.requires ? factRow("Chain", `Free if you have ${esc(d.requires)}`) : ""}${d.chains ? factRow("Later", `Makes ${esc(d.chains.join(" and "))} free`) : ""}</div>${extra}</div>`;
 }
 // Two copies of a structure have the same legal actions. Keep the original
 // server indices so a saved, locked choice still refers to the same move.
@@ -810,7 +805,7 @@ function warRecord(c) {
 // Every number at the table has its own cell and name, so strength and points
 // cannot be mistaken for each other.
 const stat = (kind, label, value, title) =>
-  `<span class="stat ${kind}" title="${title}"><span class="stat-value">${value}</span><small>${label}</small></span>`;
+  `<span class="stat ${kind}" title="${title}"><span class="stat-value">${value}</span><small${["coins", "shields", "naval"].includes(kind) ? ' class="sr"' : ""}>${label}</small></span>`;
 const coinStat = (c) =>
   stat("coins", "Coins", coinCount(c.coins), "Coins in the treasury");
 const shieldStat = (c) =>

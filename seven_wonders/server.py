@@ -1051,6 +1051,10 @@ def signed_in(q, token):
             if op in ("login", "register"):
                 result["_cookie"] = token
             return result
+        if op == "portraits":
+            names = q.get("names")
+            check(isinstance(names, list) and len(names) <= 7 and all(isinstance(n, str) for n in names))
+            return dict(portraits=accounts.portraits(db, names))
         if op == "chat":
             channel = str(q.get("code", ""))
             if channel:
@@ -1275,7 +1279,10 @@ def room_action(q, user):
         check(last < now - PING_PAUSE, "Pinged a moment ago. Give it a little time.")
         pings[str(j)] = dict(by=me["name"], time=now)
     if op == "leave":
-        if room["phase"] in ("setup", "playing"):
+        if room.get("solo"):
+            # Nobody else plays here, so leaving a practice game ends it.
+            room["phase"] = "closed"
+        elif room["phase"] in ("setup", "playing"):
             me["away"] = "left"
             carry_on(code, room)
         elif not lobby:

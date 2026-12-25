@@ -47,6 +47,7 @@ How the rooms, the table and the scores work. For the rules of the game itself, 
 
 ## Leaving and coming back
 
+- **End** closes a practice game for good. To pause it instead, open another page and choose **Resume** later.
 - **Leave** hands your seat to a bot at once. If you go offline for three minutes while the table waits for you, a bot also plays for you. Open the game again from the lobby to take your seat back. The log marks the moves a bot made, and the result still counts as yours. If everyone leaves, the game waits. A rematch drops players who left.
 
 ## Your profile

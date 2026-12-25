@@ -31,7 +31,7 @@ button.expansion-main:hover:not(:disabled) {
   background: none;
   box-shadow: none;
   color: inherit;
-  font: 600 var(--text-sm) / 1.25 Figtree, sans-serif;
+  font: var(--medium) var(--text-sm) / 1.25 Figtree, sans-serif;
   letter-spacing: 0;
   text-align: left;
   text-transform: none;
@@ -98,12 +98,12 @@ button.expansion-main:hover:not(:disabled) {
 }
 .expansion .boarding {
   color: var(--bad);
-  font-weight: 600;
+  font-weight: var(--medium);
 }
 .my-city .more {
   flex: none;
   color: var(--accent);
-  font: 600 var(--text-sm) / 1 Figtree, sans-serif;
+  font: var(--medium) var(--text-sm) / 1 Figtree, sans-serif;
 }
 .project-tabs {
   display: flex;
@@ -117,7 +117,7 @@ button.expansion-main:hover:not(:disabled) {
 }
 .careful {
   color: var(--gold, #ffd98a);
-  font-weight: 600;
+  font-weight: var(--medium);
 }
 .not-now {
   margin-top: 0.5rem;
@@ -486,27 +486,76 @@ button.expansion-main:hover:not(:disabled) {
 #panel:has(.film) {
   width: min(72rem, 96vw, 150dvh);
 }
-button.film-card,
-button.film-card:hover:not(:disabled) {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  width: 100%;
-  margin-bottom: 1rem;
-  padding: 0.625rem;
-  font: 500 var(--text-md) / 1.35 Figtree, sans-serif;
-  letter-spacing: 0;
-  text-align: left;
-  text-transform: none;
+.films {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1.25rem;
 }
-.film-card img {
-  width: clamp(7rem, 22vw, 12rem);
-  border-radius: var(--r-s);
-}
-.film-card strong {
+.films button {
   display: block;
-  font-size: var(--text-lg);
+  padding: 0;
+  overflow: hidden;
+  color: var(--text-2);
+  font: var(--regular) var(--text-sm) / 1.4 Figtree, sans-serif;
+  text-align: left;
+}
+.films img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+.films span {
+  display: block;
+  padding: 0.625rem 0.75rem;
+}
+.films b {
+  display: block;
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: var(--medium);
+}
+.books {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: 0.5rem 0.75rem;
+}
+.books .roomline {
+  margin: 0;
+  gap: 0;
+}
+.books h3 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--medium);
+}
+.books span {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.ask .actions {
+  margin-top: 1rem;
 }
 .watch-film {
   margin: 0.25rem 0 0.5rem;
+}
+@media (max-width: 660px) {
+  /* Four tiles fit beside the shipyard. */
+  .expansion.babel {
+    overflow: hidden;
+  }
+  .expansion .tiles .babel-tile {
+    padding-inline: 0.25rem;
+    zoom: 0.6;
+  }
+}
+@media (min-width: 801px) and (max-height: 820px) {
+  /* A short screen gives the height to the board. */
+  .playing main:not(:has(> .why)) > .hand {
+    margin-block: 0.25rem 0;
+  }
+  .playing main:not(:has(> .why)) > .hand > .printed {
+    max-width: 5.5rem;
+  }
 }

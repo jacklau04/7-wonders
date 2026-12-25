@@ -223,6 +223,16 @@ def with_portrait(db, user):
     return dict(user, avatar=row[0] if row else user["id"] % 55)
 
 
+def portraits(db, names):
+    """The portrait of each named account. The leaderboard shows the same ones."""
+    found = {}
+    for name in names:
+        user = db.execute("SELECT id FROM users WHERE normalized=?", (name.casefold(),)).fetchone()
+        if user:
+            found[name] = with_portrait(db, user)["avatar"]
+    return found
+
+
 def presence(db, token, playing, *, counts=True):
     now = int(time.time())
     db.execute(

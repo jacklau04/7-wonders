@@ -19,16 +19,25 @@ function socialLinks(links, who, named = false) {
   if (!shown.length) return "";
   return `<span class="social${named ? " named" : ""}">${map(shown, ([site, { name, address }]) => `<a href="${esc(address + links[site])}" target="_blank" rel="noopener noreferrer" aria-label="${esc(who)} on ${name}" title="${esc(who)} on ${name}">${icon(site)}${named ? name : ""}</a>`)}</span>`;
 }
-// The people who built this game.
+// The people who built this game, with the picture from their account here.
 const makers = [
   { name: "Jack Lau", links: { linkedin: "jacktlau", x: "itsjacklau", instagram: "jacklau2916" } },
   { name: "Elaine Lau", links: { linkedin: "yunglau", github: "yunglau" } },
   { name: "Smart Choi", links: { instagram: "awong13375" } },
 ];
+let makerAccounts = [];
+async function creditsPictures() {
+  if (!makerAccounts.length) return;
+  const { portraits = {} } = await post({ op: "portraits", names: makerAccounts }).catch(() => ({}));
+  makerAccounts.forEach((account, i) => {
+    const place = main.querySelectorAll(".credits li > i")[i];
+    if (place && account in portraits) place.outerHTML = avatar(portraits[account]);
+  });
+}
 function creditsPage() {
   const initials = (name) => name.split(" ").map((word) => word[0]).join("");
-  return `<section class="credits"><p>Built together by</p><ul>${map(makers, (m) => `<li><i aria-hidden="true">${initials(m.name)}</i><h2>${m.name}</h2>${socialLinks(m.links, m.name, true)}</li>`)}</ul>
- <p class="credits-note">7 Wonders was designed by Antoine Bauza and is published by Repos Production. This is a fan project, and they have no part in it. The Leaders’ voices${printedArt ? " and the music" : ""} were made with ElevenLabs.</p></section>`;
+  return `<section class="credits"><ul>${map(makers, (m) => `<li><i aria-hidden="true">${initials(m.name)}</i><h2>${m.name}</h2>${socialLinks(m.links, m.name, true)}</li>`)}</ul>
+ <p class="credits-note">7 Wonders was designed by Antoine Bauza and is published by Repos Production. This is a fan project, and they have no part in it.</p></section>`;
 }
 const ordinal = (n) =>
   n + (n % 100 > 10 && n % 100 < 14 ? "th" : { 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th");
@@ -38,10 +47,10 @@ function leaderboard(rows) {
     `<li class="place-${p}" title="${ordinal(p)} of ${of} · ${vp} points">${ordinal(p)}<small>of ${of}</small></li>`;
   const row = (r, i) => `<tr${r.name === hub.name ? ' class="me"' : ""}>
  <td>${i + 1}</td><th scope="row">${avatar(r.avatar)}<span>${esc(r.name)}</span>${socialLinks(r.links, r.name)}</th>
- <td class="rating"><b>${r.rating}</b><small title="Change in the latest game">${signed(r.change)}${r.games < 10 ? " · new" : ""}</small></td>
+ <td class="rating">${r.rating}</td>
  <td><ol>${map(r.recent, place)}</ol></td><td>${r.wins} of ${r.games}</td><td>${r.average}</td><td>${r.best}</td></tr>`;
   return `<div class="scroll"><table class="ranks"><thead><tr><th>#</th><th>Player</th><th>Rating</th><th>Recent results</th><th>Wins</th><th>Average VP</th><th>Best VP</th></tr></thead><tbody>${map(rows, row)}</tbody></table></div>
- <p class="ranks-note"><b>Rating</b> is an Elo rating that starts at 1500. Every game counts as a match against each opponent. Half is who placed higher and half is the difference in points. Beating a stronger player earns more, and losing to a weaker one costs more. In teams, partners share the result of both. A new rating moves fast and settles as you play more, so one lucky game cannot decide it. The small number is the change in your latest game. A rating is <b>new</b> until ten games.</p>`;
+ <p class="ranks-note">Everyone starts at 1500. Beating a stronger player earns more.</p>`;
 }
 function profileCard() {
   const mine = hub.records.flatMap((r) => r.scores.filter((p) => p.name === hub.name));
@@ -385,7 +394,7 @@ function market(s, i) {
       Object.entries(groups),
       ([price, slots]) =>
         `<div><span class="production">${map(slots, (slot) => `<span>${slot.map((r) => piece(r, resourceName(r))).join("/")}</span>`)}</span><span class="each">${coinCount(price)} each</span></div>`,
-    ) || "<div>Nothing yet</div>"
+    ) || "<div>Nothing</div>"
   }</div>`;
 }
 const latestTurn = (s) => {
@@ -438,9 +447,9 @@ function valueNow(s, n) {
     rows.push(
       `<div class="warning"><b>${warPoints(o.points)} VP</b><span>${esc(o.ends)} gives 7 VP only while she is your one Leader. A second Leader ends that.</span></div>`,
     );
-  else if (o.counts || (o.points && !["blue", "green"].includes(s.cards[n].color)))
+  else if (o.coins || (o.points && !["blue", "green"].includes(s.cards[n].color)))
     rows.push(
-      `<div>${[o.coins && medallion(o.coins, "gold"), o.points && medallion(o.points)].filter(Boolean).join("") || "Nothing yet"}${Object.keys(o.counts || {}).length > 1 ? `<span class="tally">${map(Object.entries(o.counts), ([i, k]) => `<span>${name(+i)} <b>${k}</b></span>`)}</span>` : ""}</div>`,
+      `<div>${[o.coins && medallion(o.coins, "gold"), o.points && medallion(o.points)].filter(Boolean).join("")}${Object.keys(o.counts || {}).length > 1 ? `<span class="tally">${map(Object.entries(o.counts), ([i, k]) => `<span>${name(+i)} <b>${k}</b></span>`)}</span>` : ""}</div>`,
     );
   if (o.science[0] !== o.science[1])
     rows.push(
@@ -451,7 +460,7 @@ function valueNow(s, n) {
       `<div class="wars"><span>You <b>${me.shields + o.shields}</b> ${piece("shield")}</span>${map([seatOn(s, "left"), seatOn(s, "right")].filter((i) => i !== mateOf(s, s.me)), (i) => `<span>${name(i)} ${conflictTag(s, i, o.shields)}</span>`)}</div>`,
     );
   return rows.length
-    ? `<div class="for-you"><b>${s.cards[n].color === "white" ? "If you recruit now" : "If you build it now"}</b>${rows.join("")}</div>`
+    ? `<div class="for-you"><b>Worth now</b>${rows.join("")}</div>`
     : "";
 }
 const pointsGained = (n) => (n ? `<strong>${signed(n)} VP</strong>` : "");
@@ -991,7 +1000,8 @@ function effects(s, prev) {
     trade = events.some((e) => e.trades.length);
   playEffect(battle ? "shield" : trade ? "trade" : "place");
   const recruit = s.cities[s.me].cards.find((n) => leaderLines[n] && !prev.cities?.[s.me].cards.includes(n));
-  if (recruit && sound.on && sound.voices && !s.watching) speak(recruit);
+  // Opening the card has already played the voice.
+  if (recruit && recruit !== lastSpeaker && !s.watching) speak(recruit);
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const pop = (el, dy) =>
     el?.animate(

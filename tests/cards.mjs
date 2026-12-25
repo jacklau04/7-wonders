@@ -123,7 +123,7 @@ for (const [label, value] of [
   ["Science VP", "7 "],
   ["Debt", "−2<"],
 ])
-  assert.match(tokens, new RegExp(`>${value}[^]*?<small>${label}</small>`));
+  assert.match(tokens, new RegExp(`>${value}[^]*?<small[^>]*>${label}</small>`));
 assert.match(tokens, /2 defeat tokens \(−2 VP\)/);
 assert.match(tokens, /3 victory tokens \(\+9 VP\)/);
 // The shipyard page foretells the naval conflict as the engine scores it.
@@ -184,7 +184,10 @@ city.cards.push("Workers Guild", "Sappho", "Mint");
 layout = cityView(state, city);
 verify(layout);
 assert.match(layout, /custom-map/);
-assert.match(layout, /--cols:8/);
+// The Wonder is in the middle: guilds alone on the right leave the same space on the left.
+const sides = (html) => Array.from(html.split('<div class="city-core">'), (half) => half.match(/class="pile (white|black|purple|gap)/g).length);
+assert.match(layout, /--cols:9/);
+assert.deepEqual(sides(layout), [2, 2]);
 assert.equal(layout.match(/class="built-card/g).length, 9);
 assert.equal(layout.match(/class="stage-slot/g).length, 4);
 console.log("Verified Day and Night layouts, all piles and buried card backs.");

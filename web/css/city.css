@@ -141,11 +141,7 @@ body.playing main {
   outline-offset: -2px;
 }
 .tableau > .pile {
-  margin: 0 0 57% 9%;
-}
-.tableau > .pile.white {
-  margin-left: 0;
-  margin-right: 9%;
+  margin-inline: 6%;
 }
 .tableau > .pile .built-card:last-child {
   aspect-ratio: 264/406;
@@ -159,7 +155,6 @@ body.playing main {
 }
 .city-core .wonder-wrap {
   margin: 0;
-  width: 85%;
 }
 .wonder {
   position: relative;
@@ -202,7 +197,7 @@ body.playing main {
   border-radius: 0.5cqw;
   box-shadow: 0 2px 4px #160e0980;
   color: #251b16;
-  font: 700 2cqw/1 var(--title);
+  font: var(--strong) 2cqw/1 var(--title);
   letter-spacing: 0.03em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -291,7 +286,7 @@ body.playing main {
   border-bottom: none;
   color: white;
   font:
-    600 1.9cqw/1 Figtree,
+    var(--medium) 1.9cqw/1 Figtree,
     sans-serif;
 }
 .stage-ink:after {
@@ -440,7 +435,7 @@ body.playing main {
   padding: 1cqw;
   border-radius: 50%;
   font:
-    800 3cqw Figtree,
+    var(--strong) 3cqw Figtree,
     sans-serif;
 }
 #panel:has(.review-city) {
@@ -584,7 +579,7 @@ body.playing main {
   }
 }
 @media (max-width: 660px) {
-  .pile.none {
+  .pile:is(.none, .gap) {
     display: none;
   }
   .tableau {

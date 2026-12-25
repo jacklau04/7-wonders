@@ -1,8 +1,6 @@
 /* The leaderboard. */
 .ranks {
-  font:
-    500 var(--text-md)/1.3 Figtree,
-    sans-serif;
+  font: var(--regular) var(--text-md)/1.3 Figtree, sans-serif;
 }
 .ranks :is(th, td) {
   padding: 0.6875rem 0.875rem;
@@ -31,7 +29,7 @@
 .ranks tbody th {
   color: inherit;
   font: inherit;
-  font-weight: 700;
+  font-weight: var(--medium);
 }
 .ranks tbody th .portrait {
   width: 2.125rem;
@@ -42,12 +40,8 @@
 .ranks .me {
   background: var(--good-soft);
 }
-.ranks .rating b {
-  font-size: var(--text-xl);
-}
-.ranks .rating small {
-  display: block;
-  font-size: var(--text-sm);
+.ranks .rating {
+  font-weight: var(--strong);
 }
 .ranks ol {
   display: flex;
@@ -60,22 +54,22 @@
   padding: 0.25rem 0.5rem;
   border: 1px solid var(--line);
   border-radius: var(--r-s);
-  font-weight: 700;
+  font-weight: var(--medium);
 }
 .ranks li small {
   margin-left: 3px;
   font:
-    500 var(--text-xs)/1 Figtree,
+    var(--medium) var(--text-xs)/1 Figtree,
     sans-serif;
 }
 .ranks .place-1 {
   border-color: var(--accent);
-  background: var(--surface-3);
+  background: var(--accent-soft);
 }
 .ranks-note {
   max-width: 70ch;
   font:
-    500 var(--text-sm)/1.5 Figtree,
+    var(--medium) var(--text-sm)/1.5 Figtree,
     sans-serif;
 }
 @media (max-width: 660px) {

@@ -40,7 +40,7 @@ function cardBack(kind) {
   if (printedArt) return { leader: "/pieces/l518.png", 1: "/pieces/r231.png", 3: "/art/r-31.jpg" }[kind] || "/art/r-30.jpg";
   const color = { leader: "#c4aa85", 1: "#7b4a2a", 3: "#2a2320" }[kind] || "#2e4a63";
   return svgAddress(
-    `<path d="M0 0h64v98H0Z" fill="${color}"/><path d="M5 5h54v88H5Z" fill="none" stroke="#e2bf62" stroke-width="2"/><text x="32" y="60" text-anchor="middle" font-family="Bricolage,sans-serif" font-weight="700" font-size="30" fill="#e2bf62">${{ leader: "L", 1: "I", 3: "III" }[kind] || "II"}</text>`,
+    `<path d="M0 0h64v98H0Z" fill="${color}"/><path d="M5 5h54v88H5Z" fill="none" stroke="#e2bf62" stroke-width="2"/><text x="32" y="60" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="700" font-size="30" fill="#e2bf62">${{ leader: "L", 1: "I", 3: "III" }[kind] || "II"}</text>`,
     "0 0 64 98",
   );
 }

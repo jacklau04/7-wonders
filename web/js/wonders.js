@@ -228,16 +228,17 @@ function cityView(s, c, previous) {
   // These have a column from the first turn on, also while it is empty.
   const modules = s.expansions || [];
   const kept = { white: modules.includes("leaders"), purple: true, black: modules.includes("cities") };
-  const extras = Object.keys(kept).filter((k) => kept[k] || piles[k]);
-  return `<section class="tableau" style="--cols:${5 + extras.length}" aria-label="${mine ? "Your" : esc(c.name) + "’s"} city · ${c.cards.length} cards">
- ${extras.includes("white") ? pile("white") : ""}
+  const used = (keys) => keys.filter((k) => kept[k] || piles[k]);
+  // As many columns on the left as on the right keep the Wonder in the middle.
+  const left = used(["black", "white"]), right = used(["purple"]);
+  const wide = Math.max(left.length, right.length);
+  const gaps = (side) => '<div class="pile gap"></div>'.repeat(wide - side.length);
+  return `<section class="tableau" style="--cols:${5 + 2 * wide}" aria-label="${mine ? "Your" : esc(c.name) + "’s"} city · ${c.cards.length} cards">
+ ${gaps(left)}${map(left, pile)}
  <div class="city-core">
  <div class="piles">${map(primary, pile)}</div>
  ${board(c.wonder, c.wonder_side, c.board, c, "preview", s)}
  </div>
- ${map(
-   extras.filter((k) => k !== "white"),
-   pile,
- )}
+ ${map(right, pile)}${gaps(right)}
  </section>`;
 }

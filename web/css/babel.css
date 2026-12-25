@@ -10,7 +10,7 @@
   border-radius: var(--r-s);
   background: linear-gradient(#f7e6bd, #e3c68b);
   color: #33240f;
-  font: 700 var(--text-sm) / 1 Figtree, sans-serif;
+  font: var(--strong) var(--text-sm) / 1 Figtree, sans-serif;
   white-space: nowrap;
 }
 .babel-tile > small {
@@ -74,7 +74,7 @@
   margin: 1rem 0 0.25rem;
 }
 :is(.tile-draft, .tile-ways) button {
-  font: 600 var(--text-md) / 1.3 Figtree, sans-serif;
+  font: var(--medium) var(--text-md) / 1.3 Figtree, sans-serif;
   letter-spacing: 0;
   text-transform: none;
 }

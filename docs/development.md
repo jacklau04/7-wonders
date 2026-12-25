@@ -4,6 +4,8 @@ The game needs only Python 3.11 or later. Two of the tests also need Node, and t
 
 Start with the table in the [README](../README.md#how-it-fits-together) to see which file does what.
 
+Before you change how something looks, read the [design playbook](design.md).
+
 ## Run the tests
 
 GitHub runs all of these for every pull request and every push to `main`.

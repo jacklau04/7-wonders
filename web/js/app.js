@@ -341,7 +341,10 @@ function go(key) {
   if (key === "create") createGame();
   else if (key === "lobby") directory();
   else if (key === "history" || key === "ranks" || key === "profile") records();
-  else if (key === "credits") main.innerHTML = heading(key, "") + creditsPage();
+  else if (key === "credits") {
+    main.innerHTML = heading(key, "") + creditsPage();
+    creditsPictures();
+  }
   else library();
 }
 const practiceSetup = { capacity: 3, strategy: "greedy", all: false };
@@ -364,7 +367,7 @@ function directory() {
     `
  <section class="lobby-play" aria-label="Play now">
  <div class="practice"><div><h2>Play against bots</h2>
- <p>No timer · Unranked${hub.expert_bot ? " · With a coach" : ""}</p>
+ <p>No timer, not ranked${hub.expert_bot ? ", with a coach" : ""}</p>
  <div class="practice-options">
  <select id="practice-players" aria-label="Players">${map([3, 4, 5, 6, 7], (n) => `<option value="${n}" ${n === practiceSetup.capacity ? "selected" : ""}>${n} players</option>`)}</select>
  <select id="practice-level" aria-label="Level of the bots">${map(Object.entries(botLevels).filter(([id]) => id !== "neural" || hub.expert_bot), ([id, label]) => `<option value="${id}" ${id === practiceSetup.strategy ? "selected" : ""}>${label} bots</option>`)}</select>
@@ -594,7 +597,7 @@ function gameForm(g, room) {
    row("Seat order", options("seating", { random: "Random", fixed: "As they joined" }, ["New neighbors every game", "The host can shuffle"], g.seating)) +
    row("Turn timer", options("pace", paces, ["Take as long as you like", "5s + 3s per card", "10s + 5s per card", "30s + 15s per card"], g.pace), "timer-info"))}
  ${group("library", "Expansions",
-   row("Add to the game", options("expansions", { leaders: "Leaders", cities: "Cities", wonderpack: "Wonder Pack", edifice: "Edifice", promos: "Promos", babel: "Tower of Babel", armada: "Armada" }, ["Draft people with powers", "Black cards and debt", "Three more Wonders", "Projects you build together", "Extra guilds and Leaders", "Tiles that change the rules", "Ships, islands and sea battles"], g.expansions)) +
+   row(`Add to the game${film ? btn("▶ Watch", "film:start", "link") : ""}`, options("expansions", { leaders: "Leaders", cities: "Cities", wonderpack: "Wonder Pack", edifice: "Edifice", promos: "Promos", babel: "Tower of Babel", armada: "Armada" }, ["Draft people with powers", "Black cards and debt", "Three more Wonders", "Projects you build together", "Extra guilds and Leaders", "Tiles that change the rules", "Ships, islands and sea battles"], g.expansions)) +
    row("Extra Leaders", `<div class="options" id="leader-options">${tile("checkbox", "expert", "on", g.expert, "Expert", "15 more cards")}${tile("checkbox", "bonus", "on", g.bonus, "Cities", "6 more cards")}</div>`, "leader-note") +
    row("Teams", `<div class="options" id="team-options">${tile("checkbox", "teams", "on", g.teams, "Teams of two", "Partners add up their points")}</div>`, "team-note"))}
  ${group("ranks", "Wonders",
@@ -679,7 +682,7 @@ function watchForm(op, seated = 0) {
 }
 function createGame() {
   main.innerHTML =
-    heading("create", "Second edition rules.") +
+    heading("create", "") +
     gameForm(defaults);
   watchForm("create");
 }
@@ -740,7 +743,7 @@ function library() {
     heading(page, "", btn("Card guide", "catalog", "primary")) +
     (page === "rules"
       ? rulesPage()
-      : map(
+      : filmList() + `<div class="books">${map(
           Object.entries({
             ...supplied({
               "Base rules": "reference/rules.pdf",
@@ -750,8 +753,8 @@ function library() {
             ...Object.assign({}, ...Object.values(rulebooks)),
           }),
           ([v, link]) =>
-            `<a class="roomline" target="_blank" rel="noopener" href="${link}"><h3>${icon("library")} ${v}</h3><b>PDF ↗</b></a>`,
-        ));
+            `<a class="roomline" target="_blank" rel="noopener" href="${link}">${icon("library")}<h3>${v}</h3><span>PDF ↗</span></a>`,
+        )}</div>`);
 }
 const clientProtocol = 2;
 const offlineMessage = "Connection lost. Reconnecting…";
@@ -1352,6 +1355,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") hidePeek();
 });
 function inspectCard(name) {
+  speak(name);
   modal(
     `<div class="play">${card(name, "info")}<div class="play-info">${details(name)}</div></div>`,
   );
@@ -1655,7 +1659,7 @@ function tableControls(s) {
   else if (s.phase === "playing") {
     if (s.shown) buttons.push(controlButton("profile", "Partner", "partner"));
     if (s.reserve.length) buttons.push(controlButton("ranks", "Leaders", "reserve"));
-    buttons.push(s.solo ? controlButton("lobby", "Lobby", "nav:lobby") : controlButton("logout", "Leave", "leaveRoom"));
+    buttons.push(controlButton("logout", s.solo ? "End" : "Leave", "leaveRoom", s.solo ? "End this practice game" : "Leave"));
   }
   return `<div class="table-controls">${buttons.join("")}</div>`;
 }
@@ -1716,7 +1720,7 @@ function turnHead(s) {
   return `<div class="turn-head">${done ? "" : `<span class="age-seal age-${draft ? 0 : s.age}" aria-hidden="true">${draft ? icon(tiles ? "library" : "ranks") : names[s.age]}</span>`}
  <div><h2>${title}${done ? "" : ` <span class="step">${step}</span>`}</h2>
  ${done || !counted ? "" : `<div class="turn-line"><span class="pips" aria-hidden="true">${pips}</span>${last ? `<span class="passing">${draft ? "Last pick" : s.age === 3 ? "Last turn of the game" : "Last turn of this Age"}</span>` : `<span class="passing ${side}">${side === "left" ? "<b>←</b>" : ""}<span>${s.watching ? "Cards go" : "You pass"} ${side} to ${avatar(next.avatar ?? seatOn(s, side))} ${esc(next.name)}</span>${side === "right" ? "<b>→</b>" : ""}</span>`}${s.discard_size ? `<span class="discards" title="Everyone sees how many cards are in the discard pile, but not which ones."><i class="card-back" aria-hidden="true"></i><span>Discard pile</span> ${s.discard_size}</span>` : ""}</div>`}
- <small>${s.solo ? "Practice · Unranked" : `<span class="room-title">${esc(s.title)} · </span>Room ${s.code}`}${s.watchers?.length ? ` · <span title="${esc(s.watchers.join(", "))}">${s.watchers.length} watching</span>` : ""}${s.round > 1 ? ` · ${ordinal(s.round)} game here` : ""}</small></div></div>`;
+ ${s.solo ? "" : `<small><span class="room-title">${esc(s.title)} · </span>Room ${s.code}${s.watchers?.length ? ` · <span title="${esc(s.watchers.join(", "))}">${s.watchers.length} watching</span>` : ""}${s.round > 1 ? ` · ${ordinal(s.round)} game here` : ""}</small>`}</div></div>`;
 }
 function game(s, previous) {
   let me = s.cities[s.me],
@@ -1734,7 +1738,7 @@ function game(s, previous) {
   const watched = `<section class="watching"><b>Watching</b>${map(s.players, (p, i) => `<button type="button" data-cmd="watchSeat:${i}" aria-pressed="${i === s.me}">${avatar(p.avatar ?? i)}${esc(p.name)}${turnMark(s, i)}</button>`)}<p>Hands stay secret until cards are played.</p></section>`;
   // A one-off decision goes above your city, where it is seen without scrolling.
   const yourTurn = `<div class="bar"><h3>${picked ? (["loss", "victory", "choice", "tile"].includes(s.decision) || picked.tokens ? "Decision" : esc(picked.name)) + " chosen" : s.extra_card ? "Choose the first card · You’ll play the other next" : s.decision === "loss" && s.actions.length ? `You lose ${coinCount(s.actions[0].value + s.actions[0].debt)}` : s.actions.length ? promptText[s.decision] : "Nothing to choose this time"}</h3>${turnStatus(s)}${s.waiting.includes(s.me) ? "" : waitingFor(s)}
- ${freezeButton(s)}${picked ? btn("Undo choice", "undo") : `<span class="purse">${s.hand.length ? coinCount(me.coins) + nextStage(me) : ""}</span>`}</div>
+ ${freezeButton(s)}${picked ? btn("Undo choice", "undo") : `<span class="purse">${s.hand.length ? nextStage(me) : ""}</span>`}</div>
  ${isSpecialDecision(s) ? `<div class="why"><p>${decisionNote(s)}</p>${picked ? "" : skipButton(s)}</div>` : ""}
  ${s.actions.length && s.decision === "choice" ? ({ fleet: fleetChoices, island: islandChoices, give: islandChoices, take: islandChoices }[s.question] || answerButtons)(s) : ""}
  ${s.actions.length && s.decision === "tile" ? tileChoices(s) : ""}
@@ -1845,6 +1849,7 @@ function play(i, suggestion) {
     <span id="card-position"><span class="sr">${esc(n)}. </span>Card ${i + 1} of ${s.hand.length}</span>
     <button data-cmd="browse:1" aria-label="Next card" aria-describedby="card-position">→</button></nav>` : "";
   const hint = suggestion ? `<div class="practice-hint"><b>${s.coach ? "Coach" : "Bot’s pick"}</b> ${practiceHint(s, suggestion)}</div>` : "";
+  speak(n);
   modal(`${browse}${hint}<div class="play">${card(n, "info")}<div class="play-info">${details(n)}${valueNow(s, n)}</div><div class="play-actions"><div class="play-head"><h3>${s.pick == null ? "Choose action" : s.actions[s.pick].name === n ? "Your choice" : "Choose this instead"}</h3><span>You have ${coinCount(s.cities[s.me].coins)}</span></div>
  ${cardActions(s, n, build)}${skipButton(s)}</div></div>`);
 }
@@ -1891,12 +1896,13 @@ document.addEventListener("click", async (e) => {
     case "closeChat":
       chat.hidden = true;
       return;
-    case "hear":
-      if (!sound.on) Object.assign(sound, { on: true, music: false, effects: false });
-      return speak(arg);
     case "watchSeat":
       return watchGame(state.code, watchPassword, Number(arg));
     case "leaveRoom":
+      if (s.solo && s.phase !== "finished")
+        return modal(
+          `<div class="ask"><h2>End this practice game?</h2><p>You cannot come back to it.</p><div class="actions">${btn("Keep playing", "closePanel")}${btn("End game", "leave", "primary")}</div></div>`,
+        );
       if (atTable())
         return modal(
           "<h2>Leave this game?</h2><p>A bot plays for you from here. To take your seat back, open the game again from the lobby.</p>" +

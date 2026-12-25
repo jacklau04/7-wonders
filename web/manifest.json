@@ -5,8 +5,8 @@
   "short_name": "7 Wonders",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#0f141d",
-  "theme_color": "#0f141d",
+  "background_color": "#f5f6f8",
+  "theme_color": "#f5f6f8",
   "icons": [
     { "src": "logo.png", "sizes": "256x256", "type": "image/png" },
     { "src": "touch-icon.png", "sizes": "180x180", "type": "image/png" }
