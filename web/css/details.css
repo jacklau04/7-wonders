@@ -565,6 +565,8 @@
   margin: 0;
 }
 .social.named a {
+  justify-content: center;
+  min-width: 7rem;
   min-height: var(--control);
   padding: 0 0.625rem;
   border: 1px solid var(--line-strong);
@@ -716,8 +718,8 @@
   color: var(--text-2);
 }
 .hand-switch button {
-  width: 2.75rem;
-  height: 2.75rem;
+  width: var(--control);
+  height: var(--control);
   padding: 0;
   font: var(--strong) var(--text-xl) Figtree, sans-serif;
 }

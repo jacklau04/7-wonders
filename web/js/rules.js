@@ -29,26 +29,37 @@ const rulebooks = {
   },
 };
 // The film about the newer expansions, and the second at which each part starts.
-let film = "";
-const filmParts = { armada: ["Armada", 11.3], edifice: ["Edifice", 157.1], babel: ["Tower of Babel", 224.1], end: ["End of an Age", 281.1] };
+let filmFolder = "";
+// Each part: its title, what it is about, its file and the second where it starts.
+const filmParts = {
+  leaders: ["Leaders", "Famous people with special powers", "leaders", 0],
+  cities: ["Cities", "Black cards, coin losses and diplomacy", "cities", 0],
+  armada: ["Armada", "Fleets, islands and the naval battle", "expansions", 11.3],
+  edifice: ["Edifice", "Projects the whole table builds", "expansions", 157.1],
+  babel: ["Tower of Babel", "Tiles that change the rules", "expansions", 224.1],
+  end: ["End of an Age", "What is scored, and in which order", "expansions", 281.1],
+};
 const filmButton = (part) =>
-  film ? `<button type="button" class="watch-film" data-cmd="film:${part}">▶ Watch</button>` : "";
+  filmFolder ? `<button type="button" class="watch-film" data-cmd="film:${part}">▶ Watch</button>` : "";
 function playFilm(part) {
-  if (!$("#film")) {
-    modal(`<div class="film"><h2>Armada, Edifice and Babel</h2><video id="film" controls playsinline preload="metadata" poster="${film}.jpg" src="${film}.mp4"><track kind="captions" srclang="en" label="English" src="${film}.vtt"></video>
- <nav aria-label="Parts of the film">${map(Object.entries(filmParts), ([k, [title]]) => btn(title, "film:" + k))}</nav></div>`);
+  const [title, , file, start] = filmParts[part];
+  if ($("#film")?.dataset.file !== file) {
+    const path = filmFolder + file;
+    modal(`<div class="film"><h2></h2><video id="film" data-file="${file}" controls playsinline preload="metadata" poster="${path}.jpg" src="${path}.mp4"><track kind="captions" srclang="en" label="English" src="${path}.vtt"></video>
+ <nav aria-label="Videos">${map(Object.entries(filmParts), ([k, [name]]) => btn(name, "film:" + k))}</nav></div>`);
     // The game's own music waits while the film plays.
     $("#film").onplay = $("#film").onpause = updateMusic;
   }
+  $(".film h2").textContent = title;
+  document.querySelectorAll(".film nav button").forEach((b) => b.classList.toggle("selected", b.dataset.cmd === "film:" + part));
   const video = $("#film");
-  video.currentTime = filmParts[part]?.[1] || 0;
+  video.currentTime = start;
   video.play().catch(() => {});
 }
-// One picture for each part of the film. How to play, Rulebooks and Create game show it.
-const filmAbout = { armada: "Fleets, islands and the naval battle", edifice: "Projects the whole table builds", babel: "Tiles that change the rules", end: "What is scored, and in which order" };
+// How to play, Rulebooks and Create game show a picture for each part.
 const filmList = () =>
-  film
-    ? `<section class="films" aria-label="Videos">${map(Object.entries(filmParts), ([k, [title]]) => `<button type="button" data-cmd="film:${k}"><img src="/film/${k}.jpg" alt=""><span><b>${title}</b>${filmAbout[k]}</span></button>`)}</section>`
+  filmFolder
+    ? `<section class="films" aria-label="Videos">${map(Object.entries(filmParts), ([k, [title, about]]) => `<button type="button" data-cmd="film:${k}"><img src="/film/${k}.jpg" alt=""><span><b>${title}</b>${about}</span></button>`)}</section>`
     : "";
 const chapter = (id, title, body) =>
   `<section class="chapter" id="rules-${id}"><h3>${title}</h3>${body}${rulebooks[id] ? `<p class="rulebooks">${map(Object.entries(rulebooks[id]), ([name, link]) => `<a target="_blank" rel="noopener" href="${link}">${name} (PDF) ↗</a>`)}</p>` : ""}</section>`;
@@ -113,11 +124,11 @@ const chapters = {
   ],
   leaders: [
     "Leaders",
-    () => `<ul><li>Start with ${coinCount(6)} instead of 3.</li><li>Before Age I, draft four Leaders. Keep one and pass the rest to the right each time.</li><li>At the start of each Age, use one of your Leaders: pay its coins to recruit it, put it under a Wonder stage, or discard it for ${coinCount(3)}.</li></ul>`,
+    () => `${filmButton("leaders")}<ul><li>Start with ${coinCount(6)} instead of 3.</li><li>Before Age I, draft four Leaders. Keep one and pass the rest to the right each time.</li><li>At the start of each Age, use one of your Leaders: pay its coins to recruit it, put it under a Wonder stage, or discard it for ${coinCount(3)}.</li></ul>`,
   ],
   cities: [
     "Cities",
-    () => `<ul><li>Black cards join each Age. Hands have 8 cards, so an Age has seven turns.</li><li><b>Coin losses</b> hit other players. Pay with coins. For each coin you do not have, take 1 debt, worth −1 point at the end. You may also take debt to keep your coins.</li><li><b>Diplomacy</b> ${emblem("c37")} lets you skip the next military conflict. Your two neighbors then face each other.</li></ul>`,
+    () => `${filmButton("cities")}<ul><li>Black cards join each Age. Hands have 8 cards, so an Age has seven turns.</li><li><b>Coin losses</b> hit other players. Pay with coins. For each coin you do not have, take 1 debt, worth −1 point at the end. You may also take debt to keep your coins.</li><li><b>Diplomacy</b> ${emblem("c37")} lets you skip the next military conflict. Your two neighbors then face each other.</li></ul>`,
   ],
   wonderpack: [
     "Wonder Pack",

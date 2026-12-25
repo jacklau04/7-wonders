@@ -136,8 +136,8 @@ button.yard-name:hover:not(:disabled) strong {
   font-size: var(--text-sm);
 }
 .my-islands {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
   align-items: center;
   gap: 0.25rem;
 }

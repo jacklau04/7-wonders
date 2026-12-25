@@ -106,8 +106,8 @@ button.expansion-main:hover:not(:disabled) {
   font: var(--medium) var(--text-sm) / 1 Figtree, sans-serif;
 }
 .project-tabs {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 0.375rem;
   margin: 0 3rem 1rem 0;
 }
@@ -478,8 +478,8 @@ button.expansion-main:hover:not(:disabled) {
   background: #0b1017;
 }
 .film nav {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.75rem, 1fr));
   gap: 0.5rem;
   margin-top: 0.75rem;
 }
@@ -488,7 +488,7 @@ button.expansion-main:hover:not(:disabled) {
 }
 .films {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.75rem;
   margin: 0 0 1.25rem;
 }
@@ -557,5 +557,14 @@ button.expansion-main:hover:not(:disabled) {
   }
   .playing main:not(:has(> .why)) > .hand > .printed {
     max-width: 5.5rem;
+  }
+}
+.film nav .selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+@media (max-width: 660px) {
+  .films {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

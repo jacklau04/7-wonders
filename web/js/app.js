@@ -597,7 +597,7 @@ function gameForm(g, room) {
    row("Seat order", options("seating", { random: "Random", fixed: "As they joined" }, ["New neighbors every game", "The host can shuffle"], g.seating)) +
    row("Turn timer", options("pace", paces, ["Take as long as you like", "5s + 3s per card", "10s + 5s per card", "30s + 15s per card"], g.pace), "timer-info"))}
  ${group("library", "Expansions",
-   row(`Add to the game${film ? btn("▶ Watch", "film:start", "link") : ""}`, options("expansions", { leaders: "Leaders", cities: "Cities", wonderpack: "Wonder Pack", edifice: "Edifice", promos: "Promos", babel: "Tower of Babel", armada: "Armada" }, ["Draft people with powers", "Black cards and debt", "Three more Wonders", "Projects you build together", "Extra guilds and Leaders", "Tiles that change the rules", "Ships, islands and sea battles"], g.expansions)) +
+   row(`Add to the game${filmFolder ? btn("▶ Watch", "film:leaders", "link") : ""}`, options("expansions", { leaders: "Leaders", cities: "Cities", wonderpack: "Wonder Pack", edifice: "Edifice", promos: "Promos", babel: "Tower of Babel", armada: "Armada" }, ["Draft people with powers", "Black cards and debt", "Three more Wonders", "Projects you build together", "Extra guilds and Leaders", "Tiles that change the rules", "Ships, islands and sea battles"], g.expansions)) +
    row("Extra Leaders", `<div class="options" id="leader-options">${tile("checkbox", "expert", "on", g.expert, "Expert", "15 more cards")}${tile("checkbox", "bonus", "on", g.bonus, "Cities", "6 more cards")}</div>`, "leader-note") +
    row("Teams", `<div class="options" id="team-options">${tile("checkbox", "teams", "on", g.teams, "Teams of two", "Partners add up their points")}</div>`, "team-note"))}
  ${group("ranks", "Wonders",

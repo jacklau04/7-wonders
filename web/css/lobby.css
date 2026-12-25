@@ -219,6 +219,9 @@ select {
   box-shadow: none;
   min-width: 0;
 }
+select {
+  font-weight: var(--medium);
+}
 input::placeholder {
   color: var(--text-2);
 }
@@ -443,7 +446,10 @@ body.auth {
 .filters > div {
   gap: 0.5rem;
 }
-.filters button {
+.filters > div:first-child {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
 }
 .filters > div:first-child button {
   background: none;
@@ -721,6 +727,10 @@ body.auth {
 }
 .actions {
   justify-content: flex-end;
+}
+/* Buttons beside each other are equally wide. */
+.actions button {
+  min-width: 9rem;
 }
 #talk {
   position: fixed;

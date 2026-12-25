@@ -2,8 +2,16 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.29.0",
+    date: "2026-12-25T15:30:00-05:00",
+    title: "Learn Leaders and Cities",
+    notes: [
+      "Buttons beside each other are equally wide, at the table and on every page.",
+    ],
+  },
+  {
     version: "1.28.0",
-    date: "2026-12-25T21:30:00-05:00",
+    date: "2026-12-25T14:44:00-05:00",
     title: "A lighter, calmer look",
     notes: [
       "The whole site is light, with smaller and thinner text and one size for every button, menu and field.",
@@ -15,7 +23,7 @@ const releases = [
   },
   {
     version: "1.27.0",
-    date: "2026-12-25T19:30:00-05:00",
+    date: "2026-12-25T14:20:00-05:00",
     title: "Learn the new expansions",
     notes: [
       "Every choice now appears where your hand is, so your city stays in view when you pick an island, a fleet, a tile or a discarded card.",
@@ -24,7 +32,7 @@ const releases = [
   },
   {
     version: "1.26.0",
-    date: "2026-12-25T17:00:00-05:00",
+    date: "2026-12-25T13:16:00-05:00",
     title: "More room for your city",
     notes: [
       "Your whole city stays in view above your hand, with every expansion on. The players across from you are now at the top.",
@@ -37,7 +45,7 @@ const releases = [
   },
   {
     version: "1.25.0",
-    date: "2026-12-25T14:30:00-05:00",
+    date: "2026-12-25T13:06:00-05:00",
     title: "A coach, and a table that stays still",
     notes: [
       "Practice games have a coach where the Expert bot is available. It shows your chance to win and the moves the Expert would make.",
