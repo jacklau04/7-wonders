@@ -180,7 +180,18 @@ function inspectBoard(arg, s = state) {
   const b = preview ? catalogData.wonders[w][side] : seat.board;
   modal(`<div class="wonder-zoom"><h3>${esc(w)} · ${day(side)}</h3>
  ${board(w, side, b, preview ? null : seat, arg, s)}
- ${boardNotes(b)}</div>`);
+ ${boardNotes(b)}${preview ? "" : cityCards(s, seat)}</div>`);
+}
+// Every card in a city, by color, under the enlarged board.
+function cityCards(s, c) {
+  const at = s.cities.indexOf(c);
+  const groups = map(Object.entries(types), ([color, label]) => {
+    const cards = c.cards.flatMap((name, k) => (s.cards[name].color === color ? [[name, k]] : []));
+    return cards.length
+      ? `<section><h4>${label} · ${cards.length}</h4><div>${map(cards, ([name, k]) => `<button type="button" class="band" data-cmd="built:${at},${k}" aria-label="${esc(cardLines(name, s).join(" · "))}"><span aria-hidden="true">${cardFront(name, s)}</span></button>`)}</div></section>`
+      : "";
+  });
+  return `<div class="zoom-cards"><h3>Cards in this city</h3>${groups || "<p>None yet.</p>"}</div>`;
 }
 
 // Five fixed columns keep the stacks in the same place as hands rotate.

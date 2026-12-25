@@ -1675,9 +1675,14 @@ const turnMark = (s, i) =>
     : s.waiting.includes(i)
       ? '<span class="turn-mark" title="Still choosing">Choosing…</span>'
       : '<span class="turn-mark done" title="Has chosen">✓ Done</span>';
+// Edifice, the Tower of Babel and your shipyard in one line. Each opens a page with everything about it.
+function expansionRow(s) {
+  const parts = [projectChips(s), towerChip(s), shipyardChip(s)].join("");
+  return parts ? `<div class="expansions">${parts}</div>` : "";
+}
 // Your own numbers belong to your city, not to the row of opponents.
 function myBar(s, c) {
-  return `<button type="button" class="my-city mine" data-cmd="city:${s.me}" title="${isYou(s, s.me) ? "Your city" : esc(c.name)}">${reaction(s, s.me)}${avatar(s.players[s.me].avatar ?? s.me)}<span><small>${isYou(s, s.me) ? "Your city" : esc(c.name)}</small><strong>${esc(cityName(c.wonder))} · ${c.score_breakdown.total} VP</strong></span>${stats(c)}${resources(c)}<span class="stage-count">▰ ${c.stages_built}/${c.board.stages.length} stages</span></button>`;
+  return `<button type="button" class="my-city mine" data-cmd="city:${s.me}" title="${isYou(s, s.me) ? "Your city" : esc(c.name)}">${reaction(s, s.me)}${avatar(s.players[s.me].avatar ?? s.me)}<span><small>${isYou(s, s.me) ? "Your city" : esc(c.name)}</small><strong>${esc(cityName(c.wonder))} · ${c.score_breakdown.total} VP</strong></span>${stats(c, s.phase !== "finished")}${resources(c)}<span class="stage-count">▰ ${c.stages_built}/${c.board.stages.length} stages</span><span class="more">Points ›</span></button>`;
 }
 // Where the game stands: the Age, the turn, and who gets your cards next.
 function turnHead(s) {
@@ -1746,21 +1751,20 @@ function game(s, previous) {
        picked?.name === name && s.hand.indexOf(name) === i,
      ),
  )}</div>`;
-  return `<div class="bar">${turnHead(s)}${tableControls(s)}</div>
- ${s.decision === "play" && s.age === 1 && s.turn === 1 && !tipSeen() ? firstTip : ""}
- ${done ? standings(s) : `<div class="rivals">${neighborPanel(s, "left")}${neighborPanel(s, "right")}</div>`}
- ${projectRow(s)}
- ${towerRow(s)}
- ${done ? "" : shipyardRow(s, s.me)}
- <div class="cities${n > 5 ? " many" : ""}${n === 3 ? " only-near" : ""}" role="group" aria-label="Other players" style="--seats:${n - 1};--far:${n - 3}">${map(
+  const others = `<div class="cities${n > 5 ? " many" : ""}${n === 3 ? " only-near" : ""}${n === 4 ? " one-far" : ""}" role="group" aria-label="Other players" style="--seats:${n - 1};--far:${n - 3}">${map(
    seats.map((i) => [s.cities[i], i]),
    ([
      c,
      i,
    ]) => `<div class="city-seat ${sideOf(s, i) ? "near" : ""}" style="--near:${nearness(i)}"><button class="city" data-cmd="city:${i}" ${sceneryStyle(c.wonder)}>
  ${reaction(s, i)}<div class="seat-strip">${avatar(s.players[i].avatar ?? i)}<small>${i === mateOf(s, s.me) ? "Partner" : i === (s.me + 1) % n ? "Left" : i === (s.me + n - 1) % n ? "Right" : cityName(c.wonder)}${seatTag(s, i)}</small>
- <strong>${esc(c.name)}</strong> <span>${c.score_breakdown.total} VP</span>${turnMark(s, i)}</div>${stats(c)}<div class="res">${resources(c, true)}</div>${miniStacks(s, c)}</button>${previewCity(s, c)}</div>`,
- )}</div>
+ <strong>${esc(c.name)}</strong> <span>${c.score_breakdown.total} VP</span>${turnMark(s, i)}</div>${stats(c, !done)}<div class="res">${resources(c, true)}</div>${miniStacks(s, c)}</button>${previewCity(s, c)}</div>`,
+ )}</div>`;
+  // Around the table: the players across from you on top, your neighbors at the sides, your city below.
+  return `${done ? "" : others}<div class="bar top">${turnHead(s)}${tableControls(s)}</div>
+ ${s.decision === "play" && s.age === 1 && s.turn === 1 && !tipSeen() ? firstTip : ""}
+ ${done ? standings(s) : `<div class="rivals">${neighborPanel(s, "left")}${neighborPanel(s, "right")}</div>`}
+ ${done ? projectRow(s) + others : expansionRow(s)}
  ${!s.watching && isSpecialDecision(s) ? yourTurn : ""}
  ${lastTurn(s)}
  ${myBar(s, me)}

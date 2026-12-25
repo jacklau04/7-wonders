@@ -40,20 +40,24 @@ const tileFace = (n) =>
   `<span class="babel-tile"><small>${n}</small><span class="tile-face">${tileFaces()[n]}</span></span>`;
 const tileLine = (n) => `${tileFace(n)}<span>${esc(tileText(n))}</span>`;
 // The rules in force now, and the tiles you can still lay.
-function towerRow(s) {
+function towerChip(s) {
   const t = s.tower;
-  if (!t || s.decision === "tile" || s.phase === "finished") return "";
-  const open = t.spaces - t.active.length;
-  return `<section class="tower" aria-label="Tower of Babel"><button type="button" class="tower-name" data-cmd="tower"><small>Tower of Babel</small><strong>${t.active.length ? "Rules for everyone now" : "No tiles yet"}</strong></button>
- <ul class="tower-tiles">${map(t.active, (n) => `<li>${tileLine(n)}</li>`)}${'<li class="open" aria-hidden="true"></li>'.repeat(open)}</ul>
- ${t.mine.length ? `<div class="my-tiles"><small>Your tiles</small>${map(t.mine, (n) => `<span title="${esc(tileText(n))}">${tileFace(n)}</span>`)}</div>` : ""}</section>`;
+  if (!t || s.decision === "tile") return "";
+  const faces = (list) => map(list, (n) => `<span title="${esc(tileText(n))}">${tileFace(n)}</span>`);
+  return `<div class="expansion babel"><button type="button" class="expansion-main" data-cmd="tower"><small>Tower of Babel</small><strong>${t.active.length ? "Rules now" : "No tiles yet"}</strong></button>
+ ${t.active.length ? `<span class="tiles">${faces(t.active)}</span>` : ""}${t.mine.length ? `<span class="yours" title="${esc(t.mine.map(tileText).join(" · "))}">You hold ${t.mine.length}</span>` : ""}</div>`;
 }
+const towerPoints = [0, 2, 5, 10];
 function towerPanel(s) {
   const t = s.tower;
   const laid = t.laid.map(([i, n], k) => `<li class="${t.laid.length - k > t.spaces ? "covered" : ""}">${tileLine(n)}<small>${logName(s, i)}${t.laid.length - k > t.spaces ? " · covered" : ""}</small></li>`);
+  const mine = s.cities[s.me].tiles_laid;
   modal(`<div class="tower-card"><h2>Tower of Babel</h2>
- <p>Discard a card to lay one of your tiles. It counts for everyone from the next turn until a newer tile covers it. ${count(t.spaces, "tile")} can be visible at once.</p>
- ${factRow("Points", "1 tile 2 VP · 2 tiles 5 VP · 3 tiles 10 VP")}
+ <h3>How it scores</h3>
+ <ol class="ladder">${map([1, 2, 3], (k) => `<li class="${k === mine ? "here" : ""}"><b>${towerPoints[k]} VP</b><small>${count(k, "tile")} laid</small></li>`)}</ol>
+ <p>${s.watching ? "" : `You laid ${count(mine, "tile")}, worth ${towerPoints[mine]} VP. ${mine < 3 && t.mine.length ? `The next one adds ${towerPoints[mine + 1] - towerPoints[mine]}.` : ""}`}</p>
+ <h3>How to lay a tile</h3>
+ <p>Select a card in your hand and choose <b>Discard to lay a tile</b>, instead of building it or taking 3 coins. From the next turn the tile changes the rules for <b>everyone</b>, until a newer tile covers it. ${count(t.spaces, "tile")} can be visible at once.</p>
  ${factRow("Laid", s.cities.map((c, i) => `${logName(s, i)} ${c.tiles_laid}`).join(" · "))}
  ${t.mine.length ? `<h3>Your tiles</h3><ul class="tile-list">${map(t.mine, (n) => `<li>${tileLine(n)}</li>`)}</ul>` : ""}
  ${laid.length ? `<h3>On the tower, newest first</h3><ul class="tile-list">${laid.reverse().join("")}</ul>` : ""}</div>`);

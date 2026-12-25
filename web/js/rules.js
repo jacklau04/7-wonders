@@ -112,7 +112,7 @@ const chapters = {
   ],
   babel: [
     "Tower of Babel",
-    () => `<ul><li>Before Age I everyone gets three tiles, keeps one and passes the rest to the right, until everyone has three again.</li><li>Each turn you can <b>discard your card to lay a tile</b> instead of taking ${coinCount(3)}. You can also discard a Leader for it.</li><li>Tiles are revealed at the end of the turn, lowest number first. They count for <b>everyone</b> from the next turn.</li><li>Three tiles are visible with 3 or 4 players and four with 5 or more. A new tile covers the oldest one, which then stops counting.</li><li>1, 2 or 3 tiles laid score <b>2, 5 or 10 points</b>.</li></ul>
+    () => `<ul><li>Before Age I everyone gets three tiles, keeps one and passes the rest to the right, until everyone has three again.</li><li>Each turn you can <b>discard your card to lay a tile</b> instead of taking ${coinCount(3)}. You can also discard a Leader for it.</li><li>Tiles are revealed at the end of the turn, lowest number first. They count for <b>everyone</b> from the next turn.</li><li>Three tiles are visible with 3 or 4 players and four with 5 or more. A new tile covers the oldest one, which then stops counting.</li><li>The tiles you laid score <b>2 points for one, 5 for two or 10 for three</b>, also after they are covered. Tiles you still hold score nothing.</li></ul>
  <h4>All tiles</h4><ul class="tile-list">${map(Object.keys(catalogData.tiles), (n) => `<li>${tileLine(n)}</li>`)}</ul>`,
   ],
   armada: [
@@ -124,9 +124,9 @@ const chapters = {
  <li>A Wonder stage lets you move the fleet marked with the Wonder symbol. With Edifice, choose either naval construction or joining the project. You cannot do both on one stage.</li>
  <li>When you discard, you can move your yellow fleet for free instead of taking ${coinCount(3)}.</li>
  </ul>
- <h4>What the tracks give you</h4>
+ <h4>How the fleets become points</h4>
  <ul>
- <li><b>Red</b> adds naval strength. <b>Blue</b> scores the points on the space you reach by the end of the game.</li>
+ <li><b>Red</b> adds naval strength. It scores nothing by itself, but you compare it with everyone at the end of each Age and win or lose points. <b>Blue</b> scores 1, 2, 4, 6, 8 or 10 points for the space you reach by the end of the game. Only the last space counts.</li>
  <li><b>Yellow</b> gives coins, raises your commercial level and can tax other players. Only the highest tax applies each turn. Subtract your commercial level from the tax you owe. Each pirate attack costs you one coin per commercial level.</li>
  <li><b>Green</b> lets you explore Islands. If you alone explore a level, choose one of four cards. Otherwise split that level’s deck evenly among the explorers and keep one each. Neighbors cannot buy Island resources.</li>
  </ul>

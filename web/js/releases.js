@@ -2,6 +2,19 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.26.0",
+    date: "2026-12-25T17:00:00-05:00",
+    title: "More room for your city",
+    notes: [
+      "Your whole city stays in view above your hand, with every expansion on. The players across from you are now at the top.",
+      "Edifice, the Tower of Babel and your shipyard share one row. Select one to see how it scores and what to do next.",
+      "The shipyard page says what each fleet gives and what the naval conflict would score if the Age ended now.",
+      "Results at the end of an Age are in the log and no longer fill the table.",
+      "The game warns you before you build a stage that takes a discarded card while there is none.",
+      "Enlarge a Wonder to see every card in that city too.",
+    ],
+  },
+  {
     version: "1.25.0",
     date: "2026-12-25T14:30:00-05:00",
     title: "A coach, and a table that stays still",

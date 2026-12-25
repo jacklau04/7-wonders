@@ -55,6 +55,15 @@ function projectRow(s) {
  <span class="project-pawns">${map(joinedSeats(p), (i) => avatar(s.players[i].avatar ?? i))}${p.state === "open" ? pawn(p.age).repeat(p.pawns) : ""}</span></button>`;
   })}</div>`;
 }
+// The project you can join now, and how the other two stand.
+function projectChips(s) {
+  if (!s.projects?.length) return "";
+  const at = Math.max(0, s.projects.findIndex((p) => p.age === Math.max(s.age, 1)));
+  const p = s.projects[at];
+  return `<div class="expansion edifice ${p.state}"><button type="button" class="expansion-main" data-cmd="project:${at}" title="${esc(`${p.name}. If it is built: ${p.reward.map((l) => plain(l)).join(", ")}. If it fails: ${penaltyText(p.penalty)}.`)}"><small>Edifice · Age ${names[p.age]}</small><strong>${esc(p.name)}</strong></button>
+ <span class="project-deal"><span class="if-built">✓ ${map(p.reward, rewardMark)}</span>${p.state === "built" ? "" : `<span class="if-failed">× ${penaltyMark(p.penalty)}</span>`}</span>
+ <span class="project-pawns">${map(joinedSeats(p), (i) => avatar(s.players[i].avatar ?? i))}${p.state === "open" ? `<span title="${count(p.pawns, "pawn")} left. The project is built when the last one is taken.">${p.pawns} × ${pawn(p.age)}</span>` : `<b>${p.state === "built" ? "Built" : "Failed"}</b>`}</span></div>`;
+}
 const projectFacts = (p) =>
   `${factRow("Join for", coinCount(p.cost))}${factRow("✓ Built", map(p.reward, (l) => `<span class="effect">${rewardMark(l)}</span><span>${esc(plain(l))}</span>`))}${factRow("× Failed", `<span class="effect">${penaltyMark(p.penalty)}</span><span>If you did not join, ${penaltyText(p.penalty)}, or take ${debtTokens[p.age]} debt if you cannot</span>`)}`;
 function projectPanel(s, k) {
@@ -70,8 +79,9 @@ function projectPanel(s, k) {
         ? `When you build a Wonder stage this Age, you can also join. It is built as soon as the last ${p.pawns === 1 ? "pawn is" : `${p.pawns} pawns are`} taken.`
         : `You can join it in Age ${names[p.age]}, when you build a Wonder stage.`,
   }[p.state];
-  modal(`<div class="project-card">${projectArt(p)}<div><small>Age ${names[p.age]} Edifice</small><h2>${esc(p.name)}</h2>
- <p>${status}</p>${projectFacts(p)}${factRow("Joined", joined.join(", ") || "Nobody yet")}</div></div>`);
+  modal(`<nav class="project-tabs" aria-label="Projects">${map(s.projects, (other, j) => `<button type="button" data-cmd="project:${j}" aria-pressed="${j === k}" class="${j === k ? "selected" : ""}">Age ${names[other.age]} · ${esc(other.name)}${{ open: "", built: " ✓", failed: " ×" }[other.state]}</button>`)}</nav><div class="project-card">${projectArt(p)}<div><small>Age ${names[p.age]} Edifice</small><h2>${esc(p.name)}</h2>
+ <p>${status}</p>${projectFacts(p)}${factRow("Joined", joined.join(", ") || "Nobody yet")}
+ <p class="muted">Points come only from the reward. Joining itself scores nothing, but it protects you from the penalty.</p></div></div>`);
 }
 // What happened to a project this turn, for the log.
 function projectEvent(s, e) {

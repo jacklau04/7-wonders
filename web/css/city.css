@@ -485,7 +485,7 @@ body.playing main {
     width: 100%;
     margin-top: auto;
   }
-  .playing main > .bar:first-child {
+  .playing main > .bar.top {
     flex: none;
     flex-wrap: nowrap;
     height: 4.625rem;
@@ -501,7 +501,7 @@ body.playing main {
   .playing .discards > span {
     display: none;
   }
-  .playing main > .bar:not(:first-child) {
+  .playing main > .bar:not(.top) {
     flex: none;
     min-height: 3rem;
     margin-block: 0;
@@ -515,11 +515,6 @@ body.playing main {
     z-index: 2;
     height: 4rem;
     margin-block: 0 -4rem;
-  }
-  .playing main > .cities .city .stats {
-    min-height: 2.5rem;
-    flex-wrap: nowrap;
-    column-gap: clamp(0.75rem, 1.1vw, 1.1875rem);
   }
   .playing main > .my-city {
     flex: none;
@@ -547,22 +542,12 @@ body.playing main {
   }
   .playing main > .ledger {
     flex: none;
-    flex-direction: column;
     flex-wrap: nowrap;
-    justify-content: flex-start;
-    height: 4rem;
-    overflow: hidden;
-  }
-  .playing .ledger > .receipts {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    max-width: 100%;
+    justify-content: center;
+    height: 2rem;
+    margin-block: 0 0.375rem;
     overflow: hidden;
     white-space: nowrap;
-  }
-  .playing .receipts * {
-    flex-wrap: nowrap;
   }
   .playing .ledger > .last-turn {
     flex-wrap: nowrap;
@@ -579,18 +564,9 @@ body.playing main {
   }
 }
 @media (min-width: 801px) and (max-height: 820px) {
-  .playing main > .bar:first-child {
+  .playing main > .bar.top {
     height: 3.5rem;
     margin-bottom: 0.25rem;
-  }
-  .playing main > .ledger {
-    flex-direction: row;
-    justify-content: center;
-    height: 2rem;
-  }
-  .playing .ledger > .receipts {
-    flex: none;
-    max-width: 50%;
   }
   .playing .ledger > .last-turn {
     flex: 0 1 auto;
@@ -599,17 +575,12 @@ body.playing main {
     height: 3rem;
     padding-block: 0;
   }
-  .playing main > .bar:not(:first-child) {
+  .playing main > .bar:not(.top) {
     min-height: 2.25rem;
     padding-block: 0.25rem;
   }
   .playing main > .tableau {
     margin-bottom: 0.25rem;
-  }
-}
-@media (max-width: 800px) {
-  .receipts {
-    display: contents;
   }
 }
 @media (max-width: 660px) {
@@ -631,7 +602,7 @@ body.playing main {
   .playing main > .hand {
     grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
   }
-  .playing main > .bar:first-child > div:first-child {
+  .playing main > .bar.top > div:first-child {
     min-width: 48%;
   }
   /* The hand comes first on a phone, then your city, then everyone else. */
@@ -640,7 +611,7 @@ body.playing main {
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
   }
-  .playing main > .bar:not(:first-child),
+  .playing main > .bar:not(.top),
   .playing main > .tip,
   .playing main > .why,
   .playing main > .settle,
@@ -739,7 +710,7 @@ body:has(> .pinned) {
   box-shadow: none;
 }
 .playing .pinned > .hand,
-.pinned > .bar:not(:first-child) {
+.pinned > .bar:not(.top) {
   position: sticky;
   z-index: 2;
   bottom: 0;
@@ -749,12 +720,12 @@ body:has(> .pinned) {
   background: var(--page);
   background-attachment: fixed;
 }
-.pinned > .bar:not(:first-child) {
+.pinned > .bar:not(.top) {
   bottom: var(--hand);
   padding-block: 0.625rem 1rem;
 }
 /* The city slides under the hand here. */
-.pinned > .bar:not(:first-child)::before {
+.pinned > .bar:not(.top)::before {
   content: "";
   position: absolute;
   inset: 0 0 auto;

@@ -46,6 +46,7 @@ const {
   stageForms,
   projectFacts,
   projectArt,
+  navalNow,
 } = runInNewContext(
   [
     helpers,
@@ -66,7 +67,7 @@ const {
     read("web/js/voices.js"),
     read("web/js/armada.js"),
     read("web/js/table-view.js"),
-    "({card,stats,stageSymbols,prints,cityView,choicesFor,standings,scienceLine,scienceSteps,priceTag,hintText,cardActions,cityScores,savedScores,lossChoice,decisionNote,paintedScenes,cardLines,plain,details,boardNotes,stageForms,projectFacts,projectArt})",
+    "({card,stats,stageSymbols,prints,cityView,choicesFor,standings,scienceLine,scienceSteps,priceTag,hintText,cardActions,cityScores,savedScores,lossChoice,decisionNote,paintedScenes,cardLines,plain,details,boardNotes,stageForms,projectFacts,projectArt,navalNow})",
   ].join("\n"),
   {
     state,
@@ -125,6 +126,15 @@ for (const [label, value] of [
   assert.match(tokens, new RegExp(`>${value}[^]*?<small>${label}</small>`));
 assert.match(tokens, /2 defeat tokens \(−2 VP\)/);
 assert.match(tokens, /3 victory tokens \(\+9 VP\)/);
+// The shipyard page foretells the naval conflict as the engine scores it.
+for (const [age, naval, points] of [
+  [1, [3, 2, 1, 0], [3, 1, 0, -1]],
+  [2, [4, 4, 1, 0], [3, 3, 0, -2]],
+  [3, [5, 2, 2, 0], [7, 0, 0, -3]],
+  [3, [2, 0, 0], [7, -3, -3]],
+  [2, [1, 1, 1], [0, 0, 0]],
+])
+  assert.deepEqual([...navalNow({ age, cities: naval.map((n) => ({ shipyard: { naval: n } })) })], points);
 verify(stageSymbols("2 Ore, 1 Glass"));
 assert.equal(stageSymbols("Copy neighbor stage"), "Copy neighbor stage");
 console.log(

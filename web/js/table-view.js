@@ -261,6 +261,8 @@ function cardActions(s, n, build) {
             ? `This costs you ${count(a.loses, "point")} now`
             : "This costs you no points now"
           : txt(a.detail)),
+      a.kind === "wonder" && !s.discard_size && /discarded card/.test(a.detail) &&
+        '<span class="careful">There is no discarded card yet. This part gives you nothing unless someone discards a card this turn.</span>',
       s.decision === "entomb_leader" && `Scores ${count(a.points, "point")}`,
       a.sail && sailNote(s, a),
       a.join && `${pawn(s.age)} ${coinCount(a.join)} of this joins the project`,
@@ -281,9 +283,10 @@ function cardActions(s, n, build) {
     const key = a.blocked || [a.kind, a.stage, a.detail, a.join, a.sail].join();
     groups.set(key, [...(groups.get(key) || []), a]);
   }
+  const blocked = [...groups.values()].filter(([a]) => a.blocked);
   return (
     (!buildings.length && canUseCard ? blockedAction(build, hintFor(n)) : "") +
-    map([...groups.values()], (ways) => {
+    map([...groups.values()].filter(([a]) => !a.blocked), (ways) => {
       const [first, ...others] = ways.sort((a, b) => a.cost - b.cost);
       if (!others.length) return row(first);
       const reward = first.kind === "wonder" ? stageRewards(s, first.stage, first.detail) : "";
@@ -291,7 +294,8 @@ function cardActions(s, n, build) {
         pickButton(a, `<b>${coinCount(a.cost)}${a.cost === first.cost ? "" : `<small>+${a.cost - first.cost}</small>`}</b>${payees(s, a)}`, "way action"),
       )}</section>`;
     }) +
-    (tiles.length ? `<section class="ways tile-ways"><header><b>Discard to lay a tile</b><small>It scores up to 10 points and changes the rules for everyone</small></header>${map(tiles, (a) => pickButton(a, tileLine(a.tile), "way action"))}</section>` : "")
+    (tiles.length ? `<section class="ways tile-ways"><header><b>Discard to lay a tile</b><small>It scores up to 10 points and changes the rules for everyone</small></header>${map(tiles, (a) => pickButton(a, tileLine(a.tile), "way action"))}</section>` : "") +
+    (blocked.length ? `<details class="not-now"${groups.size === blocked.length ? " open" : ""}><summary>Not possible now · ${count(blocked.length, "Wonder stage")}</summary>${map(blocked, ([a]) => row(a))}</details>` : "")
   );
 }
 const actionName = (s, a, build) =>
@@ -415,7 +419,7 @@ function neighborPanel(s, side) {
     );
   return `<aside class="rival ${side}" aria-label="${esc(c.name)}, your ${side} neighbor">
  <button type="button" class="rival-head" data-cmd="city:${i}" ${sceneryStyle(c.wonder)}>${reaction(s, i)}${avatar(p.avatar ?? i)}<span><strong>${esc(c.name)}</strong><small>${side === "left" ? "←&nbsp;" : ""}${i === mateOf(s, s.me) ? "Partner" : side === "left" ? "Left" : "Right"}${side === "right" ? "&nbsp;→" : ""}${seatTag(s, i)}${turnMark(s, i)}</small></span><b>${c.score_breakdown.total} VP</b></button>
- <div class="rival-numbers">${coinStat(c)}${shieldStat(c)}${navalStat(c)}${nextWar(s, i)}${pointStats(c)}</div>
+ <div class="rival-numbers">${coinStat(c)}${shieldStat(c)}${navalStat(c)}${nextWar(s, i)}${debtStat(c)}</div>
  ${market(s, i)}
  <div class="rival-cards">${map(cards, ({ name, index }) => {
    const hint = esc(cardLines(name).join(" · "));
@@ -783,7 +787,7 @@ function moveObject(s, m) {
 // A power that had nothing to choose from is skipped, so say why.
 const unusedPower = (s, [i, power]) =>
   `${logName(s, i)} had ${{ discard_build: "no discarded card to build", leader_build: "no extra Leader to recruit", entomb_leader: "no Leader to bury", copy_leader: "no Leader to copy", give: "nobody to take a Leader from" }[power]}`;
-// What everyone did last turn, in one line above your city.
+// What everyone did last turn, in one line above your city. The log has the conflicts, trades and tiles.
 function lastTurn(s) {
   const events = (s.journal || []).filter((e) => !["draft", "tile"].includes(e.decision));
   const last = events.at(-1);
@@ -799,35 +803,11 @@ function lastTurn(s) {
       ? `<span class="did ${i === s.me ? "mine" : ""}">${avatar(s.players[i].avatar ?? i)}${map(moves, ([e, m]) => ({ discard: "<span>discarded</span>", tower: "tile", skip: e.decision === "discard_build" ? "built nothing" : "no extra Leader" }[m.kind] || moveObject(s, m)) + (m.join ? pawn(last.age, true) : "") + (m.sail ? ship(m.sail) : ""))}</span>`
       : "";
   };
-  const trades = same
-    .flatMap((e) => e.trades)
-    .filter(([from, to]) => [from, to].includes(s.me))
-    .map(
-      ([from, to, k]) =>
-        `<span class="receipt">${s.watching ? `${esc(s.players[from].name)} paid ${esc(s.players[to].name)}` : from === s.me ? `You paid ${esc(s.players[to].name)}` : `${esc(s.players[from].name)} paid you`} ${coinCount(k)}</span>`,
-    );
-  const wars = map(
-    same.flatMap((e) => e.conflicts),
-    (b) =>
-      `<span class="battle-report"><b>Age ${names[b.age]} military conflict</b>${map(b.tokens, (list, i) => `<span>${logName(s, i)} ${list.length ? map(list, (v) => warPoints(v)) : b.active.includes(i) ? "tied" : "no conflict"}</span>`)}</span>`,
-  );
-  const projects = map(
-    same.flatMap((e) => e.edifices || []),
-    (e) => `<span class="receipt">${esc(e.name)} ${e.kind === "built" ? "is built" : "failed"}</span>`,
-  );
-  const tower = map(
-    same.flatMap((e) => e.tower || []),
-    ([i, n]) => `<span class="receipt">${logName(s, i)} laid ${tileLine(n)}</span>`,
-  );
-  const sea = map(
-    same.flatMap((e) => e.naval || []),
-    (b) => `<span class="battle-report"><b>Age ${names[b.age]} naval conflict</b>${map(b.tokens, (list, i) => (list.length ? `<span>${logName(s, i)} ${map(list, (v) => warPoints(v))}</span>` : ""))}</span>`,
-  );
   const unused = map(
     same.flatMap((e) => e.unused || []).filter(([i]) => i === s.me),
     (u) => `<span class="receipt">${unusedPower(s, u)}</span>`,
   );
-  return `<div class="ledger" role="status"><button type="button" class="last-turn" data-cmd="history" aria-label="Last turn. Open the log"><b>Last turn</b>${map(Array.from({ length: n }), (_, k) => row((s.me + k) % n))}</button><div class="receipts">${trades.join("")}${wars}${sea}${projects}${tower}${unused}</div></div>`;
+  return `<div class="ledger" role="status"><button type="button" class="last-turn" data-cmd="history" aria-label="Last turn. Open the log"><b>Last turn</b>${map(Array.from({ length: n }), (_, k) => row((s.me + k) % n))}</button>${unused}</div>`;
 }
 // One line of the log: the choice first, then what it cost and what it gave.
 function logMove(s, e, m) {
@@ -1021,11 +1001,9 @@ function effects(s, prev) {
       ],
       { duration: 450, easing: "ease-out" },
     );
-  if (trade)
-    main.querySelectorAll(".receipt .piece").forEach((el) => pop(el, -15));
   if (battle)
     main
-      .querySelectorAll(".battle-report .war-points,.battle-token")
+      .querySelectorAll(".battle-token")
       .forEach((el) => pop(el, -18));
   s.cities.forEach((c, i) => {
     const before = prev.cities?.[i];
@@ -1073,6 +1051,12 @@ function fitBoard() {
     boardSizes[key] = Math.max(54, Math.min(width, boardSizes[key] ?? 146));
   }
   if (boardSizes[key]) board.style.setProperty("--card-width", boardSizes[key] + "px");
+  // Some space around the board does not shrink with it, so take off what is still too tall.
+  const over = main.offsetHeight - innerHeight;
+  if (!asked && over > 0 && boardSizes[key] > 54) {
+    boardSizes[key] = Math.max(54, Math.floor(boardSizes[key] * (1 - over / board.offsetHeight)));
+    board.style.setProperty("--card-width", boardSizes[key] + "px");
+  }
   if (asked) return;
   // A crowded table can still be too tall, so keep the hand and its prices in view.
   main.classList.toggle("pinned", hand.getBoundingClientRect().bottom + scrollY > innerHeight);

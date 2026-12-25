@@ -99,7 +99,7 @@
   .playing main > * {
     flex: none;
   }
-  .playing main > .bar:first-child {
+  .playing main > .bar.top {
     gap: 0.375rem;
     margin-bottom: 0.375rem;
   }
@@ -177,7 +177,7 @@
   }
 
   /* The hand: every card in view, always at the bottom. */
-  body.playing .docked > .bar:not(:first-child),
+  body.playing .docked > .bar:not(.top),
   body.playing .docked > .hand {
     position: sticky;
     z-index: 3;
@@ -186,7 +186,7 @@
     padding-inline: var(--gutter);
     background: var(--surface-3);
   }
-  body.playing .docked > .bar:not(:first-child) {
+  body.playing .docked > .bar:not(.top) {
     bottom: var(--hand);
     flex-wrap: nowrap;
     gap: 0.5rem;
@@ -445,7 +445,7 @@
     min-height: 100dvh;
     padding: 0.375rem calc(var(--gutter) + var(--safe-right)) 0 var(--gutter);
   }
-  body.playing main > .bar:first-child {
+  body.playing main > .bar.top {
     flex-wrap: nowrap;
     align-items: center;
   }
@@ -478,7 +478,7 @@
   .docked > .hand {
     --face: 4.25rem;
   }
-  body.playing .docked > .bar:not(:first-child) {
+  body.playing .docked > .bar:not(.top) {
     padding-block: 0.125rem;
   }
   #replay > footer {
@@ -513,7 +513,7 @@
   .playing main > .my-city {
     order: 1;
     align-content: center;
-    min-height: 7.25rem;
+    min-height: 6rem;
   }
   .playing main > .tableau {
     order: 2;

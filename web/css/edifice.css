@@ -677,7 +677,7 @@ button.clear:hover:not(:disabled) {
 }
 /* On a tablet the table controls sit beside the title. */
 @media (min-width: 801px) and (max-width: 1279px) {
-  body.playing main > .bar:first-child {
+  body.playing main > .bar.top {
     flex-wrap: nowrap;
   }
   body.playing .table-controls {

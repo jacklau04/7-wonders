@@ -1,0 +1,339 @@
+/* The row with Edifice, the Tower of Babel and your shipyard, and the players across the table above it. */
+.expansions {
+  display: flex;
+  flex: none;
+  gap: 0.5rem;
+  margin-bottom: 0.375rem;
+}
+.expansion {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--surface);
+  font-size: var(--text-sm);
+  position: relative;
+}
+.expansion.failed {
+  color: var(--text-2);
+}
+button.expansion-main,
+button.expansion-main:hover:not(:disabled) {
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: 600 var(--text-sm) / 1.25 Figtree, sans-serif;
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+  white-space: nowrap;
+}
+/* The whole box opens the page, and the symbols on it keep their titles. */
+.expansion-main::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+.expansion:hover {
+  border-color: var(--accent);
+}
+.expansion-main :is(small, strong) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.expansion-main small {
+  color: var(--label);
+  font-size: var(--text-xs);
+}
+.expansion > span {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+}
+.expansion > span > [title] {
+  position: relative;
+  z-index: 1;
+}
+.expansion .project-pawns .portrait {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.expansion .project-pawns {
+  margin-left: auto;
+}
+.expansion .babel-tile {
+  padding: 0.125rem 0.375rem;
+  zoom: 0.8;
+}
+.tiles:has(> :nth-child(4)) .babel-tile {
+  padding-inline: 0.25rem;
+  zoom: 0.62;
+}
+.expansion .babel-tile small {
+  display: none;
+}
+.expansion .yours {
+  margin-left: auto;
+  color: var(--text-2);
+}
+.fleets {
+  margin-left: auto;
+}
+.fleets > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 0.375rem;
+}
+.expansion .boarding {
+  color: var(--bad);
+  font-weight: 600;
+}
+.my-city .more {
+  flex: none;
+  color: var(--accent);
+  font: 600 var(--text-sm) / 1 Figtree, sans-serif;
+}
+.project-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0 3rem 1rem 0;
+}
+.project-tabs .selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.careful {
+  color: var(--gold, #ffd98a);
+  font-weight: 600;
+}
+.not-now {
+  margin-top: 0.5rem;
+}
+.not-now summary {
+  min-height: 2.75rem;
+  align-content: center;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+/* How each expansion scores */
+.ladder,
+.naval-now {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+.ladder {
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+}
+.ladder li,
+.naval-now > div {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+}
+.ladder :is(b, small) {
+  display: block;
+}
+.naval-now > div {
+  display: grid;
+  grid-template-columns: 1fr 4rem 3rem;
+  align-items: center;
+  padding-block: 0.25rem;
+}
+:is(.ladder, .naval-now) .here {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.yard-panel ul {
+  padding-left: 1.25rem;
+}
+.track {
+  margin-top: 1rem;
+}
+.track h4 {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+}
+.track h4 > span {
+  margin-left: auto;
+  color: var(--label);
+}
+.track p {
+  margin: 0.125rem 0 0.5rem;
+  color: var(--text-2);
+}
+.step-cost small {
+  display: block;
+  color: var(--text-2);
+  font-size: var(--text-xs);
+}
+
+/* The enlarged board shows the cards as well. */
+.zoom-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  margin-top: 1rem;
+}
+.zoom-cards h3 {
+  flex-basis: 100%;
+  margin: 0;
+}
+.zoom-cards h4 {
+  margin: 0 0 0.25rem;
+}
+.zoom-cards section > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+.zoom-cards .band,
+.zoom-cards .band:hover:not(:disabled) {
+  position: relative;
+  width: 7.5rem;
+  aspect-ratio: 100 / 43.3;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  border-radius: var(--r-s);
+  background: none;
+  container-type: inline-size;
+}
+.zoom-cards .band > span {
+  display: block;
+}
+
+@media (min-width: 801px) {
+  .playing main > .expansions {
+    height: 3.25rem;
+  }
+  .playing .expansion {
+    flex: 1 1 auto;
+    overflow: hidden;
+  }
+  .playing .expansion:not(.edifice) .expansion-main {
+    flex-shrink: 0;
+  }
+  .playing main > .cities {
+    flex: none;
+    margin: 0 0 0.375rem;
+  }
+  /* One line for each player across the table. */
+  .playing main > .cities .city-seat .city {
+    display: flex;
+    flex-flow: row nowrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.75rem;
+    height: 3.25rem;
+    padding-block: 0.25rem;
+    overflow: hidden;
+  }
+  .playing main > .cities .seat-strip {
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    align-items: center;
+    width: auto;
+    min-width: 0;
+  }
+  .playing main > .cities .seat-strip small {
+    margin: 0 0.25rem;
+  }
+  .playing main > .cities .city .stats {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+  .playing main > .cities .mini-piles {
+    margin: 0 0 0 auto;
+  }
+  .playing main > .cities:not(.one-far) .city-seat .city {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    height: 5.25rem;
+    gap: 0.125rem;
+  }
+  .playing main > .cities:not(.one-far) .stat > small {
+    display: none;
+  }
+  .playing main > .cities:not(.one-far) .city-seat .stats {
+    column-gap: 0.375rem;
+    justify-content: space-between;
+    min-height: 0;
+    margin: 0;
+  }
+  .playing main > .cities:not(.one-far) .stat + .stat {
+    padding-left: 0;
+    border: 0;
+  }
+  .playing main > .cities:not(.one-far) .mini-piles {
+    flex-wrap: nowrap;
+    gap: 2px;
+    width: 100%;
+    margin: 0;
+  }
+}
+@media (max-width: 800px) {
+  .expansions {
+    flex-wrap: wrap;
+  }
+  .expansion {
+    flex-wrap: wrap;
+  }
+  /* The tower and the shipyard share a line. */
+  .expansion.edifice {
+    flex-basis: 100%;
+  }
+  .expansion:not(.edifice) {
+    flex: 1 1 0;
+    gap: 0.25rem 0.375rem;
+    padding-inline: 0.5rem;
+  }
+  .expansion .yours {
+    display: none;
+  }
+  .fleets > span {
+    margin-left: 0.125rem;
+  }
+}
+@media (min-width: 801px) and (max-width: 1500px) {
+  .playing .expansion .yours {
+    display: none;
+  }
+  .playing .expansion {
+    gap: 0.375rem;
+    padding-inline: 0.5rem;
+  }
+  .playing .expansion .fleets {
+    gap: 0.125rem;
+  }
+  .playing .fleets > span {
+    margin-left: 0.125rem;
+  }
+}
+/* On a short screen the room name is in the lobby and the log. */
+@media (min-width: 801px) and (max-height: 820px) {
+  .playing .turn-head > div > small {
+    display: none;
+  }
+}
