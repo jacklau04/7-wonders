@@ -895,7 +895,7 @@ button.clear:hover:not(:disabled) {
     font-size: var(--text-xs);
   }
 }
-@media (max-width: 380px) {
+@media (max-width: 400px) {
   .cities .stat > small,
   .rival-numbers .stat > small {
     font-size: var(--text-xs);
@@ -909,6 +909,12 @@ button.clear:hover:not(:disabled) {
   }
   .stat-value {
     gap: 2px;
+  }
+}
+@media (max-width: 375px) {
+  .cities .city .stat > small {
+    font-size: 0.6875rem;
+    letter-spacing: 0;
   }
 }
 /* Declining an optional power, beside the cards and in their window. */

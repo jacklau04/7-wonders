@@ -3,7 +3,7 @@
 const releases = [
   {
     version: "1.23.0",
-    date: "2026-12-25T13:30:00-05:00",
+    date: "2026-12-25T12:13:00-05:00",
     title: "Host on a NAS or VPS, and a stronger Expert",
     notes: [
       "One file runs the game on a NAS, a VPS or any computer with Docker, and shares it with friends through Tailscale.",
