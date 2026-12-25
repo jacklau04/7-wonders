@@ -113,6 +113,20 @@
   color: inherit;
   text-align: left;
 }
+.networks .goals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+}
+.goals b {
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--r-s);
+  border: 1px solid currentColor;
+  background: var(--surface);
+  color: var(--good);
+  font-weight: var(--medium);
+}
 /* Games between networks */
 .matches {
   margin: 0.75rem 0;

@@ -101,7 +101,7 @@ function showArena() {
   const people = arena.networks.filter((n) => !n.bot);
   const row = (n) => `<tr class="${n.mine ? "me" : n.bot ? "built-in" : ""}">
  <td>${n.bot || n.rating == null ? "–" : ++place}</td>
- <th scope="row"><div>${n.bot ? `<i class="portrait bot">${icon("train")}</i>` : avatar(n.avatar)}<span>${btn(esc(n.name), "network:" + n.id, "link")}<small>${n.bot ? "Built in" : esc(n.owner)}${n.expert ? " · Based on the Expert" : ""}</small></span></div></th>
+ <th scope="row"><div>${n.bot ? `<i class="portrait bot">${icon("train")}</i>` : avatar(n.avatar)}<span>${btn(esc(n.name), "network:" + n.id, "link")}<small>${n.bot ? "Built in" : esc(n.owner)}${n.expert ? " · Based on the Expert" : ""}</small>${n.champion || n.passed ? `<small class="goals">${n.champion ? "<b>Champion</b>" : ""}${n.passed ? `<b>Beats the ${n.passed}</b>` : ""}</small>` : ""}</span></div></th>
  <td class="rating">${n.rating ?? "–"}${n.margin ? ` <small>±${n.margin}</small>` : ""}</td>
  <td>${n.ahead == null ? "–" : meter(n.ahead)}</td>
  <td>${n.bot ? "–" : n.games < arena.target ? `${n.games} of ${arena.target}` : n.games}</td>
@@ -120,12 +120,27 @@ const mixOf = (names) =>
   names.length === Object.keys(expand).length - 1 ? "All expansions" : names.map((k) => expand[k]).join(", ") || "Base game";
 const matchList = (matches) =>
   `<ul class="matches">${map(matches, (m) => `<li><div><ol>${map(m.seats, (s) => `<li class="place-${s.place}"><span>${s.place}</span>${esc(s.name)} <b>${s.points}</b></li>`)}</ol><small>${ago(m.played)} · ${mixOf(m.expansions)}</small></div>${btn("Watch", "watchMatch:" + m.id)}</li>`)}</ul>`;
+const gameKinds = { base: "Base game", some: "Some expansions", all: "All expansions", few: "3–4 players", many: "5–7 players" };
+const shareRow = (name, n) => `<div><dt>${name} <small>${count(n.games, "game")}</small></dt><dd>${meter(n.ahead)}</dd></div>`;
+// What one person sent, the newest first, with the step from each version to the next. A step within the ± can be chance.
+function versionList(all) {
+  let last = null;
+  const rows = all.map((v) => {
+    const step = v.rating == null || !last ? null : v.rating - last.rating,
+      sure = step != null && Math.abs(step) > Math.max(v.margin, last.margin);
+    if (v.rating != null) last = v;
+    return `<div><dt>${esc(v.name)}${v.active ? "" : " <small>Withdrawn</small>"}</dt><dd>${step == null ? "" : sure ? `<small class="${step < 0 ? "loss" : "gain"}">${step < 0 ? "−" : "+"}${Math.abs(step)}</small>` : "<small>About equal</small>"}<b>${v.rating ?? "–"}</b></dd></div>`;
+  });
+  return `<h3>Versions</h3><dl class="versions">${rows.reverse().join("")}</dl>`;
+}
 async function networkPanel(id) {
   try {
     const { network: n, error } = await post({ op: "network", id });
     if (error) return notify(error);
     modal(`<div class="network-panel"><h2>${esc(n.name)}</h2>
- ${n.against.length ? `<h3>How often it finishes ahead</h3><dl>${map(n.against, (o) => `<div><dt>${esc(o.name)} <small>${o.games} ${o.games === 1 ? "game" : "games"}</small></dt><dd>${meter(o.ahead)}</dd></div>`)}</dl>` : "<p>Its first games start soon.</p>"}
+ ${n.against.length ? `<h3>How often it finishes ahead</h3><dl>${map(n.against, (o) => shareRow(esc(o.name), o))}</dl>` : "<p>Its first games start soon.</p>"}
+ ${Object.keys(n.kinds).length ? `<h3>Ahead of the Expert, by kind of game</h3><dl>${map(Object.entries(gameKinds).filter(([k]) => n.kinds[k]), ([k, name]) => shareRow(name, n.kinds[k]))}</dl>` : ""}
+ ${n.versions.length > 1 ? versionList(n.versions) : ""}
  ${n.matches.length ? `<h3>Latest games</h3>${matchList(n.matches)}` : ""}</div>`);
   } catch {
     notify("Connection lost. Try again.");

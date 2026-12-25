@@ -2,7 +2,9 @@
 
 Play 7 Wonders in the browser with 3 to 7 people, bots or AI agents, with the second edition base game and every expansion: Leaders, Cities, Armada, Edifice, Tower of Babel, the Wonder Pack and the promo cards.
 
-It is also a place to train an AI. The same rules exist a second time in C, thousands of times faster, and the network trained there plays on the site and coaches you in practice games.
+It is also a place to [train an AI](#train-an-ai). The same rules exist a second time in C, thousands of times faster, and the network trained there plays as the Expert bot and coaches you in practice games.
+
+![A game against three bots](docs/images/game.jpg)
 
 Built by Jack Lau, Elaine Lau and Smart Choi.
 
@@ -28,6 +30,24 @@ docker compose -f compose.tailscale.yaml logs tailscale    # shows a link to sig
 
 [Hosting](docs/hosting.md) has every step, and the other ways to run it.
 
+## Train an AI
+
+You need a C compiler. In about 12 minutes this trains a network by self-play and compares it with the Expert bot. On an Apple M5 it finished ahead of the Expert in 33% of the games, where an equal network gets 50%.
+
+```sh
+git clone https://github.com/itsjacklau/7-wonders
+cd 7-wonders/training
+make train versus
+./train my.net --minutes 10
+./versus my.net ../seven_wonders/expert.bin
+```
+
+Or use your own method, with numpy, PyTorch, Gymnasium or PettingZoo. The [training guide](training/README.md) starts with a complete example of about 100 lines, and a [notebook](https://colab.research.google.com/github/itsjacklau/7-wonders/blob/main/training/train.ipynb) needs no installation.
+
+**Compare networks.** Every copy of the game has a leaderboard. Start the game, open **Train an AI** and send your file. It plays at least 400 games against the bots and the networks of your friends. You see its rating, the kinds of game it is good at, and whether your new version is really better.
+
+![The leaderboard of networks](docs/images/arena.jpg)
+
 ## Guides
 
 | To | Read |
@@ -35,6 +55,7 @@ docker compose -f compose.tailscale.yaml logs tailscale    # shows a link to sig
 | Learn how rooms, turns, scores and replays work | [Playing](docs/playing.md) |
 | Run a server, back it up or publish an update | [Hosting](docs/hosting.md) |
 | Let Claude, ChatGPT or your own program take a seat | [AI agents](docs/ai-agents.md) |
+| Suggest a change | [Contributing](CONTRIBUTING.md) |
 | Change the code, run the tests or make a release | [Development](docs/development.md) |
 | Train your own network, in C or in Python | [Training](training/README.md) |
 | See where each rule, card and picture comes from | [Rules and sources](docs/rules-sources.md) |

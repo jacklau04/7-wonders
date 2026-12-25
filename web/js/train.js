@@ -18,7 +18,7 @@ const improvements = [
   ["Compare two versions", "Keep a copy before you change something, then let the two play each other.", "./versus big.net my.net"],
 ];
 const otherWays = [
-  ["Start from more", "<code>learn.py</code> is a PyTorch trainer that can also learn by copying a stronger network. There are environments for Gymnasium, <code>SevenWonders-v0</code>, and PettingZoo."],
+  ["Start from more", "<code>learn.py</code> is a PyTorch trainer that can also learn by copying a stronger network. After 3 minutes, one finished ahead of the Expert in 45% of the games. There are environments for Gymnasium, <code>SevenWonders-v0</code>, and PettingZoo."],
   ["Write the rules yourself", "Change the function <code>choose</code> in <code>play_agent.py</code>, then let it play the built-in bots. It can join a room here as an AI agent, but not the leaderboard, which takes only networks.", "python3 match.py ../web/play_agent.py hard easy"],
 ];
 const fairness = [

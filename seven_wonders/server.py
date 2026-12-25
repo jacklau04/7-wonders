@@ -211,19 +211,47 @@ def room_changed(code, version, *, listed):
             changed.notify_all()
 
 
+def write_save(path, data):
+    """Write a file in full before it takes the place of the old one.
+
+    On a network drive the swap can fail while someone else reads the old file, and even remove it.
+    So try again for a moment. If it never works, ``has_save`` finds the new copy.
+    """
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data))
+    for pause in (0.05, 0.1, 0.2, 0.4, 0.8, None):
+        try:
+            return os.replace(tmp, path)
+        except OSError:
+            if path.is_file() and not tmp.exists():
+                return  # has_save was faster
+            if pause is None:
+                raise
+            time.sleep(pause)
+
+
+def has_save(path):
+    """Whether a room is saved. Puts back a save that got lost in a swap."""
+    if path.is_file():
+        return True
+    tmp = path.with_suffix(".tmp")
+    try:
+        json.loads(tmp.read_text())
+        os.replace(tmp, path)
+    except (OSError, ValueError):  # there is none, it is not complete, or someone else just put it back
+        return path.is_file()
+    print(f"Put back the save of room {path.stem}.", file=sys.stderr, flush=True)
+    return True
+
+
 def store_room(path, room):
     review = room.pop("_review", None)
     if review is not None:
         folder = path.parent / "reviews"
         folder.mkdir(exist_ok=True, mode=0o700)
-        review_path = folder / f"{path.stem}-{room['round']}.json"
-        tmp = review_path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(review))
-        os.replace(tmp, review_path)
+        write_save(folder / f"{path.stem}-{room['round']}.json", review)
     room["version"] += 1
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(room))
-    os.replace(tmp, path)
+    write_save(path, room)
     room_changed(path.stem, room["version"], listed=not room.get("agents_only"))
 
 
@@ -248,6 +276,8 @@ def every_room():
     Enter ROOMS first, so that no file disappears meanwhile.
     """
     found = {}
+    for lost in DATA.glob("?????.tmp"):
+        has_save(lost.with_suffix(".json"))
     # Sorted, so that games that ended in the same second always count in the same order.
     for path in sorted(DATA.glob("?????.json")):
         info = path.stat()
@@ -331,6 +361,7 @@ def erase_room(path, db, *, listed=True):
     for review in (DATA / "reviews").glob(path.stem + "-*.json"):
         review.unlink()
     path.unlink()
+    path.with_suffix(".tmp").unlink(missing_ok=True)
     games.pop(path.stem, None)
     room_changed(path.stem, None, listed=listed)
 
@@ -353,7 +384,7 @@ def close_room(q, user):
     check(user["admin"], "Only an admin can close other rooms.")
     code = str(q.get("code", ""))
     path = DATA / (code + ".json")
-    check(re.fullmatch("[A-Z2-9]{5}", code) and path.exists(), "Room not found.")
+    check(re.fullmatch("[A-Z2-9]{5}", code) and has_save(path), "Room not found.")
     with only_table(code):
         room = json.loads(path.read_text())
         check(room["phase"] not in ("closed", "finished"), "This room is already over.")
@@ -661,7 +692,7 @@ def strategy(q, user):
 def arena_request(q, user, db):
     """Show how all networks do, one of them, or a game they played. Or withdraw one."""
     if q["op"] == "network":
-        return dict(network=arena.profile(db, q.get("id")))
+        return dict(network=arena.profile(db, user, q.get("id")))
     if q["op"] == "match":
         return dict(review=arena.replay(db, q.get("id")))
     if q["op"] == "withdraw":
@@ -965,7 +996,7 @@ def manage_room(q, user, db):
     check(re.fullmatch("[A-Z2-9]{5}", code))
     path = DATA / (code + ".json")
     with only_table(code):
-        check(path.is_file(), "This room no longer exists.")
+        check(has_save(path), "This room no longer exists.")
         room = json.loads(path.read_text())
         check(
             room.get("created") == q.get("created") and room["version"] == q.get("version"),
@@ -1140,7 +1171,7 @@ def play_from(q, user):
     check(re.fullmatch("[A-Z2-9]{5}", source))
     with only_table(source):
         path = DATA / (source + ".json")
-        check(path.is_file(), "No game found with that code.")
+        check(has_save(path), "No game found with that code.")
         old = json.loads(path.read_text())
     seat = membership(old, user)
     check("deleted_at" not in old and old["phase"] == "finished" and seat is not None, "You can only replay your own finished games.")
@@ -1170,7 +1201,7 @@ def chat_channel(code, user, team=False):
     """The room's chat, or the one two partners share for one game. Only seated people and agents can use them."""
     check(re.fullmatch("[A-Z2-9]{5}", code))
     path = DATA / (code + ".json")
-    check(path.is_file())
+    check(has_save(path))
     room = json.loads(path.read_text())
     seat = membership(room, user)
     check("deleted_at" not in room and seat is not None)
@@ -1208,7 +1239,7 @@ def room_action(q, user):
     check(re.fullmatch("[A-Z2-9]{5}", code), "Enter the five-character room code.")
     path = DATA / (code + ".json")
     if op == "create":
-        check(not path.exists(), "Could not open a room. Try again.")
+        check(not has_save(path), "Could not open a room. Try again.")
         room = dict(
             created=time.time(),
             deadline=None,
@@ -1223,7 +1254,7 @@ def room_action(q, user):
         if room["mode"] == "choice":
             deal_wonders(room)
     else:
-        check(path.exists(), "No game found with that code.")
+        check(has_save(path), "No game found with that code.")
         room = json.loads(path.read_text())
     check("deleted_at" not in room, "This game was deleted.")
     if "created" not in room:

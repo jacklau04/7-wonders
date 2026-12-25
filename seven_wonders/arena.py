@@ -152,6 +152,19 @@ def name_of(db, number):
     return row["name"]
 
 
+def kinds(expansions, players):
+    """The two kinds that a game counts for: its mix of expansions and the size of its table."""
+    return "base" if not expansions else "all" if len(expansions) == len(neural.MODULES) else "some", "few" if players < 5 else "many"
+
+
+def passed(row, margin, bots):
+    """The strongest built-in bot that a network is surely stronger than, once it has played all its games."""
+    if row["id"] < 0 or row["games"] < GAMES:
+        return None
+    below = [(rating, name) for name, rating in bots if row["rating"] - margin > rating]
+    return max(below)[1] if below else None
+
+
 def standings(db, user):
     """Everything the page shows, the highest rating first."""
     against, pairs = {}, {(a, b): (games, ahead) for a, b, games, ahead in db.execute("SELECT a,b,games,ahead FROM network_pairs")}
@@ -162,12 +175,15 @@ def standings(db, user):
     rows = db.execute("""SELECT networks.*, users.name AS owner, COALESCE(portraits.avatar, users.id % 55) AS avatar FROM networks
         LEFT JOIN users ON users.id=networks.uid LEFT JOIN portraits ON portraits.uid=networks.uid
         WHERE active AND (networks.id<0 OR users.id IS NOT NULL) ORDER BY rating DESC, sent""").fetchall()
+    bots = [(BOTS[r["id"]][0], r["rating"] if r["games"] else BOT_RATINGS[BOTS[r["id"]][1]]) for r in rows if r["id"] in BOTS]
+    champion = next((r["id"] for r in rows if r["id"] > 0 and r["games"] >= GAMES), None)
     return dict(
         networks=[
             dict(id=r["id"], name=r["name"], owner=r["owner"], avatar=r["avatar"], bot=r["id"] < 0, mine=r["uid"] == user["id"], expert=bool(r["expert"]),
                  hidden=r["hidden"], games=r["games"], rating=round(r["rating"]) if r["games"] else BOT_RATINGS[BOTS[r["id"]][1]] if r["id"] in BOTS else None,
                  margin=round(margin[r["id"]]) if r["games"] and r["id"] != EXPERT else None,
-                 ahead=round(against[r["id"]]) if r["id"] in against else None)
+                 ahead=round(against[r["id"]]) if r["id"] in against else None,
+                 champion=r["id"] == champion, passed=passed(r, margin.get(r["id"], 0), bots))
             for r in rows
         ],
         matches=matches(db, 8), target=GAMES, each=EACH, widest=WIDEST, largest=largest(),
@@ -186,9 +202,19 @@ def matches(db, most, number=None):
     return found
 
 
-def profile(db, number):
-    """How one network, or a built-in bot, does against each of the others."""
-    row = db.execute("SELECT id,name FROM networks WHERE id=? AND active", (number,)).fetchone() if type(number) is int else None
+def versions(db, user, uid):
+    """Everything one person sent, the oldest first. Only they see what they withdrew."""
+    pairs = {(a, b): (games, ahead) for a, b, games, ahead in db.execute("SELECT a,b,games,ahead FROM network_pairs")}
+    margin = margins(pairs, dict(db.execute("SELECT id,rating FROM networks").fetchall()))
+    return [
+        dict(name=r["name"], rating=round(r["rating"]) if r["games"] else None, margin=round(margin.get(r["id"], 0)), games=r["games"], sent=r["sent"], active=bool(r["active"]))
+        for r in db.execute("SELECT * FROM networks WHERE uid=? AND (active OR uid=?) ORDER BY id", (uid, user["id"]))
+    ]
+
+
+def profile(db, user, number):
+    """How one network, or a built-in bot, does against each of the others and in each kind of game."""
+    row = db.execute("SELECT id,name,uid FROM networks WHERE id=? AND active", (number,)).fetchone() if type(number) is int else None
     if not row:
         raise ValueError("This network is no longer here.")
     against = []
@@ -197,7 +223,9 @@ def profile(db, number):
         if other:
             against.append(dict(name=other["name"], rating=other["rating"], games=games, ahead=round(100 * (ahead if a == number else games - ahead) / games)))
     against.sort(key=lambda n: -n.pop("rating"))
-    return dict(id=row["id"], name=row["name"], against=against, matches=matches(db, 10, number))
+    return dict(id=row["id"], name=row["name"], against=against, matches=matches(db, 10, number),
+                kinds={r["kind"]: dict(games=r["games"], ahead=round(100 * r["ahead"] / r["games"])) for r in db.execute("SELECT * FROM network_kinds WHERE id=?", (number,))},
+                versions=versions(db, user, row["uid"]) if row["uid"] else [])
 
 
 def replay(db, number):
@@ -289,10 +317,13 @@ def margins(pairs, ratings):
     return {n: 1.96 * 1.6 * 400 / log(10) / sqrt(k + 0.25) for n, k in known.items()}
 
 
-def record(db, seats, results):
+def record(db, seats, results, expansions):
     for (a, x), (b, y) in combinations(sorted(zip(seats, results)), 2):
         db.execute("INSERT OR IGNORE INTO network_pairs VALUES (?,?,0,0)", (a, b))
         db.execute("UPDATE network_pairs SET games=games+1, ahead=ahead+? WHERE a=? AND b=?", (1 if x > y else 0.5 if x == y else 0, a, b))
+    expert = results[seats.index(EXPERT)]
+    db.executemany("INSERT INTO network_kinds VALUES (?,?,1,?) ON CONFLICT (id,kind) DO UPDATE SET games=games+1, ahead=ahead+excluded.ahead",
+                   [(n, kind, 1 if mine > expert else 0.5 if mine == expert else 0) for n, mine in zip(seats, results) if n != EXPERT for kind in kinds(expansions, len(seats))])
     db.executemany("UPDATE networks SET games=games+1 WHERE id=?", [(n,) for n in seats])
     pairs = {(a, b): (games, ahead) for a, b, games, ahead in db.execute("SELECT a,b,games,ahead FROM network_pairs")}
     ratings = dict(db.execute("SELECT id,rating FROM networks").fetchall())
@@ -332,7 +363,7 @@ def play_batch(folder, games=BATCH, seed=None):
         results = reached(table)
         with accounts.database(folder) as db:
             db.execute("BEGIN IMMEDIATE")
-            record(db, seats, results)
+            record(db, seats, results, expansions)
             keep(db, seats, results, table, expansions)
         played += 1
     return played

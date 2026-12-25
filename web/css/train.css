@@ -156,6 +156,23 @@
 .network-panel dd {
   margin: 0;
 }
+/* A version, its rating, and the step from the one before. */
+.network-panel .versions dd {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.versions dd small {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.versions .gain {
+  color: var(--good);
+}
+.versions .loss {
+  color: var(--bad);
+}
 /* A share of 100%, with a mark at half. */
 .meter {
   display: flex;
@@ -239,5 +256,10 @@
   .network-panel dl > div {
     grid-template-columns: 1fr;
     gap: 0.25rem;
+  }
+}
+@media (max-width: 800px) {
+  .network-panel .versions > div {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 }

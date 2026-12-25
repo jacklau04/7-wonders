@@ -121,6 +121,16 @@ class Arena(unittest.TestCase):
         about = self.ask("network", ann, id=rows["Chance"]["id"])["network"]
         self.assertEqual(sum(n["games"] for n in about["against"] if n["name"] == "Expert bot"), rows["Chance"]["games"])
         self.assertEqual(len(about["matches"]), rows["Chance"]["games"])
+        for group in (("base", "some", "all"), ("few", "many")):
+            self.assertEqual(sum(about["kinds"][k]["games"] for k in group if k in about["kinds"]), rows["Chance"]["games"])
+        # An older server's games are counted in the same way.
+        with accounts.database(server.DATA) as db:
+            counted = [tuple(r) for r in db.execute("SELECT * FROM network_kinds ORDER BY id, kind")]
+            db.execute("DROP TABLE network_kinds")
+            db.execute("PRAGMA user_version = 5")
+        for _ in range(2):
+            with accounts.database(server.DATA) as db:
+                self.assertEqual([tuple(r) for r in db.execute("SELECT * FROM network_kinds ORDER BY id, kind")], counted)
         for match in self.ask("arena", ann)["arena"]["matches"]:
             review = self.ask("match", ann, id=match["id"])["review"]
             points = {p["name"]: c["score_breakdown"]["total"] for p, c in zip(review["players"], review["cities"])}
@@ -135,6 +145,24 @@ class Arena(unittest.TestCase):
             db.execute("UPDATE networks SET games=? WHERE id>0", (arena.GAMES,))
         self.assertFalse(arena.waiting(server.DATA))
         self.assertEqual(arena.play_batch(server.DATA), 0)
+
+    def test_goals_and_versions(self):
+        ann, ben = self.register("Ann"), self.register("Ben")
+        first, second = (self.submit(ann, name, network(k))["sent"] for k, name in enumerate(("First", "Second")))
+        self.submit(ben, "Rival", network(5))
+        with accounts.database(server.DATA) as db:
+            db.execute("INSERT INTO network_pairs VALUES (?,?,?,?), (?,?,?,?), (?,?,?,?)",
+                       (arena.EXPERT, first, 400, 250, arena.EXPERT, second, 400, 100, arena.EXPERT, second + 1, 399, 20))
+            db.execute("UPDATE networks SET games=400, rating=1900 WHERE id=?", (first,))
+            db.execute("UPDATE networks SET games=400, rating=2190 WHERE id=?", (second,))
+            db.execute("UPDATE networks SET games=399, rating=2500 WHERE name='Rival'")
+        goals = {n: (self.row(ann, n)["champion"], self.row(ann, n)["passed"]) for n in ("First", "Second", "Rival")}
+        self.assertEqual(goals, {"First": (False, "Hard bot"), "Second": (True, "Expert bot"), "Rival": (False, None)})
+        self.ask("withdraw", ann, id=first)
+        # Only Ann sees the version that she withdrew.
+        for who, names in ((ann, ["First", "Second"]), (ben, ["Second"])):
+            self.assertEqual([v["name"] for v in self.ask("network", who, id=second)["network"]["versions"]], names)
+        self.assertEqual(self.ask("network", ann, id=arena.EXPERT)["network"]["versions"], [])
 
     def test_the_program_that_the_server_starts(self):
         self.submit(self.register("Ann"), "Chance", network(1))
@@ -156,6 +184,7 @@ class Arena(unittest.TestCase):
         done = subprocess.run([sys.executable, "-S", str(training / "match.py"), str(server.ROOT / "web/play_agent.py"), "easy", "--games", "4", "--output", str(games)], capture_output=True, text=True, timeout=120)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("of 4 games", done.stdout)
+        self.assertIn("By kind of game", done.stdout)
         records = [json.loads(line) for line in games.read_text().splitlines()]
         self.assertEqual(len(records), 4)
         self.assertTrue(all("play_agent.py" in [p["name"] for p in r["players"]] for r in records))

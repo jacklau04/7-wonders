@@ -26,6 +26,20 @@ python3 match.py my.net expert hard medium       # check the file, and play like
 
 [starter.py](starter.py) plays against itself and makes the winners' moves more likely. After 72 seconds on an Apple M5 its network was about as good as the Hard bot, and finished ahead of the Expert in 6% of 2,000 games.
 
+### After the example
+
+How often each way finished ahead of the Expert, in 2,000 games on an Apple M5. An equal network gets 50%.
+
+| Way | Time | Ahead of the Expert |
+| --- | --- | --- |
+| `starter.py` as it is | 48 seconds | 7% |
+| `starter.py` with a learning rate of `3e-3` instead of `1e-3` | 48 seconds | 2% |
+| `starter.py`, learning three times from each game with PPO | 48 seconds | 8%, from half as many games |
+| [`train`](#use-the-ready-trainer), from nothing | 10 minutes | 33% |
+| [`learn.py --imitate 1.5 --minutes 1.5`](#try-your-own-ideas-in-python) | 3 minutes | 45% |
+
+The three runs of `starter.py` ran at the same time, so each had only a part of the computer. The last one is so strong because it first copies what the Expert plays. The leaderboard marks networks that continue from the Expert's file, but it cannot see this kind of copying. Say so in the name if you use it.
+
 ### What a network sees and answers
 
 `tables.look()` in [envs.py](envs.py) returns three arrays for every seat, and `tables.step(choice)` plays the chosen moves.
@@ -59,7 +73,7 @@ No computer to train on? [The notebook](https://colab.research.google.com/github
 
 ## Write a bot, and let bots play each other
 
-`match.py` plays the online game with networks, built-in bots and your own bots at the same tables, in the mix of games that the leaderboard uses. It needs Python 3.11 or later and no packages. To compare only two networks, `./versus` is hundreds of times faster.
+`match.py` plays the online game with networks, built-in bots and your own bots at the same tables, in the mix of games that the leaderboard uses. It needs Python 3.11 or later and no packages. It also prints the result for each kind of game, so you see what to train next. To compare only two networks, `./versus` is hundreds of times faster.
 
 ```sh
 python3 match.py my.net expert hard --games 200
@@ -71,13 +85,16 @@ The first player sits at every table and the others fill the rest. [play_agent.p
 
 ## Send it to the leaderboard
 
-On the site, open **Train an AI**, choose the file and give it a name. It appears under **Leaderboard → Neural networks**, where anyone can also play against it. You can have three networks there.
+Every copy of the game has a leaderboard. If a friend runs one, use theirs. To run your own, start the game in the main folder with `python3 -m seven_wonders` and open <http://127.0.0.1:4173>. [Hosting](../docs/hosting.md) explains how others can join.
+
+There, open **Train an AI**, choose the file and give it a name. It appears under **Leaderboard → Neural networks**, where anyone can also play against it. You can have three networks there.
 
 - Any method is welcome. The site takes the files that `save_network`, `train` and `learn.py` write.
 - A network that started from the Expert is welcome too, but the leaderboard says so.
 - A file holds only numbers. The site never runs code that you send, so a bot written in Python cannot join the leaderboard.
-- Select a network to see how it does against each of the others. **Watch** replays any of the last 300 games, step by step.
+- Select a network to see how it does against each of the others, in each kind of game, and next to your earlier versions. A step that is smaller than the ± says **About equal**. **Watch** replays any of the last 300 games, step by step.
 - Each network plays at least 400 games at tables of 3 to 7. The Expert sits at every one, with other networks and the Hard and Medium bots. The mix of expansions is the one that `train` learns on.
+- After 400 games a network can show **Beats the Hard bot**. That needs a rating above the bot by more than the ±. The highest one is the **Champion**.
 - The rating comes from who finished ahead of whom, with the Expert fixed at 2000. 400 points more means finishing ahead 10 times out of 11.
 - The ± after a rating holds the true strength at least 19 times out of 20. After 400 games it is about 35. Networks that are closer than that are about equal.
 - To test this, slightly changed copies of the Expert played four separate seasons. After only 200 games each, all twelve ratings were between 1975 and 2048, where 2000 is right.

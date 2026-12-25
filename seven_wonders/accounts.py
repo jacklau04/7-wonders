@@ -16,12 +16,25 @@ TTL = 30 * 86400
 # One scrypt takes 32 MB, so a crowd that signs in takes turns.
 HASHING = threading.Lock()
 
+# How networks did against the Expert (number -1) in each kind of game, from the games that were kept. See arena.kinds.
+OLDER_GAMES = """
+INSERT OR REPLACE INTO network_kinds
+WITH seat AS (SELECT g.id AS game, json_extract(s.value, '$.id') AS id, json_extract(s.value, '$.place') AS place,
+    CASE json_array_length(g.expansions) WHEN 0 THEN 'base' WHEN 7 THEN 'all' ELSE 'some' END AS mix,
+    CASE WHEN json_array_length(g.seats) < 5 THEN 'few' ELSE 'many' END AS size
+  FROM network_games g, json_each(g.seats) s),
+met AS (SELECT a.id, a.mix, a.size, CASE WHEN a.place < e.place THEN 1 WHEN a.place = e.place THEN 0.5 ELSE 0 END AS ahead
+  FROM seat a JOIN seat e ON a.game = e.game AND e.id = -1 WHERE a.id <> -1)
+SELECT id, mix, count(*), sum(ahead) FROM met GROUP BY id, mix
+UNION ALL SELECT id, size, count(*), sum(ahead) FROM met GROUP BY id, size
+"""
+
 
 @contextmanager
 def database(folder):
     with closing(sqlite3.connect(folder / "accounts.sqlite", timeout=30)) as db, db:
         db.row_factory = sqlite3.Row
-        if db.execute("PRAGMA user_version").fetchone()[0] < 5:
+        if db.execute("PRAGMA user_version").fetchone()[0] < 6:
             db.executescript("""
             CREATE TABLE IF NOT EXISTS users (
               id INTEGER PRIMARY KEY, name TEXT, normalized TEXT UNIQUE, salt BLOB, verifier BLOB);
@@ -42,10 +55,15 @@ def database(folder):
             CREATE TABLE IF NOT EXISTS network_pairs (a INTEGER, b INTEGER, games INT, ahead REAL, PRIMARY KEY (a, b));
             INSERT OR IGNORE INTO networks (id, name) VALUES (-1, 'Expert bot'), (-2, 'Hard bot'), (-3, 'Medium bot');
             CREATE TABLE IF NOT EXISTS network_games (id INTEGER PRIMARY KEY, played INT, expansions TEXT, seats TEXT, review BLOB);
-            PRAGMA user_version = 5;
+            CREATE TABLE IF NOT EXISTS network_kinds (id INTEGER, kind TEXT, games INT, ahead REAL, PRIMARY KEY (id, kind));
             """)
             if "expert" not in [column["name"] for column in db.execute("PRAGMA table_info(networks)")]:
                 db.execute("ALTER TABLE networks ADD COLUMN expert INT NOT NULL DEFAULT 0")  # it started from the Expert
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute("PRAGMA user_version").fetchone()[0] < 6:  # nobody else was faster
+                db.execute(OLDER_GAMES)
+                db.execute("PRAGMA user_version = 6")
+            db.commit()
         yield db
 
 

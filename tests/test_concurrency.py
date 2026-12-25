@@ -41,6 +41,52 @@ class Crowd(unittest.TestCase):
         finally:
             pool.shutdown(wait=False, cancel_futures=True)
 
+    def test_a_save_that_fails_halfway_is_not_lost(self):
+        host, guest = self.register("Ada"), self.register("Bo")
+        code = self.open_table(host, guest)
+        path, swap = server.DATA / f"{code}.json", server.os.replace
+
+        def pick(token):
+            view = self.ask("sync", token, code)
+            return self.ask("pick", token, code, step=view["step"], round=view["round"], index=0)
+
+        # A network drive that is busy for a moment, and has already removed the old save.
+        left = [3]
+
+        def busy(tmp, target):
+            if target == path and left[0]:
+                left[0] -= 1
+                path.unlink(missing_ok=True)
+                raise PermissionError("busy")
+            swap(tmp, target)
+
+        with mock.patch.object(server.os, "replace", busy), mock.patch.object(server.time, "sleep"):
+            self.assertEqual(pick(host)["pick"], 0)
+        self.assertEqual((left, path.is_file()), ([0], True))
+
+        # It stays busy. The move is in the new copy, so the game comes back with it.
+        left[0] = 99
+        with mock.patch.object(server.os, "replace", busy), mock.patch.object(server.time, "sleep"):
+            with self.assertRaises(PermissionError):
+                pick(guest)
+        self.assertFalse(path.exists())
+        self.assertIn(code, [r["code"] for r in self.ask("directory", host)["rooms"]])
+        path.rename(path.with_suffix(".tmp"))
+        view = self.ask("sync", host, code)
+        self.assertEqual((view["phase"], view["step"]), ("playing", 1))
+
+        # A copy that was not written in full does not count as a save.
+        path.unlink()
+        path.with_suffix(".tmp").write_text('{"phase": "pla')
+        self.assertFalse(server.has_save(path))
+
+    def test_two_requests_can_put_a_save_back_at_once(self):
+        path = server.DATA / "ABCDE.json"
+        for _ in range(50):
+            path.unlink(missing_ok=True)
+            path.with_suffix(".tmp").write_text('{"phase": "lobby"}')
+            self.assertEqual(self.together(*[lambda: server.has_save(path)] * 4), [True] * 4)
+
     def open_table(self, host, guest, **options):
         code = self.ask("create", host, capacity=3, mode="random", sides="A", **options)["code"]
         self.ask("join", guest, code)

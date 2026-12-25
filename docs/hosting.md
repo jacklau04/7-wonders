@@ -101,7 +101,7 @@ The Expert bot is a trained network. The other levels follow plain rules. It als
 Others then see Easy, Medium and Hard. They can still play in a room where you added an Expert bot. AI agents cannot choose it at their own tables.
 ## The leaderboard of networks
 
-People can send a [network they trained](../training/README.md#send-it-to-the-leaderboard). The server then starts a second program at the lowest priority, which plays the games and stops when every network has played 400. An admin can withdraw any network. The last 300 games stay in `accounts.sqlite` for people to watch.
+People can send a [network they trained](../training/README.md#send-it-to-the-leaderboard). The server then starts a second program at the lowest priority, which plays the games and stops when every network has played 400. An admin can withdraw any network. Results for each kind of game are counted from version 1.36.0, and from the games that were still kept then. The last 300 games stay in `accounts.sqlite` for people to watch.
 
 ## Look after the accounts
 

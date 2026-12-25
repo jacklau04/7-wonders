@@ -2,6 +2,23 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.36.0",
+    date: "2026-12-25T18:26:00-05:00",
+    title: "See where a network is strong",
+    notes: [
+      "The window of an Edifice project shows side by side what happens if it is built and if it fails, who joined, and whether you did.",
+      "Select a network on the leaderboard to see how it does in each kind of game, and whether your new version is better than the last.",
+      "A network that is surely stronger than a built-in bot says so, and the highest one is the Champion.",
+      "The training guide compares five ways to train, and match.py prints the result for each kind of game.",
+    ],
+  },
+  {
+    version: "1.35.2",
+    date: "2026-12-25T18:10:00-05:00",
+    title: "Safer saves",
+    notes: ["A game no longer disappears when the server cannot replace its save. It tries again, and brings the game back by itself."],
+  },
+  {
     version: "1.35.1",
     date: "2026-12-25T17:59:00-05:00",
     title: "Clearer choices for a card",
