@@ -78,7 +78,8 @@ _POWER_LABELS = {
 def _tally(effect: Tally) -> str:
     target = '/'.join(sorted(c.value for c in effect.colors)) or effect.what.replace('_', ' ')
     amounts = [f'{effect.vp_each} VP'] * bool(effect.vp_each) + [f'{effect.coins_each}c'] * bool(effect.coins_each)
-    return f"{' +'.join(amounts)} / {target} ({SCOPE.get(effect.scope, effect.scope)})"
+    most = f', up to {effect.limit}' if effect.limit else ''
+    return f"{' +'.join(amounts)} / {target} ({SCOPE.get(effect.scope, effect.scope)}){most}"
 
 
 FLEET_POWERS = dict(

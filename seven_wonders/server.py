@@ -385,12 +385,15 @@ def places(scores):
 
 
 def rated_as(score):
-    """Who a result counts for. Bots of one level play alike, so they share a hidden rating."""
+    """Who a result counts for. Bots of one level play alike, so they share a fixed rating."""
     if score.get("uid") is not None:
         return score["uid"]
     if score["name"] in BOT_NAMES:
         return "bot " + score.get("strategy", "adaptive")
     return "agent " + score["name"]
+
+
+BOT_RATINGS = {"bot " + level: rating for level, rating in arena.BOT_RATINGS.items()}
 
 
 def elo(results):
@@ -399,7 +402,8 @@ def elo(results):
     A game is a match against each opponent. Half of a match is the result and half
     is the margin, which is full at 40% of the table average. Beating a stronger
     opponent moves both ratings more. A new rating moves fast to find its level, and
-    each game moves it less, down to a fifth of that. scripts/check_rating.py shows
+    each game moves it less, down to a fifth of that. Bots keep their measured rating, so
+    a loss to the Expert costs little and a win brings a lot. tools/check_rating.py shows
     how well this finds the true order. Partners share one result: their team's place, average points and
     average rating count, and they do not play against each other.
     """
@@ -409,13 +413,16 @@ def elo(results):
         keys = [rated_as(p) for p in scores]
         order = places(scores)
         reach = 0.8 * max(1, sum(p["vp"] for p in scores) / len(scores))
-        ratings.update({key: 1500 for key in keys if key not in ratings})
+        ratings.update({key: BOT_RATINGS.get(key, 1500) for key in keys if key not in ratings})
         teams = sides(scores)
         rated = dict(zip(map(id, scores), keys))
         before = [sum(ratings[rated[id(p)]] for p in side) / len(side) for side in teams]
         points = [sum(p["vp"] for p in side) / len(side) for side in teams]
         changes = []
         for i, key in enumerate(keys):
+            if key in BOT_RATINGS:
+                changes.append(0)
+                continue
             surplus = 0
             for j in range(len(keys)):
                 if any(p is scores[j] for p in teams[i]):
@@ -430,6 +437,26 @@ def elo(results):
             ratings[key] += change
             games[key] += 1
         yield result, order, [ratings[key] for key in keys], changes
+
+
+def counted(room, since):
+    """The results of a room that move the ratings."""
+    if room.get("solo") or room.get("agents_only") or "created" not in room or "deleted_at" in room:
+        return []
+    return [r for r in room.get("results", []) if not r.get("unranked") and r["ended"] > since]
+
+
+@lru_cache(64)
+def rating_changes(code, ended, since):
+    """``{name: [rating before, after]}`` for the game that ended then in this room. Enter ROOMS first."""
+    results = []
+    for other, room in every_room():
+        for result in counted(room, since):
+            if result["ended"] <= ended:
+                results.append(dict(result, here=other == code and result["ended"] == ended))
+    for result, _, ratings, changes in elo(results):
+        if result["here"]:
+            return {p["name"]: [round(r - c), round(r)] for p, r, c in zip(result["scores"], ratings, changes)}
 
 
 def directory(user, stats, since=0):
@@ -458,8 +485,7 @@ def directory(user, stats, since=0):
         for result in room.get("results", []):
             if any(p.get("uid") == user["id"] for p in result["scores"]):
                 records.append(dict(title=room["title"], code=code, **result))
-            if not room.get("solo") and not result.get("unranked") and result["ended"] > since:
-                ranked.append(result)
+        ranked += counted(room, since)
     for result, order, ratings, changes in elo(ranked):
         for score, place, rating, change in zip(result["scores"], order, ratings, changes):
             if score.get("uid") is None:
@@ -1623,6 +1649,11 @@ def room_view(code, room, i, user, op):
             response.update(table.public_view(i, room["pending"]))
             return response
         response.update(table.view(i, room["pending"], cache=True))
+        if room["phase"] == "finished" and room.get("results"):
+            with accounts.database(DATA) as db:
+                since = accounts.get(db, "ranks_since", 0)
+            changes = rating_changes(code, room["results"][-1]["ended"], since) or {}
+            response["ratings"] = [changes.get(p["name"]) for p in people]
         # Practice games only, so that nobody has help against other people.
         if response["solo"] and response["hand"] and response["actions"]:
             if may_ask_expert(room, user):

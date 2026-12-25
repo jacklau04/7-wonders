@@ -38,7 +38,7 @@ Three more to run by hand:
 | Room settings | `room_options` in `seven_wonders/server.py` and `gameForm` in `web/js/room.js` | `python3 -S tests/settings.py` |
 | The look | `web/css/theme.css` | Look at every page, also on a phone |
 | What a Leader says | `web/js/voices.js` | Record it again as an MP3 with their name in `web/voices` |
-| The rating | `elo` in `seven_wonders/server.py` | `python3 -S tools/check_rating.py` |
+| The rating | `elo` in `seven_wonders/server.py` | `python3 -S tools/check_rating.py`. After changing a bot also `python3 -S tools/rate_bots.py` |
 | The music of the open-source copy | `tools/compose_music.mjs` | `node tools/compose_music.mjs` (needs ffmpeg) |
 
 A saved game stores its seed and its moves, and replays them when it is opened. A rule change must therefore leave older saves alone: give new rooms a new option instead of changing what an old room does.

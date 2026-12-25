@@ -144,6 +144,10 @@ class Effect:
     def victory_points(self, ctx: Context) -> int:
         return 0
 
+    def uncapped_points(self, ctx: Context) -> int:
+        """The points before a limit printed on the card."""
+        return self.victory_points(ctx)
+
     def plays_last_card(self) -> bool:
         return False
 

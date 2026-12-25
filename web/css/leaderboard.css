@@ -199,3 +199,161 @@
     white-space: normal;
   }
 }
+:where(table).ranks .rating small {
+  margin-left: 0.375rem;
+}
+.up {
+  color: var(--good);
+}
+.down {
+  color: var(--bad);
+}
+/* After a game: coins between neighbors, and the ratings. */
+.trade-board,
+.rating-board {
+  margin-top: 1.25rem;
+  padding: 1rem 1.125rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--surface);
+}
+:is(.trade-board, .rating-board) h3 {
+  margin: 0;
+}
+:is(.trade-board, .rating-board) p {
+  margin: 0.375rem 0 0.75rem;
+  color: var(--text-2);
+  font-size: var(--text-md);
+}
+.trade-board table {
+  width: 100%;
+  border: 0;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.trade-board :is(th, td) {
+  padding: 0.5rem 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: var(--medium);
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+}
+.trade-board thead th {
+  border-top: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.trade-board th:first-child {
+  width: 1%;
+  padding-right: 1.5rem;
+  white-space: nowrap;
+}
+.trade-board .portrait,
+.rating-board .portrait {
+  width: 2rem;
+  height: 2rem;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+}
+/* Both bars start at the middle line: paid to the left, earned to the right. */
+.trade-board :is(th, td):nth-child(2) {
+  width: 45%;
+  padding-right: 1px;
+  text-align: right;
+}
+.trade-board :is(th, td):nth-child(3) {
+  width: 45%;
+  padding-left: 1px;
+}
+.trade-board td:not(.net) {
+  vertical-align: top;
+}
+.trade-board td > span {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.trade-board .paid {
+  justify-content: flex-end;
+}
+.trade-board .earned {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+}
+.trade-board td i {
+  width: calc((100% - 2.5rem) * var(--share));
+  height: 0.875rem;
+}
+.trade-board .paid i {
+  border-radius: 4px 0 0 4px;
+  background: var(--paid);
+}
+.trade-board .earned i {
+  border-radius: 0 4px 4px 0;
+  background: var(--earned);
+}
+.trade-board thead th:nth-child(2),
+.trade-board .paid + small {
+  padding-right: 0.5rem;
+}
+.trade-board thead th:nth-child(3),
+.trade-board .earned + small {
+  padding-left: 0.5rem;
+}
+.trade-board td small {
+  display: block;
+  margin-top: 0.125rem;
+  color: var(--text-2);
+}
+.trade-board :is(th, td):last-child {
+  padding-left: 1.25rem;
+  text-align: right;
+  white-space: nowrap;
+}
+.trade-board .net {
+  font-size: var(--text-xl);
+  font-weight: var(--strong);
+}
+.rating-board ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rating-board li {
+  display: flex;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  font-variant-numeric: tabular-nums;
+}
+.rating-board li span:not(.portrait) {
+  flex: 1;
+  min-width: 0;
+}
+.rating-board small {
+  display: block;
+  color: var(--text-2);
+}
+.rating-board em {
+  min-width: 2.5rem;
+  font-style: normal;
+  font-weight: var(--strong);
+  text-align: right;
+}
+@media (max-width: 660px) {
+  .trade-board th:first-child {
+    padding-right: 0.625rem;
+  }
+  .trade-board .portrait {
+    display: none;
+  }
+}

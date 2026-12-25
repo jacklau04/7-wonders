@@ -1036,6 +1036,7 @@ class Table(Session):
         for j, c in enumerate(cities):
             c["score_breakdown"] = g.score(j).as_dict()
             c["science_detail"] = g.science_detail(j)
+            c["guild_detail"] = g.guild_detail(j)
             c["board"] = boards[j]
             # Show only the back of a buried card, never its identity.
             player = g.players[j]

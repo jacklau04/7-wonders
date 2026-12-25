@@ -470,6 +470,14 @@ class FamilyRoom(unittest.TestCase):
         bots = [dict(name=n, uid=None) for n in server.BOT_NAMES]
         self.assertEqual({server.rated_as(b) for b in bots}, {"bot adaptive"})
         self.assertEqual(server.rated_as(dict(bots[0], strategy="random")), "bot random")
+        # A bot keeps its rating. Losing to the Expert costs less than losing to the Hard bot, and beating it earns more.
+        def against(level, mine):
+            scores = [dict(name="1", uid=1, vp=mine, coins=0), dict(name="Athena", uid=None, strategy=level, vp=50, coins=0)]
+            return last(dict(scores=scores, ended=1))
+        _, ratings, changes = against("neural", 40)
+        self.assertEqual((ratings[1], changes[1]), (2000, 0))
+        self.assertLess(against("adaptive", 40)[2][0], changes[0])
+        self.assertGreater(against("neural", 60)[2][0], against("adaptive", 60)[2][0])
 
         guest = self.register("Guest")
         self.code = self.send("create", guest, sides="A")["code"]

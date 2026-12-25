@@ -896,6 +896,23 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
             vp_total += vp
         return vp_total, symbols, wilds
 
+    def guild_detail(self, i):
+        """What each guild in this city counts, and what it scores after the limit of 10."""
+        p, ctx = self.players[i], self.context(i)
+        found = []
+        for card in p.cards:
+            if card.color is not Color.PURPLE:
+                continue
+            counts = sum(effect.uncapped_points(ctx) for effect in card.effects)
+            points = sum(effect.victory_points(ctx) for effect in card.effects)
+            if p.shipyard is not None:
+                points = min(points, 10)
+            if card.name == 'Decorators Guild' and p.wonder_stages_built == len(p.slots):
+                counts, points = counts + 7, points + 7
+            if counts:
+                found.append(dict(name=card.name, counts=counts, points=points))
+        return found
+
     def science_detail(self, i):
         p = self.players[i]
         symbols, wilds = p.science(), p.science_wilds()

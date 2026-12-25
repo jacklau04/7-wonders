@@ -243,10 +243,11 @@ class Tally(Effect):
             return 0
         return self.coins_each * self._count(ctx)
 
+    def uncapped_points(self, ctx: Context) -> int:
+        return self.vp_each * self._count(ctx) if self.vp_each else 0
+
     def victory_points(self, ctx: Context) -> int:
-        if not self.vp_each:
-            return 0
-        points = self.vp_each * self._count(ctx)
+        points = self.uncapped_points(ctx)
         return points if self.limit is None else min(points, self.limit)
 
     def counts(self) -> Optional[Dict[str, object]]:

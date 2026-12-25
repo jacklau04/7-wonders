@@ -84,8 +84,11 @@ function scienceLine(c) {
   const notes = map(effects, ([who, note, gain]) => `<li><b>${who}</b> ${note} ${pointsGained(gain)}</li>`);
   return `<div class="science-line"><b>Science</b> ${parts.join(" + ") || "No symbols yet"} <strong>= ${base} VP</strong></div>${notes ? `<ul class="science-notes">${notes}<li><b>Total</b> <strong>${d.points} VP</strong></li></ul>` : ""}`;
 }
+const guildCount = (g) => `${g.points < g.counts ? `${g.counts}, but at most ${g.points} ` : ""}<b>= ${g.points} VP</b>`;
 // How a built card counts at this moment, for the ones that depend on others.
 function countsNow(s, c, n) {
+  const guild = c.guild_detail?.find((g) => g.name === n);
+  if (guild) return factRow(s.phase === "finished" ? "In this game" : "Right now", guildCount(guild));
   const d = c.science_detail;
   if (!d) return "";
   const who = printFor(n).effects.some((e) => e.type === "science_copy") ? "Copied from neighbors" : n;
@@ -221,8 +224,8 @@ function scoreGuide(rows, keys) {
   };
   return `<details class="score-guide"><summary>How the points add up</summary>
  <dl>${map(keys, (k) => `<dt>${categoryLabel(k)}</dt><dd>${guides[k]}</dd>`)}</dl>
- <h4>Coins and science, player by player</h4>
- <div class="worked">${map(rows, (c) => `<section><h5>${esc(c.name)}</h5>${paid(c)}${(c.science_detail || c.science)?.counts ? scienceTable(c, "Science") : ""}</section>`)}</div></details>`;
+ <h4>Coins, guilds and science, player by player</h4>
+ <div class="worked">${map(rows, (c) => `<section><h5>${esc(c.name)}</h5>${paid(c)}${map(c.guild_detail || [], (g) => factRow(esc(g.name), guildCount(g)))}${(c.science_detail || c.science)?.counts ? scienceTable(c, "Science") : ""}</section>`)}</div></details>`;
 }
 const cityRows = (s) =>
   s.cities.map((c, seat) => ({ ...c, seat, breakdown: c.score_breakdown, ...(s.teams ? { team: seat >> 1 } : {}) }));
@@ -258,10 +261,55 @@ function resultText(s, rows) {
     top.length > 1 ? "Shared victory · equal points and coins" : sides[1].points === best.points ? "Won on coins · " + best.coins + " to " + sides[1].coins : "",
   ];
 }
+// What every city paid its neighbors for resources through the game, and what they paid it.
+function tradeTotals(s) {
+  const cities = s.cities.map((_, seat) => ({ seat, paid: 0, earned: 0, to: {}, from: {} }));
+  for (const e of s.journal || [])
+    for (const [buyer, seller, coins] of e.trades || []) {
+      if (!coins) continue;
+      cities[buyer].paid += coins;
+      cities[seller].earned += coins;
+      cities[buyer].to[seller] = (cities[buyer].to[seller] || 0) + coins;
+      cities[seller].from[buyer] = (cities[seller].from[buyer] || 0) + coins;
+    }
+  return cities;
+}
+function tradeBoard(s, rows) {
+  const totals = tradeTotals(s);
+  const most = Math.max(...totals.map((t) => Math.max(t.paid, t.earned)));
+  if (!most) return "";
+  const net = (t) => t.earned - t.paid;
+  const order = [...totals].sort((a, b) => net(b) - net(a));
+  const [best, worst] = [order[0], order.at(-1)];
+  const name = (seat) => esc(s.players[seat].name);
+  const worth = (n) => (n >= 3 ? `, worth ${count(Math.floor(n / 3), "point")}` : "");
+  const partners = (t, list) => Object.entries(list).map(([seat, coins]) => `${name(seat)} ${coins}`).join(", ") || "Nobody";
+  const bar = (side, coins, label) => `<span class="${side}" title="${label}"><b>${coins}</b><i style="--share:${coins / most}"></i></span>`;
+  const row = (t) => `<tr class="${myColumn(s.cities[t.seat])}"><th scope="row">${avatar(s.players[t.seat].avatar ?? t.seat)}<span>${name(t.seat)}</span></th>
+ <td>${bar("paid", t.paid, "Paid to " + partners(t, t.to))}<small>${partners(t, t.to)}</small></td>
+ <td>${bar("earned", t.earned, "Earned from " + partners(t, t.from))}<small>${partners(t, t.from)}</small></td>
+ <td class="net">${signed(net(t))}</td></tr>`;
+  const story = net(best) > 0
+    ? `<b>${name(best.seat)}</b> gained the most: ${count(net(best), "coin")} more than they paid${worth(net(best))}. <b>${name(worst.seat)}</b> lost the most: ${count(-net(worst), "coin")}${worth(-net(worst))}.`
+    : "Everyone earned as much as they paid.";
+  return `<section class="trade-board"><h3>Coins between neighbors</h3><p>${story}</p>
+ <div class="scroll"><table><thead><tr><th>Player</th><th>Paid to</th><th>Earned from</th><th>Balance</th></tr></thead><tbody>${map(order, row)}</tbody></table></div></section>`;
+}
+// How this game moved everyone's place on the leaderboard. Bots have a fixed rating.
+function ratingBoard(s, rows) {
+  if (!s.ratings?.some(Boolean)) return "";
+  const levels = { neural: "Expert bot", adaptive: "Hard bot", greedy: "Medium bot", random: "Easy bot", warlord: "Warlord bot", merchant: "Merchant bot", scholar: "Scholar bot" };
+  return `<section class="rating-board"><h3>Ratings after this game</h3><ul>${map(rows.filter((c) => s.ratings[c.seat]), (c) => {
+    const [before, after] = s.ratings[c.seat],
+      p = s.players[c.seat],
+      change = after - before;
+    return `<li>${avatar(p.avatar ?? c.seat)}<span><b>${esc(p.name)}</b><small>${p.bot ? `${levels[p.strategy || "adaptive"]}, fixed` : `Before ${before}`}</small></span><strong>${after}</strong>${p.bot ? "" : `<em class="${change > 0 ? "up" : change < 0 ? "down" : ""}">${change ? signed(change) : "±0"}</em>`}</li>`;
+  })}</ul><p>You gain when you do better than your rating predicts against this table. Losing to an Expert bot costs little, and beating one earns a lot.</p></section>`;
+}
 function standings(s) {
   const [rows, keys] = scoreRows(s);
   const [head, note] = resultText(s, rows);
-  return `<section class="final"><div class="bar"><div><h2>${esc(head)}</h2>${note}</div><div class="actions">${btn("Watch replay", "replayLog")}${btn("Save log", "saveLog")}${s.watching ? "" : s.me === 0 ? btn("Rematch", "rematch", "primary") : s.players[0].away ? "The host left. Create a new game to play again." : "Waiting for the host to start a rematch"}</div></div>${scoreTable(rows, keys)}${scoreGuide(rows, keys)}</section>`;
+  return `<section class="final"><div class="bar"><div><h2>${esc(head)}</h2>${note}</div><div class="actions">${btn("Watch replay", "replayLog")}${btn("Save log", "saveLog")}${s.watching ? "" : s.me === 0 ? btn("Rematch", "rematch", "primary") : s.players[0].away ? "The host left. Create a new game to play again." : "Waiting for the host to start a rematch"}</div></div>${scoreTable(rows, keys)}${scoreGuide(rows, keys)}${tradeBoard(s, rows)}${ratingBoard(s, rows)}</section>`;
 }
 function savedScores(r) {
   if (!r.scores.every((p) => p.breakdown)) return "";

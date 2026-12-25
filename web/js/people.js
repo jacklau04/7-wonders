@@ -48,10 +48,10 @@ function leaderboard(rows) {
     `<li class="place-${p}" title="${ordinal(p)} of ${of} · ${vp} points">${ordinal(p)}<small>of ${of}</small></li>`;
   const row = (r, i) => `<tr${r.name === hub.name ? ' class="me"' : ""}>
  <td>${i + 1}</td><th scope="row">${avatar(r.avatar)}<span>${esc(r.name)}</span>${socialLinks(r.links, r.name)}</th>
- <td class="rating">${r.rating}</td>
+ <td class="rating">${r.rating}${r.change ? `<small class="${r.change > 0 ? "up" : "down"}" title="Change in the last game">${signed(r.change)}</small>` : ""}</td>
  <td><ol>${map(r.recent, place)}</ol></td><td>${r.wins} of ${r.games}</td><td>${r.average}</td><td>${r.best}</td></tr>`;
   return `<div class="scroll"><table class="ranks"><thead><tr><th>#</th><th>Player</th><th>Rating</th><th>Recent results</th><th>Wins</th><th>Average VP</th><th>Best score</th></tr></thead><tbody>${map(rows, row)}</tbody></table></div>
- <p class="ranks-note">Everyone starts at 1500. Beating a stronger player earns more.</p>`;
+ <p class="ranks-note">Everyone starts at 1500. Beating a stronger player earns more. Bots keep a fixed rating: Expert 2000, Hard 1640, Medium 1450 and Easy 980.</p>`;
 }
 function profileCard() {
   const mine = hub.records.flatMap((r) => r.scores.filter((p) => p.name === hub.name));

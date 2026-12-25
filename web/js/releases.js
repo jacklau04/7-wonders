@@ -2,6 +2,17 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.34.9",
+    date: "2026-12-25T17:08:00-05:00",
+    title: "Who gained from trade",
+    notes: [
+      "The final page shows the coins between neighbors: who paid whom, and who gained or lost by it.",
+      "It also shows how the game changed each rating.",
+      "Bots now have a fixed rating by how strong they are, with the Expert at 2000. Losing to an Expert costs less and beating one earns more. All earlier games were counted again this way.",
+      "Gamers Guild says that it scores up to 10 points, and How the points add up shows what each guild counted.",
+    ],
+  },
+  {
     version: "1.34.8",
     date: "2026-12-25T17:05:00-05:00",
     title: "A simpler lobby",

@@ -35,6 +35,8 @@ WIDEST = 512  # a wider hidden layer would take too long for each move
 EXPERT = -1
 BOTS = {EXPERT: ("Expert bot", "neural"), -2: ("Hard bot", "adaptive"), -3: ("Medium bot", "greedy")}
 ANCHOR = 2000
+# How strong each level of bot is on the leaderboard of people, measured by tools/rate_bots.py. Bots do not learn, so these stay.
+BOT_RATINGS = dict(neural=ANCHOR, adaptive=1640, merchant=1650, scholar=1620, warlord=1640, greedy=1450, random=980)
 
 
 def weights(folder, number):
@@ -148,7 +150,7 @@ def standings(db, user):
     return dict(
         networks=[
             dict(id=r["id"], name=r["name"], owner=r["owner"], avatar=r["avatar"], bot=r["id"] < 0, mine=r["uid"] == user["id"],
-                 hidden=r["hidden"], games=r["games"], rating=round(r["rating"]) if r["games"] or r["id"] == EXPERT else None,
+                 hidden=r["hidden"], games=r["games"], rating=round(r["rating"]) if r["games"] else BOT_RATINGS[BOTS[r["id"]][1]] if r["id"] in BOTS else None,
                  ahead=round(against[r["id"]]) if r["id"] in against else None)
             for r in rows
         ],

@@ -50,6 +50,9 @@ class Promos(unittest.TestCase):
             before = self.game.score(0).guilds
             self.give(self.me, name)
             self.assertEqual(self.game.score(0).guilds - before, points, name)
+        found = {g["name"]: (g["counts"], g["points"]) for g in self.game.guild_detail(0)}
+        self.assertEqual(found["Gamers Guild"], (14, 10))
+        self.assertEqual(sum(points for _, points in found.values()), self.game.score(0).guilds)
         self.me.pawns[3] = 1
         self.assertEqual(self.me.cards[-1].effects[0].victory_points(self.game.context(0)), 7)
 

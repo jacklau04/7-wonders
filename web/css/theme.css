@@ -24,6 +24,9 @@
   --bad: #b3261e;
   --bad-soft: #fdeceb;
   --bad-deep: #b3261e;
+  /* Coins that went out and came in. Safe for color-blind players. */
+  --paid: #c2540a;
+  --earned: #2a78d6;
   --on-deep: #ffffff;
   /* One soft color and one edge for each part of the table */
   --edifice: #f1effa;
