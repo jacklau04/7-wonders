@@ -44,7 +44,7 @@ function towerChip(s) {
   const t = s.tower;
   if (!t || s.decision === "tile") return "";
   const faces = (list) => map(list, (n) => `<span title="${esc(tileText(n))}">${tileFace(n)}</span>`);
-  return `<div class="expansion babel"><button type="button" class="expansion-main" data-cmd="tower"><small>Tower of Babel</small><strong>${t.active.length ? "Rules now" : "No tiles yet"}</strong></button>
+  return `<div class="expansion babel"><button type="button" class="expansion-main" data-cmd="tower"><small><span class="long">Tower of </span>Babel</small><strong>${t.active.length ? "Rules now" : "No tiles yet"}</strong></button>
  ${t.active.length ? `<span class="tiles">${faces(t.active)}</span>` : ""}${t.mine.length ? `<span class="yours" title="${esc(t.mine.map(tileText).join(" · "))}">You hold ${t.mine.length}</span>` : ""}</div>`;
 }
 const towerPoints = [0, 2, 5, 10];
@@ -52,7 +52,7 @@ function towerPanel(s) {
   const t = s.tower;
   const laid = t.laid.map(([i, n], k) => `<li class="${t.laid.length - k > t.spaces ? "covered" : ""}">${tileLine(n)}<small>${logName(s, i)}${t.laid.length - k > t.spaces ? " · covered" : ""}</small></li>`);
   const mine = s.cities[s.me].tiles_laid;
-  modal(`<div class="tower-card"><h2>Tower of Babel</h2>
+  modal(`<div class="tower-card"><h2>Tower of Babel</h2>${filmButton("babel")}
  <h3>How it scores</h3>
  <ol class="ladder">${map([1, 2, 3], (k) => `<li class="${k === mine ? "here" : ""}"><b>${towerPoints[k]} VP</b><small>${count(k, "tile")} laid</small></li>`)}</ol>
  <p>${s.watching ? "" : `You laid ${count(mine, "tile")}, worth ${towerPoints[mine]} VP. ${mine < 3 && t.mine.length ? `The next one adds ${towerPoints[mine + 1] - towerPoints[mine]}.` : ""}`}</p>

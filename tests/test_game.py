@@ -184,6 +184,22 @@ class FamilyRoom(unittest.TestCase):
                 db.execute("INSERT INTO admins SELECT id FROM users WHERE name=?", (name,))
         return key
 
+    def test_a_browser_can_ask_for_part_of_a_film(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(server, "WEB", Path(folder)):
+            (Path(folder) / "film").mkdir()
+            (Path(folder) / "film/a.mp4").write_bytes(bytes(range(100)))
+
+            def part(asked):
+                with urlopen(Request(self.url + "/film/a.mp4", headers={"Range": asked}), timeout=5) as response:
+                    return response.status, response.headers["Content-Range"], response.read()
+
+            self.assertEqual(part("bytes=0-1"), (206, "bytes 0-1/100", bytes([0, 1])))
+            self.assertEqual(part("bytes=98-"), (206, "bytes 98-99/100", bytes([98, 99])))
+            with self.assertRaises(HTTPError) as refused:
+                part("bytes=100-")
+            self.assertEqual(refused.exception.code, 416)
+            refused.exception.close()
+
     def test_coach_helps_only_in_practice(self):
         host = self.register("Athena")
         view = self.send("practice", host, capacity=5, strategy="random", expansions=["leaders", "cities"])

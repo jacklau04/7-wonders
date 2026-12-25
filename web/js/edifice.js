@@ -81,7 +81,7 @@ function projectPanel(s, k) {
   }[p.state];
   modal(`<nav class="project-tabs" aria-label="Projects">${map(s.projects, (other, j) => `<button type="button" data-cmd="project:${j}" aria-pressed="${j === k}" class="${j === k ? "selected" : ""}">Age ${names[other.age]} · ${esc(other.name)}${{ open: "", built: " ✓", failed: " ×" }[other.state]}</button>`)}</nav><div class="project-card">${projectArt(p)}<div><small>Age ${names[p.age]} Edifice</small><h2>${esc(p.name)}</h2>
  <p>${status}</p>${projectFacts(p)}${factRow("Joined", joined.join(", ") || "Nobody yet")}
- <p class="muted">Points come only from the reward. Joining itself scores nothing, but it protects you from the penalty.</p></div></div>`);
+ <p class="muted">Points come only from the reward. Joining itself scores nothing, but it protects you from the penalty.</p>${filmButton("edifice")}</div></div>`);
 }
 // What happened to a project this turn, for the log.
 function projectEvent(s, e) {

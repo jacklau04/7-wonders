@@ -2,6 +2,15 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.27.0",
+    date: "2026-12-25T19:30:00-05:00",
+    title: "Learn the new expansions",
+    notes: [
+      "Every choice now appears where your hand is, so your city stays in view when you pick an island, a fleet, a tile or a discarded card.",
+      "Tables with five to seven players fit better on small screens.",
+    ],
+  },
+  {
     version: "1.26.0",
     date: "2026-12-25T17:00:00-05:00",
     title: "More room for your city",

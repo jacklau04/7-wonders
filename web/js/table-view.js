@@ -1041,23 +1041,20 @@ function fitBoard() {
   }
   if (innerWidth < 801) return;
   const cols = Number(board.style.getPropertyValue("--cols")),
-    key = [innerWidth, innerHeight, state?.code, cols].join();
-  if (!asked) {
-    const height = board.offsetHeight,
-      others = [...main.children].filter((e) => e !== board && e.offsetHeight),
-      margins = (e) => parseFloat(getComputedStyle(e).marginTop) + parseFloat(getComputedStyle(e).marginBottom),
-      room = innerHeight - 24 - others.reduce((sum, e) => sum + e.offsetHeight + margins(e), 0),
-      width = Math.floor(((board.offsetWidth / cols) * room) / height);
-    boardSizes[key] = Math.max(54, Math.min(width, boardSizes[key] ?? 146));
-  }
-  if (boardSizes[key]) board.style.setProperty("--card-width", boardSizes[key] + "px");
+    key = [innerWidth, innerHeight, state?.code, cols, asked ? state.step : ""].join();
+  const height = board.offsetHeight,
+    others = [...main.children].filter((e) => e !== board && e.offsetHeight),
+    margins = (e) => parseFloat(getComputedStyle(e).marginTop) + parseFloat(getComputedStyle(e).marginBottom),
+    room = innerHeight - 24 - others.reduce((sum, e) => sum + e.offsetHeight + margins(e), 0),
+    width = Math.floor(((board.offsetWidth / cols) * room) / height);
+  boardSizes[key] = Math.max(46, Math.min(width, boardSizes[key] ?? 146));
+  board.style.setProperty("--card-width", boardSizes[key] + "px");
   // Some space around the board does not shrink with it, so take off what is still too tall.
   const over = main.offsetHeight - innerHeight;
-  if (!asked && over > 0 && boardSizes[key] > 54) {
-    boardSizes[key] = Math.max(54, Math.floor(boardSizes[key] * (1 - over / board.offsetHeight)));
+  if (over > 0 && boardSizes[key] > 46) {
+    boardSizes[key] = Math.max(46, Math.floor(boardSizes[key] * (1 - over / board.offsetHeight)));
     board.style.setProperty("--card-width", boardSizes[key] + "px");
   }
-  if (asked) return;
   // A crowded table can still be too tall, so keep the hand and its prices in view.
   main.classList.toggle("pinned", hand.getBoundingClientRect().bottom + scrollY > innerHeight);
   // Measured last, because a pinned hand has other margins.

@@ -123,6 +123,7 @@ function modal(html) {
   dialog.scrollTop = 0;
 }
 $("#close").onclick = () => dialog.close();
+dialog.addEventListener("close", () => $("#film")?.pause());
 // Clicking beside a dialog closes it, unless that would throw away typed changes.
 const clickedOutside = (e) => {
   const r = dialog.getBoundingClientRect();
@@ -1765,11 +1766,10 @@ function game(s, previous) {
  ${s.decision === "play" && s.age === 1 && s.turn === 1 && !tipSeen() ? firstTip : ""}
  ${done ? standings(s) : `<div class="rivals">${neighborPanel(s, "left")}${neighborPanel(s, "right")}</div>`}
  ${done ? projectRow(s) + others : expansionRow(s)}
- ${!s.watching && isSpecialDecision(s) ? yourTurn : ""}
  ${lastTurn(s)}
  ${myBar(s, me)}
  ${cityView(s, me, previous)}
- ${s.watching ? watched : done || isSpecialDecision(s) ? "" : yourTurn}`;
+ ${s.watching ? watched : done ? "" : yourTurn}`;
 }
 function city(i) {
   const s = state,
@@ -2076,6 +2076,8 @@ document.addEventListener("click", async (e) => {
       return scorePanel(s);
     case "project":
       return projectPanel(s, +arg);
+    case "film":
+      return playFilm(arg);
     case "chapter":
       return $("#rules-" + arg).scrollIntoView({ behavior: "smooth" });
     case "preset":

@@ -115,7 +115,7 @@ def build_id():
 
 BUILD = build_id()
 WEB = ROOT / "web"
-MEDIA = ("/art/", "/pieces/", "/sounds/", "/type/", "/reference/", "/voices/", "/preview.jpg", "/logo.png", "/favicon.png", "/touch-icon.png")
+MEDIA = ("/art/", "/pieces/", "/sounds/", "/type/", "/reference/", "/voices/", "/film/", "/preview.jpg", "/logo.png", "/favicon.png", "/touch-icon.png")
 TEXT = {".js": "text/javascript", ".css": "text/css", ".json": "application/json"}
 # Inline styles place the art. Scripts only ever come from this server.
 POLICY = (
@@ -1597,8 +1597,37 @@ class Handler(SimpleHTTPRequestHandler):
             return self.reply(*agents.respond(APP, path, dict(parse_qsl(query)), *self.address()))
         if path.startswith("/photo/"):
             return self.photo(path.removeprefix("/photo/"))
-        if not self.text_file():
+        if not self.text_file() and not self.part(path):
             super().do_GET()
+
+    def part(self, path):
+        """Send the part of a film that the browser asks for. Safari plays nothing without this."""
+        asked = re.fullmatch(r"bytes=(\d+)-(\d*)", self.headers.get("Range", ""))
+        film = WEB / path.removeprefix("/")
+        if not (asked and re.fullmatch(r"/film/[\w-]+\.mp4", path) and film.is_file()):
+            return False
+        size = film.stat().st_size
+        first, last = int(asked[1]), min(int(asked[2] or size), size - 1)
+        if first > last:
+            self.send_response(416)
+            self.send_header("Content-Range", f"bytes */{size}")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return True
+        self.send_response(206)
+        self.send_header("Content-Type", "video/mp4")
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Range", f"bytes {first}-{last}/{size}")
+        self.send_header("Content-Length", str(last - first + 1))
+        self.end_headers()
+        with film.open("rb") as file:
+            file.seek(first)
+            left = last - first + 1
+            while left:
+                block = file.read(min(left, 1 << 16))
+                self.wfile.write(block)
+                left -= len(block)
+        return True
 
     def health(self):
         try:
@@ -1662,7 +1691,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("Referrer-Policy", "same-origin")
         path = getattr(self, "path", "").split("?")[0]
         # Art, sounds and fonts rarely change. After a day a browser shows its copy and checks for a new one.
-        if self.status in (200, 304) and path.startswith(MEDIA):
+        if self.status in (200, 206, 304) and path.startswith(MEDIA):
             self.send_header("Cache-Control", "public, max-age=86400, stale-while-revalidate=2592000")
         super().end_headers()
 

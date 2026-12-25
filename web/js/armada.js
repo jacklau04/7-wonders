@@ -111,7 +111,7 @@ function shipyardPanel(s, i) {
   const y = s.cities[i].shipyard;
   const now = y.naval == null ? null : navalNow(s);
   const place = (isYou(s, i) && "Your shipyard") || `${esc(s.cities[i].name)}’s shipyard`;
-  modal(`<div class="yard-panel"><h2>${place}</h2>
+  modal(`<div class="yard-panel"><h2>${place}</h2>${filmButton("armada")}
  <h3>How to move a fleet</h3>
  <ul><li>Build a <b>red, yellow, blue or green card</b> and also pay for the next space of the fleet with that color.</li><li>Build a <b>Wonder stage</b> to move the ${y.linked} fleet ${ship(y.linked)}, for the same extra price.</li><li><b>Discard a card</b> to move the yellow fleet ${ship("yellow")} for free, instead of taking 3 coins.</li></ul>
  ${now ? `<h3>${anchor} Naval conflict</h3><p>At the end of each Age, everyone compares naval strength. In Age ${names[Math.max(s.age, 1)]} the strongest city wins ${warPoints(2 * Math.max(s.age, 1) + 1)}, the second ${warPoints(2 * Math.max(s.age, 1) - 1)}, and the weakest gets ${warPoints(-Math.max(s.age, 1))}.</p>

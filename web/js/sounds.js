@@ -127,7 +127,8 @@ if (otherTabs)
   };
 // The music goes on in a background tab. A new piece fades in over the old one.
 async function updateMusic() {
-  if (!sound.on || !sound.music || elsewhere) {
+  const film = document.querySelector("#film");
+  if (!sound.on || !sound.music || elsewhere || (film && !film.paused)) {
     if (playing) stopMusic(0.6);
     return;
   }

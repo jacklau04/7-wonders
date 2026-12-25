@@ -28,6 +28,22 @@ const rulebooks = {
     "Edifice card effects": asmodee + "production-rprod/storage/downloads/games/7wonders-edifice/7ed-en02-effects-description-1674056739jgWJn.pdf",
   },
 };
+// The film about the newer expansions, and the second at which each part starts.
+let film = "";
+const filmParts = { armada: ["Armada", 11.3], edifice: ["Edifice", 157.1], babel: ["Tower of Babel", 224.1], end: ["End of an Age", 281.1] };
+const filmButton = (part) =>
+  film ? `<button type="button" class="watch-film" data-cmd="film:${part}">▶ Watch how it works</button>` : "";
+function playFilm(part) {
+  if (!$("#film")) {
+    modal(`<div class="film"><h2>Armada, Edifice and Babel</h2><video id="film" controls playsinline preload="metadata" poster="${film}.jpg" src="${film}.mp4"><track kind="captions" srclang="en" label="English" src="${film}.vtt"></video>
+ <nav aria-label="Parts of the film">${map(Object.entries(filmParts), ([k, [title]]) => btn(title, "film:" + k))}</nav></div>`);
+    // The game's own music waits while the film plays.
+    $("#film").onplay = $("#film").onpause = updateMusic;
+  }
+  const video = $("#film");
+  video.currentTime = filmParts[part]?.[1] || 0;
+  video.play().catch(() => {});
+}
 const chapter = (id, title, body) =>
   `<section class="chapter" id="rules-${id}"><h3>${title}</h3>${body}${rulebooks[id] ? `<p class="rulebooks">${map(Object.entries(rulebooks[id]), ([name, link]) => `<a target="_blank" rel="noopener" href="${link}">${name} (PDF) ↗</a>`)}</p>` : ""}</section>`;
 const cardColors = [
@@ -103,7 +119,7 @@ const chapters = {
   ],
   edifice: [
     "Edifice",
-    () => `<p>An official expansion from 2023. Everyone can help build one large project in each Age, and those who did not help pay if it fails. It also adds the Wonders Carthage and Ur.</p><ul><li>Each Age has one shared project with a few pawns: two for 3 players, three for 4 or 5, four for 6 and five for 7.</li><li>When you build a Wonder stage, you can also <b>join</b> the project. Pay its coins and take a pawn ${pawn(1)}${pawn(2)}${pawn(3)}. You can join once each Age.</li><li><b>Built</b> as soon as the last pawn is taken. Everyone with a pawn gets the reward at once.</li><li><b>Failed</b> if pawns are left when the Age ends, before the military conflicts. Everyone without a pawn pays the penalty. If you cannot, take debt: 2, 3 or 5 points in Ages I, II and III.</li></ul>
+    () => `${filmButton("edifice")}<p>An official expansion from 2023. Everyone can help build one large project in each Age, and those who did not help pay if it fails. It also adds the Wonders Carthage and Ur.</p><ul><li>Each Age has one shared project with a few pawns: two for 3 players, three for 4 or 5, four for 6 and five for 7.</li><li>When you build a Wonder stage, you can also <b>join</b> the project. Pay its coins and take a pawn ${pawn(1)}${pawn(2)}${pawn(3)}. You can join once each Age.</li><li><b>Built</b> as soon as the last pawn is taken. Everyone with a pawn gets the reward at once.</li><li><b>Failed</b> if pawns are left when the Age ends, before the military conflicts. Everyone without a pawn pays the penalty. If you cannot, take debt: 2, 3 or 5 points in Ages I, II and III.</li></ul>
  <p class="note">Some values were not in any public source, so we chose them: the penalties of Artisan District, Factory, Agora and Money Changer, the shields of Concentric Castle, and parts of the Night sides of Carthage and Ur.</p>`,
   ],
   promos: [
@@ -112,12 +128,12 @@ const chapters = {
   ],
   babel: [
     "Tower of Babel",
-    () => `<ul><li>Before Age I everyone gets three tiles, keeps one and passes the rest to the right, until everyone has three again.</li><li>Each turn you can <b>discard your card to lay a tile</b> instead of taking ${coinCount(3)}. You can also discard a Leader for it.</li><li>Tiles are revealed at the end of the turn, lowest number first. They count for <b>everyone</b> from the next turn.</li><li>Three tiles are visible with 3 or 4 players and four with 5 or more. A new tile covers the oldest one, which then stops counting.</li><li>The tiles you laid score <b>2 points for one, 5 for two or 10 for three</b>, also after they are covered. Tiles you still hold score nothing.</li></ul>
+    () => `${filmButton("babel")}<ul><li>Before Age I everyone gets three tiles, keeps one and passes the rest to the right, until everyone has three again.</li><li>Each turn you can <b>discard your card to lay a tile</b> instead of taking ${coinCount(3)}. You can also discard a Leader for it.</li><li>Tiles are revealed at the end of the turn, lowest number first. They count for <b>everyone</b> from the next turn.</li><li>Three tiles are visible with 3 or 4 players and four with 5 or more. A new tile covers the oldest one, which then stops counting.</li><li>The tiles you laid score <b>2 points for one, 5 for two or 10 for three</b>, also after they are covered. Tiles you still hold score nothing.</li></ul>
  <h4>All tiles</h4><ul class="tile-list">${map(Object.keys(catalogData.tiles), (n) => `<li>${tileLine(n)}</li>`)}</ul>`,
   ],
   armada: [
     "Armada",
-    () => `<p>Start each Age with 8 cards, or 9 with Cities. Everyone gets a Shipyard with four fleets. If you play <b>Siracusa</b>, build its stages in any order.</p>
+    () => `${filmButton("armada")}<p>Start each Age with 8 cards, or 9 with Cities. Everyone gets a Shipyard with four fleets. If you play <b>Siracusa</b>, build its stages in any order.</p>
  <h4>Moving a fleet</h4>
  <ul>
  <li>When you build a red, yellow, blue or green card, you can pay for the next space on the matching track. Pay both costs together and move that fleet one space. A free move printed on the card is extra.</li>
@@ -152,5 +168,5 @@ const chapters = {
   ],
 };
 function rulesPage() {
-  return `<nav class="chapter-links" aria-label="Chapters">${map(Object.entries(chapters), ([k, [title]]) => btn(title, "chapter:" + k))}</nav>${map(Object.entries(chapters), ([k, [title, body]]) => chapter(k, title, body()))}`;
+  return `${film ? `<button type="button" class="film-card" data-cmd="film:start"><img src="${film}.jpg" alt=""><span><strong>▶ Watch: Armada, Edifice and Babel</strong>How the naval battle, the projects and the tower work, in 5 minutes</span></button>` : ""}<nav class="chapter-links" aria-label="Chapters">${map(Object.entries(chapters), ([k, [title]]) => btn(title, "chapter:" + k))}</nav>${map(Object.entries(chapters), ([k, [title, body]]) => chapter(k, title, body()))}`;
 }
