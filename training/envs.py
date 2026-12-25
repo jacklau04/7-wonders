@@ -11,6 +11,7 @@ Needs numpy and a C compiler.
 """
 import ctypes
 import os
+import struct
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -63,6 +64,27 @@ class Network:
     def __del__(self):
         if getattr(self, "pointer", None):
             LIB.batch_net_free(self.pointer)
+
+
+def save_network(path, *layers):
+    """Write a network that the leaderboard accepts, whatever method and library made it.
+
+    `layers` holds (weights, bias) for one or two hidden layers and for the output, as arrays: weights[input, output].
+    Between the layers, numbers below 0 become 0 (ReLU). The last layer gives a number for each of the PARTS, and a move
+    scores the sum of its parts. PyTorch keeps its weights the other way round, so pass layer.weight.T."""
+    layers = [(np.asarray(w, "<f4"), np.asarray(b, "<f4")) for w, b in layers]
+    if len(layers) == 2:  # a second hidden layer that changes nothing
+        hidden = layers[0][0].shape[1]
+        layers.insert(1, (np.eye(hidden, dtype="<f4"), np.zeros(hidden, "<f4")))
+    (w1, b1), (w2, b2), (w3, b3) = layers
+    hidden = len(b1)
+    if [w1.shape, w2.shape, w3.shape, b2.shape, b3.shape] != [(INPUTS, hidden), (hidden, hidden), (hidden, PARTS), (hidden,), (PARTS,)]:
+        raise ValueError(f"The layers must go from {INPUTS} numbers to {PARTS}, with hidden layers of the same width.")
+    worth = np.zeros(hidden + 1, "<f4")  # how good the position is: only the coach asks for that
+    with open(path, "wb") as file:
+        file.write(struct.pack("<4i", 0x57374E33, INPUTS, hidden, PARTS))
+        for block in (w1, b1, w2, b2, w3.T, b3, worth):
+            file.write(np.ascontiguousarray(block).tobytes())
 
 
 class Tables:

@@ -2,6 +2,17 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.35.0",
+    date: "2026-12-25T17:47:17-05:00",
+    title: "Train it your way",
+    notes: [
+      "Train an AI starts with the basics: the game, a short example and one file to send. You choose the method.",
+      "Every network follows the same rules: the same view of the game, the same size limit and the same kind of games.",
+      "Each network now plays at least 400 games instead of 200, so its rating is more exact.",
+      "The leaderboard says which networks started from the Expert.",
+    ],
+  },
+  {
     version: "1.34.12",
     date: "2026-12-25T17:29:00-05:00",
     title: "Tidier pages",

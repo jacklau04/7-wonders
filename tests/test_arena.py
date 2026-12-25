@@ -60,6 +60,22 @@ class Arena(unittest.TestCase):
         self.assertEqual(expert.Network().first_bias, arena.load(expert.WEIGHTS).first_bias)
         self.assertEqual(arena.inspect(expert.WEIGHTS.read_bytes()), 256)
 
+    def test_a_network_that_started_from_the_expert(self):
+        ann, data = self.register("Ann"), expert.WEIGHTS.read_bytes()
+        numbers, rng = array("f", data[16:]), random.Random(1)
+        self.submit(ann, "Further", data[:16] + array("f", (x * rng.gauss(1, 0.05) for x in numbers)).tobytes())
+        self.submit(ann, "Own", data[:16] + array("f", (rng.gauss(0, 0.05) for _ in numbers)).tobytes())
+        self.submit(ann, "Zeros", data[:16] + bytes(len(data) - 16))
+        self.assertEqual([self.row(ann, n)["expert"] for n in ("Further", "Own", "Zeros")], [True, False, False])
+
+    def test_an_older_database_gets_the_new_column(self):
+        with accounts.database(server.DATA) as db:
+            db.execute("ALTER TABLE networks DROP COLUMN expert")
+            db.execute("PRAGMA user_version = 4")
+        for _ in range(2):
+            with accounts.database(server.DATA) as db:
+                self.assertEqual(db.execute("SELECT count(*), max(expert) FROM networks").fetchone()[:], (3, 0))
+
     def test_sending_and_withdrawing(self):
         ann, ben = self.register("Ann"), self.register("Ben")
         numbers = [self.submit(ann, f"Net {k}", network(k))["sent"] for k in range(arena.EACH)]
@@ -200,8 +216,8 @@ class Arena(unittest.TestCase):
             ratings = arena.rate(pairs, {})
             margins = arena.margins(pairs, ratings)
             inside += [abs(ratings[k] - truth[k]) < margins[k] for k in range(1, 6)]
-            self.assertTrue(all(30 < margins[k] < 65 for k in range(1, 6)), margins)
-        self.assertTrue(0.92 < sum(inside) / len(inside) < 0.985, sum(inside) / len(inside))
+            self.assertTrue(all(20 < margins[k] < 50 for k in range(1, 6)), margins)
+        self.assertTrue(0.94 < sum(inside) / len(inside) < 0.99, sum(inside) / len(inside))
 
     def test_a_practice_game_against_one(self):
         ann, ben = self.register("Ann"), self.register("Ben")

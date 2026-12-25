@@ -18,13 +18,14 @@ from collections import defaultdict
 from functools import lru_cache
 from itertools import combinations
 from math import isfinite, log, log10, sqrt
+from operator import mul
 from pathlib import Path
 
 from seven_wonders import accounts, agents
 from seven_wonders import expert as neural
 from seven_wonders.table import Table
 
-GAMES = 200  # each network plays at least this many
+GAMES = 400  # each network plays at least this many
 BATCH = 10  # games before the program stops, so that an update of the server never waits long
 EACH = 3  # networks that one person can have here at a time
 SENT_A_DAY = 10
@@ -88,6 +89,18 @@ def inspect(data):
     return hidden
 
 
+def from_expert(data):
+    """Whether a network is the Expert, trained further. Its numbers then still point the same way.
+
+    After a minute of more training the likeness is 0.997. Networks that learned from nothing stay below 0.7."""
+    expert = neural.WEIGHTS.read_bytes()
+    if data[:16] != expert[:16]:
+        return False
+    mine, its = (array("f", d[16:]) for d in (data, expert))
+    size = sqrt(sum(map(mul, mine, mine)) * sum(map(mul, its, its)))
+    return size > 0 and sum(map(mul, mine, its)) / size > 0.9
+
+
 def submit(db, folder, user, name, data):
     """Add someone's network, or bring back one that they withdrew. Its games start soon after."""
     name = " ".join(str(name).split())
@@ -116,7 +129,7 @@ def submit(db, folder, user, name, data):
     else:
         # The bots have the numbers below 0, so SQLite would start at 0 by itself.
         number = 1 + max(0, db.execute("SELECT max(id) FROM networks").fetchone()[0])
-        db.execute("INSERT INTO networks (id,uid,name,digest,hidden,sent) VALUES (?,?,?,?,?,?)", (number, user["id"], name, digest, hidden, now))
+        db.execute("INSERT INTO networks (id,uid,name,digest,hidden,sent,expert) VALUES (?,?,?,?,?,?,?)", (number, user["id"], name, digest, hidden, now, from_expert(data)))
     path = weights(folder, number)
     path.parent.mkdir(exist_ok=True, mode=0o700)
     path.write_bytes(data)
@@ -151,7 +164,7 @@ def standings(db, user):
         WHERE active AND (networks.id<0 OR users.id IS NOT NULL) ORDER BY rating DESC, sent""").fetchall()
     return dict(
         networks=[
-            dict(id=r["id"], name=r["name"], owner=r["owner"], avatar=r["avatar"], bot=r["id"] < 0, mine=r["uid"] == user["id"],
+            dict(id=r["id"], name=r["name"], owner=r["owner"], avatar=r["avatar"], bot=r["id"] < 0, mine=r["uid"] == user["id"], expert=bool(r["expert"]),
                  hidden=r["hidden"], games=r["games"], rating=round(r["rating"]) if r["games"] else BOT_RATINGS[BOTS[r["id"]][1]] if r["id"] in BOTS else None,
                  margin=round(margin[r["id"]]) if r["games"] and r["id"] != EXPERT else None,
                  ahead=round(against[r["id"]]) if r["id"] in against else None)
@@ -264,16 +277,16 @@ def rate(pairs, ratings):
 
 
 def margins(pairs, ratings):
-    """How far each rating can be from the true strength: 19 times out of 20 it is closer than this.
+    """How far each rating can be from the true strength: at least 19 times out of 20 it is closer than this.
 
-    A game between equals says the most, a sure win almost nothing. The factor 1.4 is for what the players of one
+    A game between equals says the most, a sure win almost nothing. The factor 1.6 is for what the players of one
     table have in common, and for the ratings of the others, which are not exact either. test_arena.py checks it."""
     known = defaultdict(float)
     for (a, b), (games, _) in pairs.items():
         chance = 1 / (1 + 10 ** ((ratings[b] - ratings[a]) / 400))
         known[a] += games * chance * (1 - chance)
         known[b] += games * chance * (1 - chance)
-    return {n: 1.96 * 1.4 * 400 / log(10) / sqrt(k + 0.25) for n, k in known.items()}
+    return {n: 1.96 * 1.6 * 400 / log(10) / sqrt(k + 0.25) for n, k in known.items()}
 
 
 def record(db, seats, results):

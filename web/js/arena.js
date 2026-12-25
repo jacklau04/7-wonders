@@ -101,7 +101,7 @@ function showArena() {
   const people = arena.networks.filter((n) => !n.bot);
   const row = (n) => `<tr class="${n.mine ? "me" : n.bot ? "built-in" : ""}">
  <td>${n.bot || n.rating == null ? "–" : ++place}</td>
- <th scope="row"><div>${n.bot ? `<i class="portrait bot">${icon("train")}</i>` : avatar(n.avatar)}<span>${btn(esc(n.name), "network:" + n.id, "link")}<small>${n.bot ? "Built in" : esc(n.owner)}</small></span></div></th>
+ <th scope="row"><div>${n.bot ? `<i class="portrait bot">${icon("train")}</i>` : avatar(n.avatar)}<span>${btn(esc(n.name), "network:" + n.id, "link")}<small>${n.bot ? "Built in" : esc(n.owner)}${n.expert ? " · Based on the Expert" : ""}</small></span></div></th>
  <td class="rating">${n.rating ?? "–"}${n.margin ? ` <small>±${n.margin}</small>` : ""}</td>
  <td>${n.ahead == null ? "–" : meter(n.ahead)}</td>
  <td>${n.bot ? "–" : n.games < arena.target ? `${n.games} of ${arena.target}` : n.games}</td>

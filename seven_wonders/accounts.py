@@ -21,7 +21,7 @@ HASHING = threading.Lock()
 def database(folder):
     with closing(sqlite3.connect(folder / "accounts.sqlite", timeout=30)) as db, db:
         db.row_factory = sqlite3.Row
-        if db.execute("PRAGMA user_version").fetchone()[0] < 4:
+        if db.execute("PRAGMA user_version").fetchone()[0] < 5:
             db.executescript("""
             CREATE TABLE IF NOT EXISTS users (
               id INTEGER PRIMARY KEY, name TEXT, normalized TEXT UNIQUE, salt BLOB, verifier BLOB);
@@ -42,8 +42,10 @@ def database(folder):
             CREATE TABLE IF NOT EXISTS network_pairs (a INTEGER, b INTEGER, games INT, ahead REAL, PRIMARY KEY (a, b));
             INSERT OR IGNORE INTO networks (id, name) VALUES (-1, 'Expert bot'), (-2, 'Hard bot'), (-3, 'Medium bot');
             CREATE TABLE IF NOT EXISTS network_games (id INTEGER PRIMARY KEY, played INT, expansions TEXT, seats TEXT, review BLOB);
-            PRAGMA user_version = 4;
+            PRAGMA user_version = 5;
             """)
+            if "expert" not in [column["name"] for column in db.execute("PRAGMA table_info(networks)")]:
+                db.execute("ALTER TABLE networks ADD COLUMN expert INT NOT NULL DEFAULT 0")  # it started from the Expert
         yield db
 
 

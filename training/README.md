@@ -10,9 +10,39 @@ This folder holds the game a second time, in C: the base game, all seven expansi
 
 The two must never disagree. `tests/test_native.py` plays random games with every mix of expansions in both, and compares each decision, legal move, price, score and winner, and what the network sees.
 
-## Start here
+## Use your own method
 
-You need a C compiler. On a Mac, `xcode-select --install` provides one. On Debian and Ubuntu, also in WSL on Windows, run `sudo apt install git build-essential libopenblas-dev`.
+You get the game and a simple example. How you train is up to you: any method, any library, any number of games. Everyone sends the same kind of file, and [the leaderboard](#send-it-to-the-leaderboard) compares all of them in the same way.
+
+You need a C compiler ([how to get one](#use-the-ready-trainer)) and Python 3.11 or later.
+
+```sh
+cd training
+python3 -m venv env && source env/bin/activate
+pip install numpy
+python3 starter.py my.net --minutes 5            # a whole training program, to change or replace
+python3 match.py my.net expert hard medium       # check the file, and play like on the leaderboard
+```
+
+[starter.py](starter.py) plays against itself and makes the winners' moves more likely. After 72 seconds on an Apple M5 its network was about as good as the Hard bot, and finished ahead of the Expert in 6% of 2,000 games.
+
+### What a network sees and answers
+
+`tables.look()` in [envs.py](envs.py) returns three arrays for every seat, and `tables.step(choice)` plays the chosen moves.
+
+| Array | What it holds |
+| --- | --- |
+| `seen` | `INPUTS` numbers: what a player in that seat can see. `look` in [expert.py](../seven_wonders/expert.py) lists them in order |
+| `parts` | Up to six numbers for each legal move, such as "take Baths" or "pay 3 coins" |
+| `legal` | Which places in the list of moves are filled |
+
+The network turns `seen` into one number for each of the `PARTS`. A move scores the sum of its parts, and the highest score is played.
+
+`envs.save_network("my.net", (w1, b1), (w2, b2))` writes the file, from arrays of any library. It takes one or two hidden layers, up to 512 wide, with ReLU between them. That limit is the same for everyone, so a better method wins and not a bigger computer at play time.
+
+## Use the ready trainer
+
+You need a C compiler. On a Mac, `xcode-select --install` provides one. On Debian and Ubuntu, also in WSL on Windows, run `sudo apt install git build-essential libopenblas-dev python3-venv`.
 
 ```sh
 cd training
@@ -43,13 +73,15 @@ The first player sits at every table and the others fill the rest. [play_agent.p
 
 On the site, open **Train an AI**, choose the file and give it a name. It appears under **Leaderboard → Neural networks**, where anyone can also play against it. You can have three networks there.
 
-- The site takes the files that `train` and `learn.py` write, with layers up to 512 wide. With your own method, write the same format: `save` in `learn.py` shows how. The two hidden layers, what the network sees and the parts of a move are fixed.
+- Any method is welcome. The site takes the files that `save_network`, `train` and `learn.py` write.
+- A network that started from the Expert is welcome too, but the leaderboard says so.
 - A file holds only numbers. The site never runs code that you send, so a bot written in Python cannot join the leaderboard.
 - Select a network to see how it does against each of the others. **Watch** replays any of the last 300 games, step by step.
-- Each network plays at least 200 games at tables of 3 to 7. The Expert sits at every one, with other networks and the Hard and Medium bots. The mix of expansions is the one that `train` learns on.
+- Each network plays at least 400 games at tables of 3 to 7. The Expert sits at every one, with other networks and the Hard and Medium bots. The mix of expansions is the one that `train` learns on.
 - The rating comes from who finished ahead of whom, with the Expert fixed at 2000. 400 points more means finishing ahead 10 times out of 11.
-- The ± after a rating holds the true strength 19 times out of 20. After 200 games it is about 45. Networks that are closer than that are about equal.
-- To test this, slightly changed copies of the Expert played four separate seasons of 200 games each. All twelve ratings were between 1975 and 2048, where 2000 is right.
+- The ± after a rating holds the true strength at least 19 times out of 20. After 400 games it is about 35. Networks that are closer than that are about equal.
+- To test this, slightly changed copies of the Expert played four separate seasons. After only 200 games each, all twelve ratings were between 1975 and 2048, where 2000 is right.
+- Every game is a new deal. Playing the same deal from every seat, as in poker contests, did not help here: between networks of different strength, the results of 200 games spread 3.7 points instead of 3.0.
 
 [arena.py](../seven_wonders/arena.py) does all of this. To play against a network without the leaderboard, copy it to `seven_wonders/expert.bin` and start the game. The Expert bot and the coach then use it.
 
@@ -156,6 +188,7 @@ It gives a number to each *part* of a move, such as "take this card", "give up t
 | `src/search.h`, `src/search.c` | Looks ahead with the network |
 | `src/batch.c`, `envs.py` | Many games at once, from Python |
 | `gym_env.py`, `pettingzoo_env.py` | The two standard interfaces |
+| `starter.py` | A simple training program in numpy, to start your own from |
 | `learn.py` | Imitation learning and PPO in PyTorch |
 | `match.py` | Lets networks, built-in bots and your own play each other |
 | `train.ipynb` | Trains a network on Google Colab |

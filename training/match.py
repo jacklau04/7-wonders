@@ -27,6 +27,7 @@ def player(name):
     if name in LEVELS:
         return LEVELS[name]
     if not name.endswith(".py"):
+        arena.inspect(Path(name).read_bytes())  # the same check as on the site
         return arena.neural.Network(name)
     spec = importlib.util.spec_from_file_location(Path(name).stem, name)
     module = importlib.util.module_from_spec(spec)
@@ -58,6 +59,10 @@ def main():
     for name in names:
         if name not in LEVELS and not Path(name).is_file():
             parser.error(f"{name} is neither a file nor expert, hard, medium or easy.")
+        try:
+            player(name)
+        except ValueError as error:
+            parser.error(f"{name}: {error}")
     with ProcessPoolExecutor(3) as pool:
         results = list(pool.map(play, [(names, seed, args.expansions, bool(args.output)) for seed in range(args.games)], chunksize=5))
     if args.output:
@@ -73,7 +78,8 @@ def main():
     games = len(results)
     print(f"{me} won {wins} of {games} games ({wins / games:.0%}, an equal player would win {fair / games:.0%}), with {points / games:.1f} points on average.")
     for name, seen in ahead.items():
-        print(f"  finished ahead of {name} {sum(seen) / len(seen):.0%} of the time")
+        share = sum(seen) / len(seen)
+        print(f"  finished ahead of {name} {share:.0%} of the time, ±{196 * (share * (1 - share) / len(seen)) ** 0.5:.0f}")
 
 
 if __name__ == "__main__":
