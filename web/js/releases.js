@@ -2,8 +2,18 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.30.0",
+    date: "2026-12-25T15:20:00-05:00",
+    title: "Train an AI",
+    notes: [
+      "Train an AI, a new page in the menu, shows how to teach your own neural network to play and how to play against it.",
+      "A click anywhere on the Edifice, Babel or shipyard box opens it. Before, only the left part worked.",
+      "The places on the leaderboard are all the same size.",
+    ],
+  },
+  {
     version: "1.29.0",
-    date: "2026-12-25T15:30:00-05:00",
+    date: "2026-12-25T15:02:00-05:00",
     title: "Learn Leaders and Cities",
     notes: [
       "Buttons beside each other are equally wide, at the table and on every page.",

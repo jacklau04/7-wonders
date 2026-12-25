@@ -11,6 +11,7 @@ How every screen looks, and why. Change the look in one place, `web/css/theme.cs
 5. **Same kind, same size.** Buttons, tiles and cards in a row are equally wide and tall, and their icons are equally large. The longest name sets the width.
 6. **Few words.** Show a symbol the player knows, and put its name in the tooltip and in the text for screen readers. Leave a box out when it has nothing to say.
 7. **The Wonder is in the middle.** Resources, yellow, red, green and blue cards stand above it. Black cards and Leaders are on its left and guilds on its right, with the same space on both sides.
+8. **What lights up works everywhere.** When a box changes under the pointer, a click on any part of it does the same thing.
 
 ## Text sizes
 

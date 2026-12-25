@@ -60,7 +60,7 @@ function projectChips(s) {
   if (!s.projects?.length) return "";
   const at = Math.max(0, s.projects.findIndex((p) => p.age === Math.max(s.age, 1)));
   const p = s.projects[at];
-  return `<div class="expansion edifice ${p.state}"><button type="button" class="expansion-main" data-cmd="project:${at}" title="${esc(`${p.name}. If it is built: ${p.reward.map((l) => plain(l)).join(", ")}. If it fails: ${penaltyText(p.penalty)}.`)}"><small>Edifice · Age ${names[p.age]}</small><strong>${esc(p.name)}</strong></button>
+  return `<div class="expansion edifice ${p.state}" data-cmd="project:${at}"><button type="button" class="expansion-main" data-cmd="project:${at}" title="${esc(`${p.name}. If it is built: ${p.reward.map((l) => plain(l)).join(", ")}. If it fails: ${penaltyText(p.penalty)}.`)}"><small>Edifice · Age ${names[p.age]}</small><strong>${esc(p.name)}</strong></button>
  <span class="project-deal"><span class="if-built">✓ ${map(p.reward, rewardMark)}</span>${p.state === "built" ? "" : `<span class="if-failed">× ${penaltyMark(p.penalty)}</span>`}</span>
  <span class="project-pawns">${map(joinedSeats(p), (i) => avatar(s.players[i].avatar ?? i))}${p.state === "open" ? `<span title="${count(p.pawns, "pawn")} left. The project is built when the last one is taken.">${p.pawns} × ${pawn(p.age)}</span>` : `<b>${p.state === "built" ? "Built" : "Failed"}</b>`}</span></div>`;
 }

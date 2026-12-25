@@ -90,6 +90,7 @@ p,
   color: var(--text-2);
 }
 button,
+a.button,
 select {
   background: var(--surface-2);
   border: 1px solid var(--line-strong);
@@ -101,6 +102,13 @@ select {
   font-weight: var(--medium);
   line-height: 1.2;
   padding: 0.375rem 0.875rem;
+}
+a.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control);
+  text-decoration: none;
+  white-space: nowrap;
 }
 /* Buttons, menus and text fields in a row are equally tall. Cards and links are not controls. */
 :where(button, select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"])) {

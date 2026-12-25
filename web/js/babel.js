@@ -44,7 +44,7 @@ function towerChip(s) {
   const t = s.tower;
   if (!t || s.decision === "tile") return "";
   const faces = (list) => map(list, (n) => `<span title="${esc(tileText(n))}">${tileFace(n)}</span>`);
-  return `<div class="expansion babel"><button type="button" class="expansion-main" data-cmd="tower"><small><span class="long">Tower of </span>Babel</small><strong>${t.active.length ? "Rules now" : "No tiles yet"}</strong></button>
+  return `<div class="expansion babel" data-cmd="tower"><button type="button" class="expansion-main" data-cmd="tower"><small><span class="long">Tower of </span>Babel</small><strong>${t.active.length ? "Rules now" : "No tiles yet"}</strong></button>
  ${t.active.length ? `<span class="tiles">${faces(t.active)}</span>` : ""}${t.mine.length ? `<span class="yours" title="${esc(t.mine.map(tileText).join(" · "))}">You hold ${t.mine.length}</span>` : ""}</div>`;
 }
 const towerPoints = [0, 2, 5, 10];

@@ -1,0 +1,108 @@
+/* Train an AI */
+.train h2 {
+  margin: 1.5rem 0 0.625rem;
+  font-size: var(--text-lg);
+}
+.train h3 {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--medium);
+}
+.train p {
+  margin: 0.25rem 0 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+.train :is(ol, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.train-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.train-tiles li,
+.train-steps {
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--surface);
+}
+.step-number {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: var(--strong);
+}
+.train-tiles .step-number {
+  margin-bottom: 0.625rem;
+}
+.train .train-steps {
+  padding: 0 1rem;
+}
+.train-steps li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 2fr) minmax(0, 3fr);
+  gap: 0.875rem;
+  padding: 1rem 0;
+}
+.train-steps li + li {
+  border-top: 1px solid var(--line);
+}
+.copyable {
+  position: relative;
+}
+.copyable pre {
+  height: 100%;
+  margin: 0;
+  padding: 0.75rem 5.5rem 0.75rem 0.875rem;
+  border-radius: var(--r-m);
+  background: var(--surface-3);
+  color: var(--text);
+  font: var(--regular) var(--text-sm) / 1.6 ui-monospace, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.copyable button {
+  position: absolute;
+  top: 0.375rem;
+  right: 0.375rem;
+  width: 4.75rem;
+}
+.train-tiles .copyable {
+  margin-top: 0.75rem;
+}
+.train code {
+  font-family: ui-monospace, monospace;
+}
+/* The task for an agent is long, so it has a row of its own. */
+.train-tiles.further {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.further li:last-child {
+  grid-column: 1 / -1;
+}
+.results :is(th, td) {
+  width: 33%;
+  text-align: left;
+}
+@media (max-width: 800px) {
+  .train-tiles,
+  .train-tiles.further {
+    grid-template-columns: 1fr;
+  }
+  .train-steps li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .train-steps .copyable {
+    grid-column: 1 / -1;
+  }
+}

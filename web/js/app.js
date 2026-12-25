@@ -180,6 +180,8 @@ const paths = {
     "M10 2a8 8 0 1 0 4.9 14.3l5.7 5.7 1.4-1.4-5.7-5.7A8 8 0 0 0 10 2m0 2a6 6 0 1 1 0 12 6 6 0 1 1 0-12M9 6h2v3h3v2h-3v3H9v-3H6V9h3Z",
   react:
     "M12 1a11 11 0 1 0 0 22 11 11 0 1 0 0-22m0 2a9 9 0 1 1 0 18 9 9 0 1 1 0-18M7 8h3v3H7zm7 0h3v3h-3zM6 14h12a6.5 6.5 0 0 1-12 0",
+  train:
+    "M7 6.8 10.2 9A3.6 3.6 0 0 1 13.8 9L17 6.8A3 3 0 1 1 18.2 8.5L15.1 10.7a3.6 3.6 0 0 1 0 2.6l3.1 2.2A3 3 0 1 1 17 17.2L13.8 15a3.6 3.6 0 0 1-3.6 0L7 17.2A3 3 0 1 1 5.8 15.5l3.1-2.2a3.6 3.6 0 0 1 0-2.6L5.8 8.5A3 3 0 1 1 7 6.8Z",
   credits: "M12 21.5 3 12.6A6 6 0 0 1 12 4.7a6 6 0 0 1 9 7.9Z",
   linkedin:
     "M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z",
@@ -222,6 +224,7 @@ const titles = {
   history: "My games",
   library: "Rulebooks",
   rules: "How to play",
+  train: "Train an AI",
   sound: "Sound",
   credits: "Credits",
   logout: "Log out",
@@ -341,6 +344,7 @@ function go(key) {
   if (key === "create") createGame();
   else if (key === "lobby") directory();
   else if (key === "history" || key === "ranks" || key === "profile") records();
+  else if (key === "train") main.innerHTML = heading(key, "Teach a neural network to play 7 Wonders, on your own computer", `<a class="button" target="_blank" rel="noopener" href="${kitGuide}">Full guide ↗</a>`) + trainPage();
   else if (key === "credits") {
     main.innerHTML = heading(key, "") + creditsPage();
     creditsPictures();

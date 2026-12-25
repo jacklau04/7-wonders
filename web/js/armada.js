@@ -84,7 +84,7 @@ function shipyardChip(s) {
   const y = s.cities[s.me].shipyard;
   if (!y) return "";
   const note = boardingNote(s, s.me);
-  return `<div class="expansion armada"><button type="button" class="expansion-main" data-cmd="shipyard:${s.me}"><small>${s.watching ? "Shipyard" : "Your shipyard"}</small><strong>${y.naval} ${anchor}</strong></button>
+  return `<div class="expansion armada" data-cmd="shipyard:${s.me}"><button type="button" class="expansion-main" data-cmd="shipyard:${s.me}"><small>${s.watching ? "Shipyard" : "Your shipyard"}</small><strong>${y.naval} ${anchor}</strong></button>
  <span class="fleets">${map(fleetTracks, (t) => `<span title="${t} fleet, space ${y.fleets[t]} of 6. ${fleetGives[t]}">${ship(t)}<b>${y.fleets[t]}</b></span>`)}</span>${note ? `<span class="boarding" title="${note}"><span class="sr">Boarding</span>⚔</span>` : ""}</div>`;
 }
 // What the naval conflict would give each city if the Age ended now.

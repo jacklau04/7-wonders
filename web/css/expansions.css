@@ -37,11 +37,17 @@ button.expansion-main:hover:not(:disabled) {
   text-transform: none;
   white-space: nowrap;
 }
-/* The whole box opens the page, and the symbols on it keep their titles. */
-.expansion-main::after {
-  position: absolute;
-  inset: 0;
-  content: "";
+/* The whole box opens the page. The button in it is for the keyboard. */
+.expansion {
+  cursor: pointer;
+  user-select: none;
+}
+.expansion:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+button.expansion-main:focus-visible {
+  outline: none;
 }
 .expansion:hover {
   border-color: var(--accent);
@@ -60,10 +66,6 @@ button.expansion-main:hover:not(:disabled) {
   flex: none;
   align-items: center;
   gap: 0.25rem;
-}
-.expansion > span > [title] {
-  position: relative;
-  z-index: 1;
 }
 .expansion .project-pawns .portrait {
   width: 1.5rem;
@@ -428,6 +430,21 @@ button.expansion-main:hover:not(:disabled) {
   .cities.many ~ .ledger .did > .balance {
     display: none;
   }
+  /* A full table needs the room for the names of the cards. */
+  .cities.many ~ .ledger .last-turn > b {
+    display: none;
+  }
+  .cities.many ~ .ledger .last-turn {
+    gap: 0.375rem;
+    padding-inline: 0.375rem;
+  }
+  .cities.many ~ .ledger .did {
+    gap: 0.1875rem;
+  }
+  .cities.many ~ .ledger .chip {
+    padding-inline: 0.25rem;
+    font-size: 0.6875rem;
+  }
   .cities.many ~ .ledger .last-turn {
     gap: 0.5rem;
     font-size: var(--text-xs);
@@ -541,13 +558,21 @@ button.expansion-main:hover:not(:disabled) {
   margin: 0.25rem 0 0.5rem;
 }
 @media (max-width: 660px) {
-  /* Four tiles fit beside the shipyard. */
   .expansion.babel {
     overflow: hidden;
   }
   .expansion .tiles .babel-tile {
     padding-inline: 0.25rem;
     zoom: 0.6;
+  }
+  /* Four tiles stand two by two. */
+  .expansion .tiles:has(> :nth-child(4)) {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    gap: 2px;
+  }
+  .expansion .tiles:has(> :nth-child(4)) .babel-tile {
+    zoom: 0.5;
   }
 }
 @media (min-width: 801px) and (max-height: 820px) {
