@@ -235,9 +235,9 @@ class FamilyRoom(unittest.TestCase):
     def test_page_names_its_own_address_for_link_previews(self):
         with urlopen(self.url + "/") as response:
             html = response.read().decode()
-        self.assertIn(f'<meta property="og:image" content="{self.url}/preview.jpg" />', html)
+        self.assertIn(f'<meta property="og:image" content="{self.url}/preview.jpg?v=2" />', html)
         self.assertNotIn("{site}", html)
-        for name in ("/preview.jpg", "/robots.txt"):
+        for name in ("/preview.jpg?v=2", "/robots.txt"):
             with urlopen(self.url + name) as response:
                 self.assertEqual(response.status, 200)
         odd = Request(self.url + "/", headers={"Host": 'x"><script>'})

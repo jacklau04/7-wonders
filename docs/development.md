@@ -32,7 +32,7 @@ Three more to run by hand:
 | A card, Wonder or Leader | `seven_wonders/engine/cards/data/*.json` | `python3 tools/build_card_data.py` and `python3 training/tables.py` |
 | A rule | `seven_wonders/engine/rules/` and `training/src/rules.c` | `python3 -S tests/test_native.py` |
 | The coach | `advice` in `seven_wonders/expert.py` and `coachPanel` in `web/js/table.js` | the unit tests |
-| Search results and link previews | The top of `web/index.html`, `web/preview.jpg` and `web/robots.txt` | the unit tests |
+| Search results and link previews | The top of `web/index.html`, `web/preview.jpg` (raise its `?v=` when it changes, because other sites keep the old picture) and `web/robots.txt` | the unit tests |
 | What a player may see | `Table.view` in `seven_wonders/table.py` | the unit tests |
 | Room settings | `room_options` in `seven_wonders/server.py` and `gameForm` in `web/js/room.js` | `python3 -S tests/settings.py` |
 | The look | `web/css/theme.css` | Look at every page, also on a phone |
