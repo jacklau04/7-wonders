@@ -47,6 +47,7 @@ const {
   projectFacts,
   projectArt,
   navalNow,
+  conflictWith,
 } = runInNewContext(
   [
     helpers,
@@ -66,7 +67,7 @@ const {
     read("web/js/scores.js"),
     read("web/js/log.js"),
     read("web/js/table.js"),
-    "({card,stats,stageSymbols,prints,cityView,choicesFor,standings,scienceLine,scienceSteps,priceTag,hintText,cardActions,cityScores,savedScores,lossChoice,decisionNote,paintedScenes,cardLines,plain,details,boardNotes,stageForms,projectFacts,projectArt,navalNow})",
+    "({card,stats,stageSymbols,prints,cityView,choicesFor,standings,scienceLine,scienceSteps,priceTag,hintText,cardActions,cityScores,savedScores,lossChoice,decisionNote,paintedScenes,cardLines,plain,details,boardNotes,stageForms,projectFacts,projectArt,navalNow,conflictWith})",
   ].join("\n"),
   {
     state,
@@ -213,6 +214,21 @@ state.hints.Well = {
 };
 assert.match(card("Well", "card:0", false), /Needs papyrus, glass/);
 assert.match(priceTag({ reason: "build", left: 2, cost: 2 }, true), /Trade/);
+// A free card can still cost the tax of the Tower of Babel.
+assert.match(hintText({ reason: "chain", cost: 2 }), /Tower of Babel asks 2 coins/);
+assert.equal(hintText({ reason: "chain", cost: 0 }), "Free through a chain");
+assert.notEqual(priceTag({ reason: "chain", cost: 2 }, true), priceTag({ reason: "chain", cost: 0 }, true));
+assert.notEqual(priceTag({ reason: "free", cost: 2 }, true), priceTag({ reason: "free", cost: 0 }, true));
+{
+  const city = (shields, passes_defeats) => ({ shields, passes_defeats, diplomacy: 0 });
+  const war = (mine, theirs, extra) =>
+    conflictWith({ me: 0, age: 2, war: { win: 1, lose: 2 }, cities: [mine, theirs] }, 1, extra).result;
+  assert.equal(war(city(3), city(1)), "Win +1");
+  assert.equal(war(city(1), city(3)), "Lose −2");
+  assert.equal(war(city(1), city(3), 3), "Win +1"); // the coach asks what more shields would do
+  assert.equal(war(city(3), city(1, true)), "Win −1");
+  assert.equal(war(city(1, true), city(3)), "Lose 0");
+}
 assert.match(
   hintText({ reason: "coins", short: 1, cost: 3 }),
   /1 more coin needed/,
@@ -537,6 +553,18 @@ assert.equal(fleetMenu.match(/Move the red fleet/g).length, 1);
 const stageOne = (html) => html.slice(html.indexOf("pick:1"), html.indexOf("pick:2"));
 const reward = stageOne(fleetMenu).match(/<\/b><div>(.+?)<\/div>/)[1];
 assert.equal(fleetMenu.split(reward).length, 2);
+
+// A chain is free, so a price on it is Babel's. A fleet says what it adds, not only its new total.
+state.cities[state.me].shipyard.fleets.blue = 4;
+state.actions = [
+  { name: "Well", kind: "build", index: 0, cost: 3, tax: 3, detail: "Chain" },
+  { name: "Well", kind: "build", index: 1, cost: 3, tax: 3, detail: "Chain", sail: "blue" },
+  { name: "Well", kind: "wonder", index: 2, stage: 1, cost: 5, tax: 3, detail: "3 points" },
+];
+assert.match(menu(), /Free through a chain/);
+assert.match(menu(), /The Tower of Babel asks for these 3 coins/);
+assert.match(menu(), /of this is for the Tower of Babel/);
+assert.match(menu(), /2 more points, 8 in all/);
 
 // The script docks the hand on exactly the screens the phone styles are for.
 const phoneScreen = read("web/js/table.js").match(/phoneScreen =\s*"([^"]+)"/)[1];

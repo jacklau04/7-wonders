@@ -945,6 +945,46 @@ class FamilyRoom(unittest.TestCase):
         me.add_card(t.cards["West Trading Post"])
         self.assertEqual(t.view(0, {})["prices"]["left"]["stone"], 1)
 
+    def test_a_card_promises_everything_it_gives(self):
+        room = dict(
+            players=[dict(name=n, bot=False, wonder=w, side="A") for n, w in zip("ABC", list(server.lobby_boards(("base",))))],
+            expansions=["base", "leaders", "cities", "babel"],
+            seed=5,
+            log=[],
+            pending={},
+        )
+        t = Table(room)
+        while t.env.decision.value != "play":
+            room["pending"] = {str(i): len(t.options(i)) - 1 for i in t.env.acting}
+            t.resolve(room)
+        g, me = t.env.game, t.env.game.players[0]
+        for p in g.players:
+            p.set_tower([])
+        me.cards.clear(), me._names.clear(), me._cache.clear()
+        look = lambda name: t.outlook(0, t.cards[name])
+        self.assertEqual(look("Raider Camp")["points"], 1)
+        me.tokens = [-1, -1]
+        self.assertEqual((look("Memorial")["points"], look("Memorial")["coins"]), (2, 4))
+        self.assertEqual(look("Telesilla")["points"], 2)
+        self.assertEqual(me.tokens, [-1, -1])
+        self.assertEqual(look("Nitocris")["points"], 1)
+        me.add_card(t.cards["Xenophon"])
+        self.assertEqual(look("Tavern")["coins"], 7)
+        discard = lambda: next(a for _, a in t.options(0) if a["kind"] == "discard")
+        self.assertEqual(discard()["gain"], 3)
+        me.add_card(t.cards["Berenice"])
+        t.choices.clear()
+        self.assertEqual((look("Tavern")["coins"], discard()["gain"]), (8, 4))
+        # Babel changes what a conflict is worth, and what a free card costs.
+        self.assertEqual(g.war_worth(3), (5, 1))
+        for p in g.players:
+            p.set_tower([6, 19, 22])
+        self.assertEqual((g.war_worth(3), g.war_worth(1)), ((3, 2), (0, 2)))
+        t.choices.clear()
+        blue = [a for i in range(3) for _, a in t.options(i) if a["kind"] == "build" and t.cards[a["name"]].color.value == "blue"]
+        self.assertTrue(blue)
+        self.assertEqual({a["tax"] for a in blue}, {1})
+
     def test_an_admin_can_close_any_room(self):
         keys, _ = self.table_of_three(sides="A")
         boss = self.register("Boss")

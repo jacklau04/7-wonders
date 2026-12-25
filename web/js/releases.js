@@ -2,6 +2,27 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.34.7",
+    date: "2026-12-25T16:59:00-05:00",
+    title: "Clearer prices",
+    notes: [
+      "When only the Tower of Babel asks for coins, the button says so. A chain says that the card itself is free.",
+      "Moving a fleet shows how many points or how much naval strength you gain, and the new total.",
+    ],
+  },
+  {
+    version: "1.34.6",
+    date: "2026-12-25T16:57:00-05:00",
+    title: "What you see is what you get",
+    notes: [
+      "The conflict forecast and the log show the right points when a Babel tile, a house rule or Tomyris changes them.",
+      "A card that is free through a chain or an ability shows the coins that the Tower of Babel still asks for.",
+      "A button says which part of its price is for the Tower of Babel.",
+      "With Berenice, discarding a card says 4 coins when you get 4.",
+      "The Coach says when a card puts you ahead of a neighbor, and counts the coins and tokens it gives you.",
+    ],
+  },
+  {
     version: "1.34.5",
     date: "2026-12-25T16:53:00-05:00",
     title: "Shorter action menu",

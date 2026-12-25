@@ -137,12 +137,19 @@ const islandPanel = (n) => modal(`<div class="play">${card(n, "info", true, isla
 // Move a fleet for free, or keep one of the islands found.
 const fleetChoices = (s) =>
   `<section class="settle fleet-choices">${map(s.actions, (a) => {
-    const at = s.cities[s.me].shipyard.fleets[a.name];
-    return btn(`${s.pick === a.index ? "<em>✓ Chosen</em>" : ""}${ship(a.name)}<span>${esc(a.label)}<small>${spaceText(a.name, at + 1)}</small></span>`, "pick:" + a.index, "action", s.pick === a.index);
+    return btn(`${s.pick === a.index ? "<em>✓ Chosen</em>" : ""}${ship(a.name)}<span>${esc(a.label)}<small>${nextSpace(s, a.name)}</small></span>`, "pick:" + a.index, "action", s.pick === a.index);
   })}</section>`;
 const islandChoices = (s) =>
   `<section class="settle island-choices">${map(s.actions, (a) => `<div>${card(a.name, "pick:" + a.index, true, s, s.pick === a.index)}<p>${map(cardLines(a.name, s).slice(1), (l) => `<span>${esc(l)}</span>`)}</p></div>`)}</section>`;
-const nextSpace = (s, track) => spaceText(track, s.cities[s.me].shipyard.fleets[track] + 1);
+// What the next move of your fleet adds. Points and naval strength on the track are totals.
+const nextSpace = (s, track) => {
+  const at = s.cities[s.me].shipyard.fleets[track];
+  const totals = { red: catalogData.fleets.naval, blue: catalogData.fleets.points }[track];
+  const now = totals?.[at];
+  if (!now) return spaceText(track, at + 1);
+  const more = totals[at + 1] - now;
+  return `${track === "red" ? `${more} more naval strength` : `${count(more, "more point")}`}, ${totals[at + 1]} in all`;
+};
 // What happened at sea, for the log.
 function seaEvents(s, e, show) {
   const who = (i) => logName(s, i);

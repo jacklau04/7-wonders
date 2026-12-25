@@ -116,18 +116,21 @@ function logChange(s, e, d) {
 function logConflict(s, b, only) {
   const seats = b.active;
   const pairs = seats.length < 2 ? [] : seats.length === 2 ? [seats[0]] : seats;
-  const prize = 2 * b.age - 1;
+  // Games saved before 1.34.6 do not say what the tokens were worth.
+  const { win = 2 * b.age - 1, lose = 1, passed = [] } = b;
   const rows = (b.fronts || pairs.map((i, k) => [i, seats[(k + 1) % seats.length]]))
     .concat(b.boardings || [])
     .filter((pair) => !only || pair.some((i) => only.includes(i)))
     .map(([i, j, tokens = 1]) => {
-      const won = tokens * prize;
       if (b.shields[j] > b.shields[i]) [i, j] = [j, i];
+      const lost = tokens * lose,
+        given = passed.includes(j) ? lost : 0; // Tomyris hands her defeats to the winner
+      const won = tokens * win - given;
       const side = (k, you) =>
         `<span>${logName(s, k, you)} <b>${b.shields[k]}</b> ${piece("shield")}</span>`;
       return b.shields[i] === b.shields[j]
         ? `<div>${side(i)}<i>drew with</i>${side(j, "you")}</div>`
-        : `<div>${side(i)}${warPoints(won, `Wins ${won} VP`)}<i>beat</i>${side(j, "you")}${warPoints(-tokens, `Loses ${tokens} VP`)}</div>`;
+        : `<div>${side(i)}${warPoints(won, won < 0 ? `Loses ${-won} VP` : `Wins ${won} VP`)}<i>beat</i>${side(j, "you")}${lost - given ? warPoints(given - lost, `Loses ${lost - given} VP`) : ""}</div>`;
     });
   const peace = s.players.flatMap((_, i) => (seats.includes(i) ? [] : [logName(s, i)]));
   return `<div class="log-war"><h4>Military conflict at the end of Age ${names[b.age]}</h4>${rows.join("") || "<div>Nobody had anyone to fight.</div>"}${peace.length ? `<div>${peace.join(", ")} ${b.fronts ? "used" : "stayed out with"} diplomacy.</div>` : ""}</div>`;

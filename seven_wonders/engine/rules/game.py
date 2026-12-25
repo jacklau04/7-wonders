@@ -554,7 +554,7 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
             self._pending.append((self.context(i), Plunder(self.age)))
         source = -2 if self.revised_effects and card.name == "Solomon" else CARD
         self._activate(i, card.effects, source)
-        self._income(i, BuildEvent(card.color.value, via_chain, pay.traded, (_sides(pay) + (len(pay.free_sides) if self.revised_effects else 0))))
+        self._income(i, self.build_event(card, via_chain, pay))
         if card.pays_stage:
             self._build_stage(i, *self.cash_stage(i, option), card, pay)
 
@@ -565,17 +565,27 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
             option = min(range(len(options)), key=lambda k: self.cash_price(i, k))
         return options[option]
 
+    def build_event(self, card: Card, via_chain: bool, pay: Payment) -> BuildEvent:
+        return BuildEvent(card.color.value, via_chain, pay.traded, (_sides(pay) + (len(pay.free_sides) if self.revised_effects else 0)))
+
     def _income(self, i: int, event: BuildEvent) -> None:
         """Coins the owner's effects pay out for a build (Xenophon, Vitruvius, Hatshepsut)."""
-        self._gain(i, self.players[i].build_income(event) + self._tower_bonus(event.color, event.via_chain) + self._decree_bonus(event.color))
+        self._gain(i, self.build_coins(i, event))
+
+    def build_coins(self, i: int, event: BuildEvent) -> int:
+        return self.players[i].build_income(event) + self._tower_bonus(event.color, event.via_chain) + self._decree_bonus(event.color)
 
     def _gain(self, i, amount):
         p = self.players[i]
-        stamp = self.age, self.turn, self.decision
-        if amount and p.has('Berenice') and getattr(p,'bonus_stamp',None) != stamp:
+        if amount and self.extra_coin(i):
             amount += 1
-            p.bonus_stamp = stamp
+            p.bonus_stamp = self.age, self.turn, self.decision
         p.coins += amount
+
+    def extra_coin(self, i: int) -> bool:
+        """Whether Berenice still adds a coin to the next gain of this turn."""
+        p = self.players[i]
+        return p.has('Berenice') and getattr(p, 'bonus_stamp', None) != (self.age, self.turn, self.decision)
 
     def _activate(self, i: int, effects, source: int = OWN_STAGE) -> None:
         """Trigger the build-time effects of a newly built card or wonder stage.
@@ -725,16 +735,21 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
         return actions
 
     # -- military ----------------------------------------------------------
+    def war_worth(self, age: int) -> Tuple[int, int]:
+        """The points of a victory token, and how many defeat tokens a loss costs."""
+        value = self._victory_value(age)
+        if value and self._decree() == 'glory':
+            value += 2
+        return value, 0 if self._decree() == 'truce' else 1 + self._tile(22)
+
     def resolve_conflict(self, age: int) -> None:
         self.phase = Phase.CONFLICT
         if 'siege' in self.variants:
             return self.resolve_siege(age)
         self.tick += 1
         prior = [len(p.tokens) for p in self.players]
-        value = self._victory_value(age)
-        if value and self._decree() == 'glory':
-            value += 2
-        defeats = [] if self._decree() == 'truce' else [self.rules.defeat_points] * (1 + self._tile(22))
+        value, lost = self.war_worth(age)
+        defeats = [self.rules.defeat_points] * lost
         shields = [p.shields() for p in self.players]
         # Cities diplomacy: a player holding a diplomacy token sits this Age out and
         # spends the token. Remaining ("active") players are adjacent around a ring
@@ -774,7 +789,9 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
                     loser.tokens += defeats * tokens
 
         self.conflicts.append(dict(age=age, tokens=[p.tokens[n:] for p,n in zip(self.players, prior)],
-                                   active=active, shields=shields, **(dict(boardings=boardings) if boardings else {}),
+                                   active=active, shields=shields, win=value, lose=lost,
+                                   passed=[i for i, p in enumerate(self.players) if p.redirects_defeats()],
+                                   **(dict(boardings=boardings) if boardings else {}),
                                    **(dict(fronts=[(i, j, k) for (i, j), k in fronts.items() if i % 2]) if self.teams else {})))
 
     # -- scoring -----------------------------------------------------------

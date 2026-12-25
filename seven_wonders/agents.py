@@ -397,7 +397,7 @@ def action_text(view, a):
         lost = "victory tokens " + " and ".join(map(str, a["tokens"])) if "tokens" in a else name
         return f"Lose {lost} (costs you {a['loses']} points now)"
     if kind == "discard":
-        return f"Discard {name} " + ("to move your yellow fleet 1 space" if a.get("sail") else "for 3 coins")
+        return f"Discard {name} " + ("to move your yellow fleet 1 space" if a.get("sail") else f"for {coins(a['gain'])}")
     paid = [
         f"{coins(a[side])} to {view['cities'][neighbor(view, side)]['name']} on your {side}"
         for side in ("left", "right")

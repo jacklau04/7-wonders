@@ -117,8 +117,11 @@ class BabelRules:
             return Cost(), coins
         return cost, coins
 
+    def stage_tax(self) -> int:
+        return self.age * self._tile(16)
+
     def stage_price(self, stage) -> Tuple[Cost, int]:
-        coins = stage.cost.coins + self.age * self._tile(16)
+        coins = stage.cost.coins + self.stage_tax()
         return (Cost() if self._tile(15) else stage.cost), coins
 
     def _tower_bonus(self, color, chained: bool) -> int:

@@ -32,11 +32,13 @@ function hintText(h) {
   if (h.reason === "resources")
     return `Needs ${h.missing.map(resourceName).join(", ")}, which you cannot make or buy this turn${short ? ". " + short + " for the remaining cost" : ""}`;
   if (h.reason === "coins") return `${short} · ${h.cost} total`;
+  // The Tower of Babel can ask coins even for a card that is free.
+  const tax = h.cost ? `, but the Tower of Babel asks ${count(h.cost, "coin")}` : "";
   if (h.reason === "free")
-    return state.decision === "discard_build"
+    return (state.decision === "discard_build"
       ? "Free from discard pile"
-      : "Free with your ability";
-  if (h.reason === "chain") return "Free through a chain";
+      : "Free with your ability") + tax;
+  if (h.reason === "chain") return "Free through a chain" + tax;
   return h.cost
     ? `${h.cost} coin${h.cost === 1 ? "" : "s"} minimum${h.left || h.right ? " including trade" : ""}`
     : "";
@@ -66,9 +68,9 @@ function priceTag(h, playable) {
         : h.reason === "coins"
           ? "Short " + coinCount(h.short)
           : h.reason === "chain"
-            ? "⛓ Chain"
+            ? "⛓ " + (h.cost ? coinCount(h.cost) : "Chain")
             : h.reason === "free"
-              ? "Ability"
+              ? "Ability" + (h.cost ? " " + coinCount(h.cost) : "")
               : h.cost
                 ? ((h.left || 0) + (h.right || 0) === h.cost
                     ? "Trade "
@@ -127,7 +129,7 @@ function cardActions(s, n, build) {
     const key = [a.stage, a.detail].join();
     if (told.has(key)) return "";
     told.add(key);
-    const reward = (a.stage && stageRewards(s, a.stage, a.detail)) || txt(a.detail);
+    const reward = (a.stage && stageRewards(s, a.stage, a.detail)) || (a.detail === "Chain" ? "Free through a chain" : txt(a.detail));
     return reward && `<div>${reward}</div>` + (a.kind === "wonder" && !s.discard_size && /discarded card/.test(a.detail)
       ? '<div class="careful">There is no discarded card yet. This part gives you nothing unless someone discards a card this turn.</div>'
       : "");
@@ -136,6 +138,7 @@ function cardActions(s, n, build) {
     const notes = [
       a.kind === "penalty" && (a.loses ? `This costs you ${count(a.loses, "point")} now` : "This costs you no points now"),
       s.decision === "entomb_leader" && `Scores ${count(a.points, "point")}`,
+      taxNote(a),
       a.join && `${pawn(s.age)} ${coinCount(a.join)} of this joins the project`,
     ].filter(Boolean);
     return pickButton(
@@ -162,7 +165,7 @@ function cardActions(s, n, build) {
     map(open.filter(([a]) => !a.sail), (ways) => {
       const [first, ...others] = ways;
       if (!others.length) return row(first);
-      return `<section class="ways"><header><b>${actionName(s, first, build)}</b>${gives(first)}<small>Choose who you buy from</small></header>${map(ways, (a) =>
+      return `<section class="ways"><header><b>${actionName(s, first, build)}</b>${gives(first)}${first.tax ? `<div>${taxNote(first)}</div>` : ""}<small>Choose who you buy from</small></header>${map(ways, (a) =>
         pickButton(a, `<b>${coinCount(a.cost)}${a.cost === first.cost ? "" : `<small>+${a.cost - first.cost}</small>`}</b>${payees(s, a)}`, "way action"),
       )}</section>`;
     }) +
@@ -171,6 +174,7 @@ function cardActions(s, n, build) {
     (blocked.length ? `<details class="not-now"${groups.size === blocked.length ? " open" : ""}><summary>Not possible now · ${count(blocked.length, "Wonder stage")}</summary>${map(blocked, ([a]) => blockedAction(actionName(s, a, build), a.blocked, a.stage ? stageRewards(s, a.stage, a.detail) : ""))}</details>` : "")
   );
 }
+const taxNote = (a) => a.tax && (a.tax === a.cost ? `The Tower of Babel asks for ${a.tax === 1 ? "this coin" : `these ${a.tax} coins`}` : `${coinCount(a.tax)} of this is for the Tower of Babel`);
 const actionName = (s, a, build) => ({
     build: build + (a.stage ? " and build stage " + a.stage : ""),
     free: "Build for free",
@@ -178,7 +182,7 @@ const actionName = (s, a, build) => ({
       "Build Wonder" +
       (a.stage ? " · Stage " + a.stage : "") +
       (a.join ? " and join " + s.projects[s.age - 1].name : ""),
-    discard: a.sail ? "Discard for no coins" : "Discard for " + coinCount(3),
+    discard: a.sail ? "Discard for no coins" : "Discard for " + coinCount(a.gain),
     penalty: "Lose this card",
   })[a.kind];
 // Who sells what, and for how much. Your left neighbor always stands on the left.
@@ -186,7 +190,6 @@ function payees(s, a) {
   if (!a.goods?.length) return "";
   const n = s.players.length;
   const [farLeft, farRight] = a.far || [0, 0];
-  const bank = a.cost - a.left - a.right - farLeft - farRight - (a.join || 0);
   const beyond = (k) => esc(s.players[(s.me + k + n) % n].name);
   const seller = (side, name, coins) => {
     const bought = a.goods.filter(([from]) => from === side);
@@ -194,7 +197,7 @@ function payees(s, a) {
       ? `<span class="seller ${side}"><i>${name}</i>${map(bought, ([, k]) => piece(k, resourceName(k)))}${coinCount(coins)}</span>`
       : "";
   };
-  return `<div class="sellers">${seller("far_left", "« " + beyond(2), farLeft)}${seller("left", "← " + esc(s.players[(s.me + 1) % n].name), a.left)}${seller("bank", "Bank", bank)}${seller("right", esc(s.players[(s.me + n - 1) % n].name) + " →", a.right)}${seller("far_right", beyond(-2) + " »", farRight)}</div>`;
+  return `<div class="sellers">${seller("far_left", "« " + beyond(2), farLeft)}${seller("left", "← " + esc(s.players[(s.me + 1) % n].name), a.left)}${seller("bank", "Bank", a.bank)}${seller("right", esc(s.players[(s.me + n - 1) % n].name) + " →", a.right)}${seller("far_right", beyond(-2) + " »", farRight)}</div>`;
 }
 function miniStacks(s, c) {
   const grouped = {};
@@ -220,7 +223,7 @@ const seatOn = (s, side) =>
 const sideOf = (s, i) =>
   ["left", "right"].find((side) => seatOn(s, side) === i);
 // How the next conflict with one neighbor stands.
-function conflictWith(s, i) {
+function conflictWith(s, i, extra = 0) {
   const mine = s.cities[s.me],
     theirs = s.cities[i];
   if (s.siege) return { state: "peace", result: "", label: "Nobody fights a neighbor in a siege" };
@@ -230,12 +233,15 @@ function conflictWith(s, i) {
   const tokens = s.teams ? 2 - !!mine.diplomacy - !!theirs.diplomacy : 1;
   if (s.teams ? !tokens : mine.diplomacy || theirs.diplomacy)
     return { state: "peace", result: emblem("c37"), label: "Diplomacy: no conflict between you this Age" };
-  const lead = mine.shields - theirs.shields,
-    prize = tokens * (2 * (s.age || 1) - 1);
+  // Babel tiles and house rules change what the tokens are worth. Tomyris hands her defeats to the winner.
+  const lead = mine.shields + extra - theirs.shields,
+    defeat = tokens * s.war.lose,
+    prize = tokens * s.war.win - (theirs.passes_defeats ? defeat : 0),
+    cost = mine.passes_defeats ? 0 : defeat;
   return lead > 0
-    ? { state: "win", result: "Win +" + prize, label: `Ahead by ${lead}, worth ${count(prize, "point")}` }
+    ? { state: "win", result: "Win " + (prize < 0 ? "−" + -prize : "+" + prize), label: `Ahead by ${lead}, worth ${count(prize, "point")}` }
     : lead < 0
-      ? { state: "lose", result: "Lose −" + tokens, label: `Behind by ${-lead}, costing ${count(tokens, "point")}` }
+      ? { state: "lose", result: cost ? "Lose −" + cost : "Lose 0", label: `Behind by ${-lead}, costing ${count(cost, "point")}` }
       : { state: "tie", result: "Tie", label: "Tied, so nobody scores" };
 }
 const conflictTag = (s, i) => {
@@ -345,10 +351,10 @@ const answerButtons = (s) =>
   `<section class="settle"><h3>Choose one</h3>${map(s.actions, (a) => btn(s.pick === a.index ? `<em>✓ Chosen</em>${esc(a.label)}` : esc(a.label), "pick:" + a.index, "action", s.pick === a.index))}</section>`;
 let lossPlan = {};
 function lossChoice(s) {
-  if (s.actions[0].tokens)
-    return `<section class="settle"><h3>Which two tokens do you lose?</h3>${map(s.actions, (a) => btn(`Lose ${map(a.tokens, (v) => piece(v, v + " points"))}`, "pick:" + a.index, "action", s.pick === a.index))}</section>`;
   const button = (a, content, look) =>
     btn(s.pick === a.index ? `<em>✓ Chosen</em>${content}` : content, "pick:" + a.index, look, s.pick === a.index);
+  if (s.actions[0].tokens)
+    return `<section class="settle"><h3>Which two tokens do you lose?</h3>${map(s.actions, (a) => button(a, `Lose ${map(a.tokens, (v) => piece(v, v + " points"))}`, "action"))}</section>`;
   if (s.decision === "victory")
     return `<section class="settle"><h3>Which token do you return?</h3>${map(s.actions, (a) => button(a, `Return ${piece(a.value)} +${a.value} VP`, "action"))}</section>`;
   // Coins first. The Cities rules also let you keep them and take debt instead.
@@ -631,9 +637,9 @@ const freezeButton = (s) =>
     : "";
 function practiceHint(s, move) {
   const name = esc(move.name);
-  if (move.sail) return `Use ${name} ${move.cost ? `and pay ${count(move.cost, "coin")} in all` : "for free"} to move the ${move.sail} fleet too: ${spaceText(move.sail, s.cities[s.me].shipyard.fleets[move.sail] + 1)}.`;
+  if (move.sail) return `Use ${name} ${move.cost ? `and pay ${count(move.cost, "coin")} in all` : "for free"} to move the ${move.sail} fleet too: ${nextSpace(s, move.sail)}.`;
   if (move.kind === "discard")
-    return `Discard ${name} for 3 coins. Every 3 coins left at the end score 1 point.`;
+    return `Discard ${name} for ${count(move.gain, "coin")}. Every 3 coins left at the end score 1 point.`;
   if (move.kind === "wonder")
     return `Bury ${name} under your Wonder. You can afford stage ${move.stage} even though you can’t build the card.`;
   if (!["build", "free"].includes(move.kind)) return `${esc(move.detail) || name}.`;

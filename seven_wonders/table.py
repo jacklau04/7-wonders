@@ -10,7 +10,8 @@ from seven_wonders.engine.cards.content import load_content
 from seven_wonders.engine.bots.baselines import GreedyAgent
 from seven_wonders.engine.bots.leader_values import LEADER_VALUES
 from seven_wonders.engine.cards.base import Cost
-from seven_wonders.engine.effects.library import Plunder, PlunderPer, _targets
+from seven_wonders.engine.effects.base import BuildEvent
+from seven_wonders.engine.effects.library import CashDefeats, GainToken, Plunder, PlunderPer, _targets
 from seven_wonders.engine.rules.actions import Action
 from seven_wonders.engine.rules.armada import COINS, ISLANDS, TAX, TRACKS
 from seven_wonders.engine.rules.armada import POINTS as FLEET_POINTS
@@ -204,7 +205,7 @@ class Table(Session):
         g = self.env.game
         out = []
 
-        def add(a, bank=0, pay=None, stage=0, detail=""):
+        def add(a, bank=0, pay=None, stage=0, detail="", tax=0):
             if pay and pay.total:
                 a = a.paying(pay.left, pay.right)
             join = g.project(g.age).edifice.cost if a.join else 0
@@ -222,6 +223,12 @@ class Table(Session):
                 data["far"] = pay.far
             if pay and pay.goods:
                 data["goods"] = [(side, r.value) for side, r in pay.goods]
+                if any(side == "bank" for side, _ in pay.goods):
+                    data["bank"] = pay.total - pay.traded - sum(pay.far)
+            if tax:  # the part of the cost that the Tower of Babel asks for
+                data["tax"] = tax
+            if a.kind.value == "discard":
+                data["gain"] = g.rules.discard_coins + g.extra_coin(i)
             if join:
                 data["join"] = join
             out.append((a, data))
@@ -237,6 +244,7 @@ class Table(Session):
                                 pay,
                                 slot + 1,
                                 ", ".join(effect_lines(stage.effects)),
+                                g.stage_tax(),
                             )
             elif a.kind.value == "build" and self.env.decision.value in (
                 "play",
@@ -261,11 +269,13 @@ class Table(Session):
                         g._card_payment(i, a.card)[0],
                         pay,
                         detail="Chain" if g._chained(i, a.card) else "",
+                        tax=g.build_tax(a.card, g._chained(i, a.card)),
                     )
             else:
                 # A free build saves the price, never the tower's tax. Losing a card is not a build.
                 builds = a.kind.value == "free" and a.card.name in self.cards and self.env.decision.value != "penalty"
-                add(a, g.build_tax(a.card) if builds else 0)
+                tax = g.build_tax(a.card) if builds else 0
+                add(a, tax, tax=tax)
         # These come last, so moves already saved by index keep their meaning.
         for card in {c.name: c for c in self.env.options(i)}.values():
             for tile in g.players[i].tiles:
@@ -278,6 +288,7 @@ class Table(Session):
                     if g.players[i].fleets["yellow"] < len(LEVEL) - 1:
                         add(a.sailing())
                         out[-1][1]["sail"] = "yellow"
+                        del out[-1][1]["gain"]
                     continue
                 wonder = a.kind.value == "wonder"
                 for k, (slot, stage) in enumerate(g.stage_options(i) if wonder else [(-1, None)]):
@@ -287,7 +298,9 @@ class Table(Session):
                         detail = ", ".join(effect_lines(stage.effects)) if wonder else ""
                         if not wonder and g._chained(i, a.card):
                             detail = "Chain"
-                        add(move, bank, pay, slot + 1, detail)
+                        chained = a.kind.value == "build" and g._chained(i, a.card)
+                        tax = g.stage_tax() if wonder else g.build_tax(a.card, chained)
+                        add(move, bank, pay, slot + 1, detail, tax)
                         out[-1][1]["sail"] = g.fleet_for(i, move)
         # Every move once more with Esteban's freeze, so its index is the plain one plus the number of plain moves.
         if g.can_freeze(i):
@@ -450,7 +463,8 @@ class Table(Session):
             return moves[0]
         me = g.players[seat].shields()
         wars = [me - city.shields() for city in g.fronts(seat)]
-        gain = sum(g.rules.victory(g.age) if w > 0 else -1 if w < 0 else 0 for w in wars)
+        win, lose = g.war_worth(g.age)
+        gain = sum(win if w > 0 else -lose if w < 0 else 0 for w in wars)
         return next(m for m in moves if m.card.name == ("twice" if gain > 0 else "none"))
 
     def practice_hint(self, i):
@@ -752,16 +766,28 @@ class Table(Session):
         if player.has(card.name):
             return None
         score, shields = g.score(i), player.shields()
+        payment = None if self.env.decision.value == "discard_build" else g._card_payment(i, card)
+        event = g.build_event(card, g._chained(i, card), payment[1]) if payment else BuildEvent(card.color.value)
+        purse, tokens = player.coins, player.tokens
+        player.tokens = list(tokens)
         player.add_card(card)
         try:
             context = g.context(i)
+            coins = sum(e.coins_on_build(context) for e in card.effects) + g.build_coins(i, event)
+            for effect in card.effects:
+                if isinstance(effect, (GainToken, CashDefeats)):
+                    effect.on_build(context)
+            if card.name == "Nitocris":
+                GainToken(g.rules.victory(g.age)).on_build(context)
+            if card.name == "Telesilla":
+                player.tokens = [v for v in player.tokens if v > 0]
+            coins += player.coins - purse
+            player.coins = purse
             after = g.score(i)
             tally = next((e for e in card.effects if hasattr(e, "_metric")), None)
             result = dict(
                 points=after.total - score.total,
-                coins=sum(e.coins_on_build(context) for e in card.effects)
-                + g._tower_bonus(card.color.value, g._chained(i, card))
-                + g._decree_bonus(card.color.value),
+                coins=coins + (coins > 0 and g.extra_coin(i)),
                 science=[score.science, after.science],
                 shields=player.shields() - shields,
             )
@@ -776,6 +802,7 @@ class Table(Session):
                     for p in _targets(context, tally.scope)
                 }
         finally:
+            player.coins, player.tokens = purse, tokens
             # Remove the same card object, since equal copies can be in the city.
             del player.cards[-1]
             player._names.discard(card.name)
@@ -1022,6 +1049,7 @@ class Table(Session):
                 c[key] = [s for k, s in enumerate(c[key]) if len(s) > 1 or s[0] not in c["plenty"] or s not in c[key][:k]]
             c["tiles_laid"], c["tiles_left"] = player.tiles_laid, len(player.tiles)
             c["edifice_debt"] = sum(player.edifice_debt)
+            c["passes_defeats"] = player.redirects_defeats()
             if player.shipyard:
                 c["shipyard"] = self.shipyard(j)
             for slot, forms in enumerate(player.slots):
@@ -1161,6 +1189,7 @@ class Table(Session):
             hints=hints,
             outlook=outlook,
             prices=prices,
+            war=dict(zip(("win", "lose"), g.war_worth(max(g.age, 1)))),
             blocked_stages=self.blocked_stages(i)
             if hand and decision in ("play", "last_card", "recruit")
             else [],
