@@ -2,13 +2,14 @@
 // The leaderboard of agents uses the same games to compare the bots with each other.
 let benchmark = null,
   mix = "base";
+let benchmarkRequest;
+// Resolves when the numbers are here, or when they could not be read.
+const benchmarkLoaded = () =>
+  (benchmarkRequest ||= fetch("/benchmark.json").then((r) => r.json()).then((b) => (benchmark = b)).catch(() => (benchmarkRequest = null)));
 async function loadBenchmark() {
-  try {
-    benchmark = await (await fetch("/benchmark.json")).json();
+  if (await benchmarkLoaded()) {
     if (page === "ranks" && ranking !== "players") records();
-  } catch {
-    notify("Connection lost. Try again.");
-  }
+  } else notify("Connection lost. Try again.");
 }
 const levelNames = { neural: "Expert bot", adaptive: "Hard bot", greedy: "Medium bot", random: "Easy bot" };
 const sourceNames = { military: "Military", treasury: "Coins", wonders: "Wonder", civilian: "Blue cards", commercial: "Yellow cards", guilds: "Guilds", science: "Science", leaders: "Leaders", cities: "Cities", fleet: "Fleet", naval: "Naval battles", islands: "Islands", babel: "Tower of Babel", edifices: "Edifices" };

@@ -83,9 +83,9 @@ function replayFrames(g) {
 }
 // One color for each seat, in an order that color-blind players can tell apart.
 const seatColors = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2"];
-function standingsAt({ points, cities }) {
+function standingsAt({ points, cities }, g = replay.g) {
   const rows = ranked(
-    points.map((vp, i) => ({ i, vp, coins: cities[i].coins, breakdown: { total: vp }, ...(replay.g.teams ? { team: i >> 1 } : {}) })),
+    points.map((vp, i) => ({ i, vp, coins: cities[i].coins, breakdown: { total: vp }, ...(g.teams ? { team: i >> 1 } : {}) })),
   );
   const places = rowPlaces(rows);
   return rows.map((p, k) => ({ ...p, place: places[k] }));
@@ -95,6 +95,15 @@ const seatKey = (i) => `<i class="seat-key" style="--seat:${seatColors[i]}"></i>
 function standingsChart() {
   const { g, seat, frames, at } = replay;
   if (!frames[0].points) return "";
+  const gain = (i) => at && frames[at].points[i] - frames[at - 1].points[i];
+  return `<section class="race"><h4>Standings</h4>
+ <ol>${map(standingsAt(frames[at]), ({ i, vp, place }) => `<li><button type="button" data-cmd="replaySeat:${i}" aria-pressed="${i === seat}"><span>${place}</span>${seatKey(i)}<b>${logName(g, i)}</b><small>${gain(i) ? signed(gain(i)) : ""}</small><strong>${vp} VP</strong></button></li>`)}</ol>
+ <div class="race-chart" title="Select a step to go there">${raceLines(frames, at, seat)}
+ <i class="race-now" style="left:${(100 * at) / (frames.length - 1)}%"></i>
+ <div class="race-tip" hidden></div></div></section>`;
+}
+// Everyone's points at each step. What comes after `at` is pale.
+function raceLines(frames, at, seat) {
   const last = frames.length - 1,
     all = frames.flatMap((f) => f.points),
     step = Math.max(...all) > 50 ? 20 : 10,
@@ -104,38 +113,35 @@ function standingsChart() {
     y = (vp) => (100 * (top - vp)) / (top - low);
   const line = (i, from, to) =>
     `<polyline points="${frames.slice(from, to + 1).map((f, k) => `${x(from + k)},${y(f.points[i])}`).join(" ")}"/>`;
-  const gain = (i) => at && frames[at].points[i] - frames[at - 1].points[i];
   // The selected player is drawn last, over the others.
   const seats = frames[0].points.map((_, i) => i).sort((a, b) => (a === seat) - (b === seat));
   const ticks = Array.from({ length: (top - low) / step + 1 }, (_, k) => low + k * step);
-  return `<section class="race"><h4>Standings</h4>
- <ol>${map(standingsAt(frames[at]), ({ i, vp, place }) => `<li><button type="button" data-cmd="replaySeat:${i}" aria-pressed="${i === seat}"><span>${place}</span>${seatKey(i)}<b>${logName(g, i)}</b><small>${gain(i) ? signed(gain(i)) : ""}</small><strong>${vp} VP</strong></button></li>`)}</ol>
- <div class="race-chart" title="Select a step to go there">${map(ticks, (vp) => `<span class="race-tick" style="top:${y(vp)}%">${vp}</span>`)}${map([1, 2, 3], (age) => {
+  return `${map(ticks, (vp) => `<span class="race-tick" style="top:${y(vp)}%">${vp}</span>`)}${map([1, 2, 3], (age) => {
    const from = frames.findIndex((f) => f.age === age);
    return from < 0 ? "" : `<span class="race-age" style="left:${x(from)}%">${names[age]}</span>`;
  })}
  <svg role="img" aria-label="Points of every player at each step" viewBox="0 0 100 100" preserveAspectRatio="none">${map(seats, (i) => `<g style="--seat:${seatColors[i]}"${i === seat ? ' class="selected"' : ""}><g class="ahead">${line(i, at, last)}</g>${line(i, 0, at)}</g>`)}</svg>
- <i class="race-now" style="left:${x(at)}%"></i>${map(seats, (i) => `<i class="race-dot" style="--seat:${seatColors[i]};left:${x(at)}%;top:${y(frames[at].points[i])}%"></i>`)}
- <div class="race-tip" hidden></div></div></section>`;
+ ${map(seats, (i) => `<i class="race-dot" style="--seat:${seatColors[i]};left:${x(at)}%;top:${y(frames[at].points[i])}%"></i>`)}`;
 }
 // The step under the pointer on the chart.
 function chartStep(e) {
   const chart = e.target.closest?.(".race-chart");
   if (!chart) return null;
   const box = chart.getBoundingClientRect(),
-    end = replay.frames.length - 1;
-  return { chart, at: Math.max(0, Math.min(end, Math.round(((e.clientX - box.left) / box.width) * end))) };
+    [g, frames] = "result" in chart.dataset ? [state, raceSteps.frames] : [replay.g, replay.frames],
+    end = frames.length - 1;
+  return { chart, g, frames, at: Math.max(0, Math.min(end, Math.round(((e.clientX - box.left) / box.width) * end))) };
 }
 document.addEventListener("pointermove", (e) => {
   const step = chartStep(e);
   if (!step) return;
-  const frame = replay.frames[step.at],
+  const frame = step.frames[step.at],
     tip = step.chart.querySelector(".race-tip"),
-    left = (100 * step.at) / (replay.frames.length - 1);
+    left = (100 * step.at) / (step.frames.length - 1);
   tip.hidden = false;
   tip.style.left = left + "%";
   tip.style.transform = `translateX(${-left}%)`;
-  tip.innerHTML = `<b>${frame.title}</b>${map(standingsAt(frame), ({ i, vp }) => `<span>${seatKey(i)}<strong>${vp}</strong> ${logName(replay.g, i)}</span>`)}`;
+  tip.innerHTML = `<b>${frame.title}</b>${map(standingsAt(frame, step.g), ({ i, vp }) => `<span>${seatKey(i)}<strong>${vp}</strong> ${logName(step.g, i)}</span>`)}`;
 });
 document.addEventListener("pointerout", (e) => {
   const chart = e.target.closest?.(".race-chart");
@@ -144,6 +150,7 @@ document.addEventListener("pointerout", (e) => {
 document.addEventListener("click", (e) => {
   const step = chartStep(e);
   if (!step) return;
+  if (!replay) openReplay(step.g, step.g);
   pauseReplay();
   showFrame(step.at);
 });

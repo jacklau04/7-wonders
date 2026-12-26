@@ -239,6 +239,28 @@ class Rooms(unittest.TestCase):
         self.assertFalse(server.checking)
         self.assertTrue(self.send("sync", code=code, version=None)["choices_started"])
 
+    def test_the_review_points_at_turns_at_once_and_only_for_that_player(self):
+        view = self.finish(self.send("practice", capacity=3))
+        code = view["code"]
+        found = self.send("hints", code=code)["hints"]
+        self.assertEqual(found["total"], 18)
+        self.assertLessEqual(len(found["turns"]), 3)
+        for turn in found["turns"]:
+            self.assertNotEqual(turn["chose"], turn["other"])
+            self.assertIn(turn["chose"]["name"], turn["hand"])
+            self.assertLessEqual({"cities", "age", "turn", "war", "outlook"}, set(turn["seen"]))
+        self.assertEqual(self.send("hints", code=code)["hints"], found)
+        self.assertIn("error", self.send("hints", "Ben", code=code))
+        habits = view["habits"]
+        self.assertEqual(sum(h["trade"] for h in habits), 0)
+        self.assertEqual([h["sold"] for h in habits],
+                         [sum(m["kind"] == "discard" and m["seat"] == i for e in view["journal"] for m in e["moves"]) for i in range(3)])
+        for seat, coins, city in zip(habits, view["opening"], view["cities"]):
+            self.assertEqual(sum(seat["ages"]) + coins // 3, city["score_breakdown"]["total"])
+        mine = self.send("played")["played"]
+        self.assertEqual({k: mine[0][k] for k in habits[0]}, habits[0])
+        self.assertEqual(self.send("played", "Ben")["played"], [])
+
     def test_the_review_follows_the_expert_setting(self):
         code = self.finish(self.send("practice", capacity=3))["code"]
         with patch.object(server, "EXPERT_BOT", "999"):

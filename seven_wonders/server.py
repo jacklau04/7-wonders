@@ -30,6 +30,7 @@ from weakref import WeakValueDictionary
 from seven_wonders import accounts, agents, arena
 from seven_wonders.engine.bots.characters import CHARACTERS
 from seven_wonders.engine.rules.variants import CLASHES, VARIANTS
+from seven_wonders.review import habits, hints
 from seven_wonders.table import EXPANSIONS, Table, automatic, deserted, lobby_boards, past_points
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -155,7 +156,7 @@ def page(site=""):
     ).encode()
 
 
-def check(ok, message="That action is unavailable. Refresh the page."):
+def check(ok, message="That did not work, because something changed. Look again and choose."):
     if not ok:
         raise ValueError(message)
 
@@ -822,6 +823,40 @@ def choices_file(code, room, seat):
     return DATA / "reviews" / f"{code}-{room['round']}-choices-{seat}.json"
 
 
+def quick_look(code, room, seat):
+    """The turns of a seat that are worth another look. Worked out once, in well under a second."""
+    path = DATA / "reviews" / f"{code}-{room['round']}-hints-{seat}.json"
+    if not path.is_file():
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(json.dumps(hints(room, seat), separators=(",", ":")))
+    return json.loads(path.read_text())
+
+
+PLAYED = 20  # the page about how someone plays looks at this many of their latest games
+
+
+def played_lately(user):
+    """What this person did in each of their latest games, newest first."""
+    games = []
+    with ROOMS.shared():
+        for code, room in every_room():
+            if "deleted_at" in room:
+                continue
+            for result in room.get("results", []):
+                seat = next((p for p in result["scores"] if p.get("uid") == user["id"]), None)
+                if seat and result.get("review") and not result.get("variants"):
+                    games.append((result["ended"], code, result, seat))
+    found = []
+    for ended, code, result, seat in sorted(games, key=lambda g: -g[0])[:PLAYED]:
+        try:
+            saved = json.loads((DATA / "reviews" / f"{code}-{result['round']}.json").read_text())
+            name = next(i for i, p in enumerate(saved["players"]) if p["name"] == seat["name"])
+            found.append(dict(habits(saved)[name], ended=ended, points=seat["vp"], expansions=result.get("expansions")))
+        except (OSError, LookupError, StopIteration):
+            continue  # a log from an older version can lack something
+    return found
+
+
 def choices_checked(code, room, seat):
     """What is known so far about a seat's choices. The first call starts the work, which goes on in its own process."""
     path = choices_file(code, room, seat)
@@ -1078,7 +1113,7 @@ def start_play(code, room):
         hands=None,
         pings={},
         reactions=[],
-        rules_revision=6,
+        rules_revision=7,
         timeouts={},
         covered={},
         seed=secrets.randbits(31),
@@ -1347,6 +1382,8 @@ def signed_in(q, token):
             return arena_request(q, user, db)
         if op == "agent":
             return agent_request(q, user, db)
+        if op == "played":
+            return dict(played=played_lately(user))
         if op == "chat":
             channel = str(q.get("code", ""))
             if channel:
@@ -1739,11 +1776,11 @@ def room_action(q, user):
         )
         me["side"] = q["side"]
         carry_on(code, room)
-    elif op == "costly":
+    elif op in ("costly", "hints"):
         check(room["phase"] == "finished", "The review opens when the game is over.")
         check(may_use_expert(user), "The review uses the Expert bot, which is not open to everyone on this server.")
         check(may_check_choices(room, user), "A siege is played together, so there is no rival to compare your choices with.")
-        return dict(costly=choices_checked(code, room, i), code=code)
+        return dict(costly=choices_checked(code, room, i), code=code) if op == "costly" else dict(hints=quick_look(code, room, i), code=code)
     elif op == "rematch":
         check(room["phase"] == "finished")
         keep_rules(room)
@@ -1883,8 +1920,12 @@ def room_view(code, room, i, user, op):
         table = live_table(code, room)
         if op == "watch":
             response.update(table.public_view(i, room["pending"]))
+        else:
+            response.update(table.view(i, room["pending"], cache=True))
+        if room["phase"] == "finished":
+            response["habits"] = habits(response)
+        if op == "watch":
             return response
-        response.update(table.view(i, room["pending"], cache=True))
         if room["phase"] == "finished" and room.get("results"):
             with accounts.database(DATA) as db:
                 since = accounts.get(db, "ranks_since", 0)

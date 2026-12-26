@@ -70,6 +70,11 @@ class Edifice(unittest.TestCase):
         boards = lobby_boards(("base", "edifice"))
         carthage = boards["The Harbor of Carthage"]["A"]["stages"][1]["choices"]
         self.assertEqual([c["effects"][0] for c in carthage], ["+7 Coins", "1 Shield"])
+        night = boards["The Harbor of Carthage"]["B"]["stages"]
+        self.assertEqual([[c["effects"] for c in s["choices"]] for s in night][0], [["+7 Coins", "4 Victory pts"], ["2 Shields"]])
+        self.assertEqual([len(s["effects"]) for s in boards["The Ziggurat of Ur"]["B"]["stages"]], [1, 1, 1])
+        self.assertEqual({n: EDIFICES[n].penalty.color for n in ("Factory", "Amphitheater", "Agora")},
+                         {"Factory": Color.BROWN, "Amphitheater": Color.GREY, "Agora": Color.GREEN})
         self.assertEqual(len(boards["The Ziggurat of Ur"]["A"]["stages"][1]["choices"]), 3)
         self.assertNotIn("The Ziggurat of Ur", lobby_boards(("base", "leaders")))
 

@@ -22,6 +22,7 @@ from seven_wonders.table import Table
 
 DECISIONS = ("play", "last_card", "recruit")
 CHECKED = 8
+HINTS = 3
 # How much more often the network must play its own favorite before a choice is worth a look.
 GAP = 0.25
 # A turn counts from this many points, and when chance alone would rarely give as much.
@@ -30,6 +31,34 @@ SURE = 2
 GAMES = dict(bots=24, network=12)
 FIRST = 8  # after this many a turn that makes no difference is left alone
 SECONDS = 600
+
+
+def habits(record):
+    """What each seat did in a finished game: cards sold, cards free through a chain, coins won in trade, points in each Age.
+
+    ``record`` is the public log from ``Table.review``. The first three separate strong bots from weak ones whatever
+    their strategy is, and so do the points of Ages II and III. ``tools/benchmark.py`` measures what bots reach."""
+    totals = [c["score_breakdown"]["total"] for c in record["cities"]]
+    seats = [dict(sold=0, chains=0, trade=0, ages=[]) for _ in totals]
+    before = [coins // 3 for coins in record["opening"]]
+    points = {}
+    for event in record["journal"]:
+        points[event["age"]] = event.get("points")
+        for move in event["moves"]:
+            seat = seats[move["seat"]]
+            seat["sold"] += move["kind"] == "discard" and not move.get("sail")
+            seat["chains"] += move["kind"] == "build" and bool(move.get("chain"))
+        for buyer, seller, coins in event.get("trades") or []:
+            seats[buyer]["trade"] -= coins
+            seats[seller]["trade"] += coins
+    points = {age: after for age, after in sorted(points.items()) if age and after}
+    for age in points:
+        # What only counts when the game is over, such as an ambition, belongs to the last Age.
+        after = totals if age == max(points) else points[age]
+        for seat, now, then in zip(seats, after, before):
+            seat["ages"].append(now - then)
+        before = after
+    return seats
 
 
 def same_move(kind, name):
@@ -92,8 +121,10 @@ def verdict(results):
     return 0
 
 
-def doubtful_turns(room, seat):
-    """Play the game again and compare each of the seat's choices with the network's, largest difference first."""
+def doubtful_turns(room, seat, show=False):
+    """Play the game again and compare each of the seat's choices with the network's, largest difference first.
+
+    With ``show``, each turn also has what the seat saw, so that the page can say what speaks for each card."""
     table = Table(dict(room, log=[], pending={}, timeouts={}, covered={}))
     skipped = {
         int(step)
@@ -125,10 +156,20 @@ def doubtful_turns(room, seat):
                     chose=dict(kind=mine[0], name=mine[1]),
                     other=dict(kind=best[0], name=best[1]),
                 )
+                if show:
+                    seen = table.view(seat, {})
+                    turn["seen"] = {k: seen[k] for k in ("cities", "age", "turn", "war")}
+                    turn["seen"]["outlook"] = {n: seen["outlook"].get(n) for n in (mine[1], best[1])}
                 found.append((gap, turn, _move(actions[best])))
         table._replay(step)
     found.sort(key=lambda f: -f[0])
     return found[:CHECKED], agreed, total
+
+
+def hints(room, seat):
+    """The turns where the network disagreed most, at once and without proof. ``study`` finds out what they cost."""
+    found, agreed, total = doubtful_turns(room, seat, show=True)
+    return dict(agreed=agreed, total=total, turns=[turn for _, turn, _ in found[:HINTS]])
 
 
 def study(room, seat, report):

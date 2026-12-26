@@ -37,6 +37,11 @@ class Promos(unittest.TestCase):
         self.assertIn("Nimrod", {c.name for c in load_content("base", "leaders", "promos", "babel").cards})
         self.assertNotIn("The Island of Catan", {w.name for w in load_content("base", "promos").wonders})
 
+    def test_harbor_works_beside_a_clandestine_wharf(self):
+        self.give(self.me, "Sawmill", "West Clandestine Wharf")
+        self.me.coins = 0
+        self.assertTrue(self.game.can_build_card(0, self.content.card("Apothecary")))  # two wood for one loom
+
     def test_guild_points(self):
         self.give(self.left, "Workers Guild", "Sappho")
         self.give(self.right, "Spies Guild", "Mint")
@@ -158,6 +163,39 @@ class LaterPromos(unittest.TestCase):
         self.assertEqual(self.game.players[0].shields(), 2)
         self.give(1, "Diplomats Guild")
         self.assertEqual(self.game.score(1).guilds, 1)  # Caesar himself, not the copy
+
+    def copy(self, name, seat=1):
+        """Seat 0 copies ``name`` from a neighbor. Returns the Leader points it brings."""
+        before = self.game.score(0).leaders
+        self.give(seat, name)
+        self.game.players[0].pending_leader_copies = 1
+        self.recruit(answers=[name])
+        return self.game.score(0).leaders - before
+
+    def test_a_copied_leader_works_like_a_recruited_one(self):
+        me, left = self.game.players[:2]
+        me.tokens = [3, 3]
+        self.assertEqual(self.copy("Gorgo"), 3)
+        self.assertEqual(self.copy("Cynisca"), 6)
+        self.assertEqual(self.copy("Agrippina"), 7)
+        self.give(0, "Sappho")
+        self.assertEqual(self.game.score(0).leaders, 3 + 6 + 2)
+        me.coins = 50
+        self.assertEqual(self.copy("Makeda"), 5)
+        self.assertEqual(left.copied_leaders, [])
+
+    def test_a_copied_leader_acts_at_once(self):
+        me, left, right = self.game.players
+        self.copy("Nitocris")
+        self.assertEqual(me.tokens, [self.game.rules.victory(1)])
+        coins = me.coins
+        self.copy("Berenice")
+        self.game._gain(0, 3)
+        self.assertEqual(me.coins, coins + 4)
+        left.tokens, right.tokens = [], [-1]
+        coins = left.coins, right.coins
+        self.copy("Arsinoe")
+        self.assertEqual([c - p.coins for c, p in zip(coins, (left, right))], [1, 1])
 
     def test_stevie_pays_for_the_chosen_stage(self):
         g, player = self.game, self.game.players[0]

@@ -574,6 +574,15 @@
 }
 /* The points of every player fit side by side, and with six or seven the table scrolls. */
 @media (max-width: 660px) {
+  /* Who is here and Start game come before the options. */
+  main:has(> .lobbyGrid) {
+    display: flex;
+    flex-direction: column;
+  }
+  main > .lobbyGrid ~ *,
+  main:has(> .lobbyGrid) > .game-options {
+    order: 1;
+  }
   .game-options:has(> button) {
     position: relative;
   }
@@ -609,5 +618,14 @@
   }
   .score-sheet thead small > span {
     display: none;
+  }
+  /* Your own points stay in view while the others scroll. */
+  .score-sheet .my-column {
+    position: sticky;
+    right: 0;
+  }
+  .score-sheet thead .my-column,
+  .score-sheet [data-category="total"] .my-column:not(.row-best) {
+    background: var(--surface);
   }
 }

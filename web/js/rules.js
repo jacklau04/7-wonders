@@ -132,7 +132,7 @@ const chapters = {
   edifice: [
     "Edifice",
     () => `${videoButton("edifice")}<p>An official expansion from 2023. Everyone can help build one large project in each Age, and those who did not help pay if it fails. It also adds the Wonders Carthage and Ur.</p><ul><li>Each Age has one shared project with a few pawns: two for 3 players, three for 4 or 5, four for 6 and five for 7.</li><li>When you build a Wonder stage, you can also <b>join</b> the project. Pay its coins and take a pawn ${pawn(1)}${pawn(2)}${pawn(3)}. You can join once each Age.</li><li><b>Built</b> as soon as the last pawn is taken. Everyone with a pawn gets the reward at once.</li><li><b>Failed</b> if pawns are left when the Age ends, before the military conflicts. Everyone without a pawn pays the penalty. If you cannot, take debt: 2, 3 or 5 points in Ages I, II and III.</li></ul>
- <p class="note">Some values were not in any public source, so we chose them: the penalties of Artisan District, Factory, Agora and Money Changer, the shields of Concentric Castle, and parts of the Night sides of Carthage and Ur.</p>`,
+ <p class="note">The penalty of Money Changer was not in any public source, so we chose it.</p>`,
   ],
   promos: [
     "Promos",

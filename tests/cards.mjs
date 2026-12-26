@@ -51,11 +51,14 @@ const {
   gameNumbers,
   othersAround,
   tradeBoard,
-  strengths,
   scoreRows,
   gainRow,
   gainBadge,
   gapBoard,
+  habitsOf,
+  howYouPlay,
+  inShort,
+  resultLine,
 } = runInNewContext(
   [
     helpers,
@@ -76,7 +79,7 @@ const {
     read("web/js/log.js"),
     read("web/js/table.js"),
     read("web/js/review.js"),
-    "({card,stats,stageSymbols,prints,cityView,choicesFor,standings,scienceLine,scienceSteps,priceTag,hintText,cardActions,stageRewards,cityScores,savedScores,lossChoice,paintedScenes,cardLines,plain,details,boardNotes,stageForms,projectFacts,projectArt,navalNow,conflictWith,gameNumbers,othersAround,tradeBoard,strengths,scoreRows,gainRow,gainBadge,gapBoard})",
+    "({card,stats,stageSymbols,prints,cityView,choicesFor,standings,scienceLine,scienceSteps,priceTag,hintText,cardActions,stageRewards,cityScores,savedScores,lossChoice,paintedScenes,cardLines,plain,details,boardNotes,stageForms,projectFacts,projectArt,navalNow,conflictWith,gameNumbers,othersAround,tradeBoard,habitsOf,howYouPlay,inShort,resultLine,scoreRows,gainRow,gainBadge,gapBoard})",
   ].join("\n"),
   {
     state,
@@ -89,6 +92,8 @@ const {
       },
     },
     names: ["", "I", "II", "III"],
+    // Cards sold, free cards, coins from trade, points in Age II and Age III.
+    benchmark: { habits: { base: { adaptive: [2, 1, 0, 10, 20], neural: [1, 2, 5, 15, 30] } } },
   },
 );
 // Our own pictures tell a few effects in words where the printed card has a symbol.
@@ -280,6 +285,7 @@ assert.equal(mixed.base + mixed.effects.reduce((sum, e) => sum + e[2], 0), 24);
 const tie = standings({
   cities: [finalCity, { ...finalCity, name: "Second" }],
   expansions: ["base"],
+  players: [{ name: "First" }, { name: "Second" }],
   me: 0,
 });
 assert.match(tie, /Shared victory/);
@@ -292,7 +298,7 @@ const teams = {
   teams: true,
   me: 0,
 };
-assert.match(standings({ ...teams, players: [{}] }), /<h2>Dan and Cleo win<[^]*Won on coins · 5 to 3[^]*1\. Dan[^]*1\. Cleo[^]*2\. Ann[^]*2\. Ben[^]*>90<small>5 coins/);
+assert.match(standings({ ...teams, players: teams.cities }), /<h2>Dan and Cleo win<[^]*Won on coins · 5 to 3[^]*<b>You and Ben<\/b> finished <b>2nd<\/b> with <b>90 points<\/b>, as many as Dan and Cleo[^]*1\. Dan[^]*1\. Cleo[^]*2\. Ann[^]*2\. Ben[^]*>90<small>5 coins/);
 // The others stand in the order they sit, from your left neighbor to your right one.
 assert.deepEqual([...othersAround({ me: 4, cities: Array(6).fill({}) })], [5, 0, 1, 2, 3]);
 // The review counts from the public log and compares each player with the others.
@@ -300,17 +306,34 @@ assert.deepEqual([...othersAround({ me: 4, cities: Array(6).fill({}) })], [5, 0,
   const made = (total, military) => ({ ...seat("", total, 3), tokens: military ? [3, -1] : [], board: { stages: [{ built: military }] }, score_breakdown: { military, science: total - military, total } });
   const game = {
     cities: [made(30, 12), made(20, 0), made(16, 0)], players: [{ name: "Ann" }, { name: "Ben" }, { name: "Cleo" }], me: 0, last_age: 1, opening: [3, 3, 3], expansions: ["base"],
+    habits: [{ sold: 0, chains: 1, trade: 6, ages: [29] }, { sold: 1, chains: 0, trade: -6, ages: [19] }, { sold: 0, chains: 0, trade: 0, ages: [15] }],
     journal: [
       { age: 1, points: [2, 1, 1], trades: [[1, 0, 6]], changes: [{ seat: 0, income: 4 }], moves: [{ seat: 0, kind: "build", chain: "Baths" }, { seat: 1, kind: "discard" }, { seat: 2, kind: "discard", sail: "yellow" }] },
     ],
   };
   const numbers = gameNumbers(game);
-  assert.deepEqual({ ...numbers[0], ages: [...numbers[0].ages] }, { ages: [29], cards: 1, chains: 1, sold: 0, income: 4, won: 1, lost: 1, stages: 1, allStages: 1, trade: 6, coins: 3 });
+  assert.deepEqual({ ...numbers[0], ages: [...numbers[0].ages] }, { ages: [29], cards: 1, chains: 1, sold: 0, income: 4, won: 1, lost: 1, stages: 1, trade: 6, coins: 3 });
   assert.match(tradeBoard(game), /From the bank[^]*?Ann[^]*?Earned from Ben 6"><b>6<[^]*?Earned from the bank"><b>4<[^]*?Ben[^]*?Earned from the bank"><b>0<[^]*?1 card sold/);
-  assert.deepEqual([numbers[1].sold, numbers[2].sold, numbers[1].trade], [1, 0, -6]);
-  assert.match(strengths(game, scoreRows(game)[0], numbers, 0), /Better than the others[^]*Military<\/b><span>12 points\. The others: 0 on average[^]*Behind the others/);
-  const stages = numbers.map((n, i) => ({ ...n, stages: i ? 0 : 2, allStages: 3 }));
-  assert.match(strengths(game, scoreRows(game)[0], stages, 0), /Better than the others[^]*Wonder stages<\/b><span>2 of 3 built\. The others left 3 unbuilt on average/);
+  const [rows] = scoreRows(game);
+  assert.match(resultLine(game, rows, 0), /<b>You<\/b> finished <b>1st<\/b> with <b>30 points<\/b>, 10 points ahead of Ben/);
+  assert.match(resultLine(game, rows, 2), /<b>Cleo<\/b> finished <b>3rd<\/b> with <b>16 points<\/b>, 14 points behind you/);
+  // A habit is compared with the bots: at the Expert's level it is strong, behind the Hard bot it is weak, and one thing comes first.
+  const marks = (sold, chains, trade, two, three) => habitsOf((h) => h.value({ sold, chains, trade, ages: [0, two, three] }), "base").map((h) => h.mark).join();
+  assert.equal(marks(1, 2, 5, 15, 30), "strong,strong,strong,strong,strong");
+  assert.equal(marks(2, 1, 0, 10, 20), ",,,,");
+  assert.equal(marks(9, 1, 0, 2, 20), "weak,,behind,,");
+  // A game that ended after Age I says nothing about the later ones, and house rules have no bots to compare with.
+  assert.deepEqual([...habitsOf((h) => h.value(game.habits[0]), null)].map((h) => h.key + h.mark), ["sold", "chains", "trade"]);
+  const short = inShort(game, rows, 1, habitsOf((h) => h.value({ ...game.habits[1], sold: 9 }), "base"));
+  assert.match(short, /Where the gap came from<\/small><span>Military <b>−12<[^]*Work on this next<\/small><span><b>Cards sold for coins: 9\.<\/b> The Expert bot: 1 on average/);
+  // Cleo lost, but had more science than the winner.
+  const learned = { ...game, cities: game.cities.map((c, i) => (i === 2 ? made(29, -9) : c)) };
+  assert.match(inShort(learned, scoreRows(learned)[0], 2, []), /Went well<\/small><span>[^<]*Science <b>\+20<\/b> against you/);
+  assert.match(inShort(game, rows, 0, []), /Where the lead came from<\/small><span>Military <b>\+12</);
+  const played = (n, sold) => Array(n).fill({ sold, chains: 2, trade: 5, ages: [5, 15, 30], expansions: ["base"].slice(1) });
+  assert.match(howYouPlay(played(2, 9)), /mostly luck/);
+  assert.doesNotMatch(howYouPlay(played(2, 9)), /Work on this/);
+  assert.match(howYouPlay([...played(3, 1), ...played(3, 9)]), /last 6 games[^]*Work on this next: cards sold for coins[^]*Newer half[^]*<td>5<\/td><td>1<\/td><td>1<\/td>/);
   // The winner first, then anyone you choose.
   const against = (seat, rival) => gapBoard(game, scoreRows(game)[0], seat, rival).match(/against ([^<]*)<[^]*aria-pressed="true"[^]*?<small>(.*?)<[^]*?<p><b>(.*?)</).slice(2).join(" | ");
   assert.deepEqual([against(0), against(0, 2), against(2), against(2, 1), against(2, 2)], ["20 points | 10 points ahead", "16 points | 14 points ahead", "30 points | 14 points behind", "20 points | 4 points behind", "30 points | 14 points behind"]);

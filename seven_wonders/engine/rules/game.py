@@ -121,6 +121,8 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
         self.legacy_rules = False
         self.player_choices = False
         self.revised_effects = True
+        self.copies_by_name = True
+        self.boards_diplomats = True
         self.return_unused_leaders = True
         self.current_chains = True
         self.pass_leaders_right = True
@@ -225,12 +227,17 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
                        if player.has(name + " Clandestine Wharf"))
         starts = tuple(side for side, city in (("left", self.left_of(i)), ("right", self.right_of(i)))
                        if player.has("Smugglers Cache") and city.wonder.starting_resource is not None)
-        return payment_options(
-            cost.resources, player.production_slots() + player.private_production_slots(),
-            self.left_of(i).tradeable_slots(), self.right_of(i).tradeable_slots(),
-            player.ordinary_price, waivers=waivers, bank=player.bank_purchases(),
-            wharfs=wharfs, starting_slots=starts, far=self._far_sellers(i),
-        )
+        found: Dict[Tuple[int, int], Payment] = {}
+        for own in self._own_slots(i):
+            for pay in payment_options(
+                cost.resources, own, self.left_of(i).tradeable_slots(), self.right_of(i).tradeable_slots(),
+                player.ordinary_price, waivers=waivers, bank=player.bank_purchases(),
+                wharfs=wharfs, starting_slots=starts, far=self._far_sellers(i),
+            ):
+                key = (pay.left, pay.right)
+                if key not in found or pay.total < found[key].total:
+                    found[key] = pay
+        return undominated(found.values())
 
     def _payment_key(self, kind: str, i: int, cost: Cost, waivers: int) -> tuple:
         """What a payment depends on: the structures of the seat and its sellers, the cost and the discount."""
@@ -506,7 +513,7 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
                     balances = [p.coins for p in self.players]
                     effect.on_build(ctx)
                     for i, p in enumerate(self.players):
-                        if p.coins > balances[i] and p.has('Berenice'):
+                        if p.coins > balances[i] and p.leads('Berenice'):
                             gain = p.coins - balances[i]
                             p.coins = balances[i]
                             self._gain(i, gain)
@@ -546,6 +553,15 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
         via_chain = self._chained(i, card)
         self._settle(i, coins_to_bank, pay)
         self.players[i].add_card(card)
+        self._lead(i, card)
+        source = -2 if self.revised_effects and card.name == "Solomon" else CARD
+        self._activate(i, card.effects, source, card=card.name)
+        self._income(i, self.build_event(card, via_chain, pay))
+        if card.pays_stage:
+            self._build_stage(i, *self.cash_stage(i, option), card, pay)
+
+    def _lead(self, i: int, card: Card) -> None:
+        """What some leaders do at once, recruited or copied."""
         if card.name == 'Nitocris':
             self.players[i].tokens.append(self.rules.victory(self.age))
             if not self.legacy_rules:
@@ -557,11 +573,6 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
                 self._return_tokens(i)
         if card.name == 'Arsinoe':
             self._pending.append((self.context(i), Plunder(self.age), dict(seat=i, card=card.name)))
-        source = -2 if self.revised_effects and card.name == "Solomon" else CARD
-        self._activate(i, card.effects, source, card=card.name)
-        self._income(i, self.build_event(card, via_chain, pay))
-        if card.pays_stage:
-            self._build_stage(i, *self.cash_stage(i, option), card, pay)
 
     def cash_stage(self, i: int, option: Optional[int]) -> Tuple[int, WonderStage]:
         """The ``(slot, stage)`` that Stevie builds: the chosen option, else the cheapest."""
@@ -590,7 +601,7 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
     def extra_coin(self, i: int) -> bool:
         """Whether Berenice still adds a coin to the next gain of this turn."""
         p = self.players[i]
-        return p.has('Berenice') and getattr(p, 'bonus_stamp', None) != (self.age, self.turn, self.decision)
+        return p.leads('Berenice') and getattr(p, 'bonus_stamp', None) != (self.age, self.turn, self.decision)
 
     def _activate(self, i: int, effects, source: int = OWN_STAGE, **cause) -> None:
         """Trigger the build-time effects of a newly built card or wonder stage.
@@ -650,7 +661,7 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
         player.add_stage(stage, slot, card, variant)
         # The card is tucked under the board face down (effect ignored): it does not go to the discard
         # pile, so Halicarnassus / Solomon cannot build it later.
-        if player.has('Octavia'):
+        if player.leads('Octavia'):
             self._gain(i, 2)
             self._pending.append((self.context(i), Plunder(1), dict(seat=i, card='Octavia')))
         if player.free_fleets():  # Lost Island
@@ -705,7 +716,7 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
             return False  # a team must build through its chain
         if self._olympia(player, card):
             return True
-        if player.has('Caligula') and card.color is Color.BLACK and not player.free_builds_used:
+        if player.leads('Caligula') and card.color is Color.BLACK and not player.free_builds_used:
             return True
         if player.free_builds_left <= 0:
             return False  # leaders are recruited, not built
@@ -775,8 +786,10 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
             rivals = {i: {j} for i, j in fronts}
         else:
             rivals = {i: {active[(k + 1) % m], active[(k - 1) % m]} - {i} for k, i in enumerate(active)}
-        boardings = [(i, j) for i, j in self._boardings() if j not in rivals.get(i, ())]
+        boardings = [(i, j) for i, j in self._boardings() if self.boards_diplomats or j not in rivals.get(i, ())]
         for i, j in boardings:
+            if j in rivals.get(i, ()):  # adjacent because a diplomat between them is away: they fight twice
+                fronts[i, j] = fronts[j, i] = fronts.get((i, j), 1) + 1
             rivals.setdefault(i, set()).add(j)
             rivals.setdefault(j, set()).add(i)
         for i in sorted(rivals):
@@ -841,15 +854,15 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
             repeated_vp, symbols, wilds = self._repeat_guilds(i, symbols, wilds, repeats)
             b.edifices += repeated_vp
             b.science = self._science(i, symbols, wilds)
-        if p.has('Gorgo'):
+        if p.leads('Gorgo'):
             b.leaders += sum(v * (p.tokens.count(v) // 2) for v in (1,3,5))
-        if p.has('Agrippina') and sum(c.color is Color.WHITE for c in p.cards) == 1:
+        if p.leads('Agrippina') and not any(c.color is Color.WHITE and c.name != 'Agrippina' for c in p.cards):
             b.leaders += 7
-        if p.has('Cynisca') and -1 not in p.tokens:
+        if p.leads('Cynisca') and -1 not in p.tokens:
             b.leaders += 6
         for name, color in zip(('Cornelia','Theano','Eurypyle','Phryne','Makeda'),
                                 ('yellow','green','red','blue',None)):
-            if p.has(name):
+            if p.leads(name):
                 def count(city):
                     return city.coins if not color else sum(c.color.value == color for c in city.cards)
                 if count(p) > max(count(self.left_of(i)),count(self.right_of(i))):
@@ -935,7 +948,7 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
         # Whatever the printed, copied and doubled symbols leave open was a free choice.
         fixed = symbols + Counter(copied) + Counter(doubled) - Counter(removed)
         free = [s for s, n in zip(_SYMBOL_ORDER, counts) for _ in range(n - fixed[s])]
-        if p.has('Aganice') and symbols:
+        if p.leads('Aganice') and symbols:
             to = next((s for s in free if s not in removed), None) if removed else None
             if to:
                 free.remove(to)
@@ -983,9 +996,9 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
         set_value = self.rules.science_set_points + p.science_set_bonus()
         # Each entry: the symbols, the free ones, the one replaced and the one doubled.
         sets = [(symbols, wilds, (), ())]
-        if p.has('Aganice'):
+        if p.leads('Aganice'):
             sets.extend((symbols - Counter([sym]), wilds+1, (sym,), ()) for sym in symbols if symbols[sym])
-        if p.has('Enheduanna') and (symbols or wilds or options):
+        if p.leads('Enheduanna') and (symbols or wilds or options):
             sets = [(s+Counter([sym]), n, removed, (sym,)) for s,n,removed,_ in sets for sym in _SYMBOL_ORDER
                     if s[sym] == max(s.values(), default=0)]
         if not explain:
@@ -1254,7 +1267,9 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
                     ]
                     if options:
                         card = (yield self._ask(DecisionKind.COPY_LEADER, {i: options}))[i].card
-                        player.add_copied_leader(card)
+                        player.add_copied_leader(card, self.copies_by_name)
+                        if self.copies_by_name:
+                            self._lead(i, card)
                         self._activate(i, card.effects, COPIED_LEADER, card='Courtesans Guild')
                         if card.pays_stage:
                             guild = next(c for c in player.cards if any(e.leader_copies() for e in c.effects))

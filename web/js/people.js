@@ -46,7 +46,7 @@ const ordinal = (n) =>
 let counting = "every";
 const agentBadge = '<b class="kind-badge agent">Agent</b>';
 // Players in order of rating, with their latest change and places.
-const medal = (place) => (place < 4 ? `<b class="medal medal-${place}">${place}</b>` : place);
+const medal = (place) => (place < 4 ? `<b class="place-medal place-medal-${place}">${place}</b>` : place);
 // Both leaderboards explain their rating in the same three steps.
 const ratingGuide = (steps) => `<section class="train"><h2>How the rating works</h2>
  <ol class="train-tiles">${map(steps, ([title, text], i) => `<li><b class="step-number">${i + 1}</b><h3>${title}</h3><p>${text}</p></li>`)}</ol></section>`;

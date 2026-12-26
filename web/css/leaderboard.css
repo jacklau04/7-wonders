@@ -133,7 +133,7 @@
   color: var(--text-2);
   font-size: var(--text-sm);
 }
-.medal {
+.place-medal {
   display: inline-grid;
   place-items: center;
   width: 1.75rem;
@@ -142,13 +142,13 @@
   color: #3a2c05;
   font-weight: var(--strong);
 }
-.medal-1 {
+.place-medal-1 {
   background: #f0c64a;
 }
-.medal-2 {
+.place-medal-2 {
   background: #cfd4dc;
 }
-.medal-3 {
+.place-medal-3 {
   background: #dfa878;
 }
 .first-agent + h2 {
@@ -301,7 +301,7 @@
   }
 }
 @media (max-width: 720px) {
-  .medal {
+  .place-medal {
     width: 1.5rem;
     height: 1.5rem;
   }
@@ -484,6 +484,7 @@
 .rating-board li span:not(.portrait) {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .rating-board small {
   display: block;

@@ -43,21 +43,17 @@ I used the supplied base rules, chain sheet, effects, Leaders effects and Cities
 - The site showed Armada and Edifice as “Soon” during the comparison. The local rules for [Tower of Babel](#tower-of-babel) and [Armada](#armada) are below.
 - Before Armada, the Guide had 186 card entries with 183 distinct names because three names occur in two Ages. The tests covered every local name, both sides of 17 boards and the 15 Edifices. This does not establish all possible interactions, printing variations, promotional content or online settings.
 
+## Cities
+
+Dive and Gambling Den pay the two neighbors, as on the publisher's effects sheet. The costs and points of Byzantium follow the printed board, as shown on the [fan wiki](https://7-wonders.fandom.com/wiki/Byzantium).
+
 ## Edifice
 
 The rules, pawn counts, debt values and both Day boards follow the publisher's [rulebook](https://cdn.svc.asmodee.net/production-asmodeeca/uploads/2023/01/7ED_EN02_Rules.pdf), [effects sheet](https://cdn.svc.asmodee.net/production-rprod/storage/downloads/games/7wonders-edifice/7ed-en02-effects-description-1674056739jgWJn.pdf) and [FAQ](https://www.rprod.com/en/7-wonders/faq). Costs, rewards and penalties of the single cards also come from card photos and lists in the [Wargamer review](https://www.wargamer.com/7-wonders/edifice-review), [A Wargamers Needful Things](https://www.awargamersneedfulthings.co.uk/2023/08/7-wonders-edifice.html) and the [fan wiki](https://7-wonders.fandom.com/wiki/Edifice_Cards).
 
-No public source I could read gives the following values, so they are our own. Correct them in [edifice.json](../seven_wonders/engine/cards/data/edifice.json) if you have the box.
+The penalties of Artisan District, Factory, Amphitheater and Agora, the reward of Concentric Castle and the Night sides of Carthage and Ur follow photos of the printed cards and boards in the [Spellenwijs review](https://www.spellenwijs.nl/7-wonders-edifice-review/).
 
-| Card or board | Our value |
-| --- | --- |
-| Artisan District, Agora | Penalty: a yellow card |
-| Factory | Penalty: a green card |
-| Money Changer | Penalty: 2 coins |
-| Concentric Castle | Reward: 3 shields |
-| Carthage, Night, stage I | 2 wood and 1 clay for 3 points and either 6 coins or 1 shield |
-| Carthage, Night, stage II | 3 ore and 1 papyrus for 2 shields and 4 points, or 3 wood and 1 loom for any science symbol and 4 points |
-| Ur, Night | Clay and glass for an Age I pawn and 2 points. 2 ore and 1 loom for an Age II pawn and 3 points. 3 stone and 1 papyrus for an Age III pawn and 4 points |
+No public source I could read gives the penalty of Money Changer. Ours is 2 coins. Correct it in [edifice.json](../seven_wonders/engine/cards/data/edifice.json) if you have the box.
 
 ## Promos
 
@@ -79,6 +75,7 @@ The cards below came later. Games saved before them are still dealt without them
 The sheets leave these cases open, so the choices are our own:
 
 - The Societas Pictorium does not count white cards, like the Archives in Edifice.
+- A copied Leader works like a recruited one, but does not count as a Leader in your city. One that acts when recruited, such as Nitocris, acts when copied.
 - Stevie also charges the coins that a stage costs on top of its resources. A player who copies him with the Courtesans Guild pays the same price and may decline.
 - Esteban cannot freeze the last turn of an Age, when no hand is passed.
 - Leaders discarded for Wil go under the pile, so nobody draws them back. In teams, a partner is not an opponent and gives up nothing.

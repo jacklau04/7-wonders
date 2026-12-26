@@ -98,6 +98,7 @@ function records() {
   }
   const folded = (title, list, row = roomRow) => (list.length ? `<details class="more-rooms"><summary>${title} · ${list.length}</summary>${map(list, row)}</details>` : "");
   main.innerHTML +=
+    `<div id="how-you-play">${lately ? howYouPlay(lately) : ""}</div>` +
     "<h3>Your rooms</h3>" +
     (map(mine, roomRow) || '<div class="empty">No rooms yet.</div>') +
     "<h3>Finished games</h3>" +
@@ -106,6 +107,7 @@ function records() {
     folded("Closed rooms", closed) +
     folded("Rooms of other players", others) +
     folded("Deleted rooms", hub.deleted || []);
+  loadLately();
 }
 // A finished game: everyone's place and points, and what it did to your rating.
 function recordRow(r) {

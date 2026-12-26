@@ -135,7 +135,7 @@ button.project.failed > .project-art {
   vertical-align: middle;
 }
 .project-deal .medal {
-  font-size: var(--text-xl);
+  font-size: 1.25rem;
 }
 .project-deal .medal .piece {
   width: 100%;
@@ -666,7 +666,7 @@ button.last-turn:hover:not(:disabled) {
   gap: 0.2em;
 }
 .move .gains .medal {
-  font-size: var(--text-xl);
+  font-size: 1.25rem;
 }
 .move .gains .medal .piece {
   width: 100%;

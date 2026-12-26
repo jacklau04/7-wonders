@@ -140,7 +140,7 @@ static const Card CARD[CARDS] = {
   {7, 1, 2, 0, 0, 0, 0, 2, 0, {0}, {0ull, 0ull, 0ull, 0ull}, {.private_slot = 2, .special = 1}}, /* 135 Secret Warehouse */
   {7, 1, 2, 0, 0, 0, 0, 1, 1, {0}, {0ull, 0ull, 0ull, 0ull}, {.points = 4}}, /* 136 City Gates */
   {7, 1, 2, 0, 0, 0, 0, 0, 0, {0}, {0ull, 0ull, 0ull, 0ull}, {.points = 4, .grant = 1, .grant_scope = 4, .special = 1}}, /* 137 Customs */
-  {7, 1, 2, 0, 0, 0, 0, 0, 0, {0}, {0ull, 0ull, 0ull, 0ull}, {.coins = 6, .grant = 1, .grant_scope = 4, .special = 1}}, /* 138 Dive */
+  {7, 1, 2, 0, 0, 0, 0, 0, 0, {0}, {0ull, 0ull, 0ull, 0ull}, {.coins = 6, .grant = 1, .grant_scope = 2, .special = 1}}, /* 138 Dive */
   {7, 1, 2, 0, 0, 0, 0, 0, 0, {0}, {0ull, 0ull, 0ull, 0ull}, {.coins = 3, .plunder = 1, .plunder_scope = 4, .special = 1}}, /* 139 Opium Stash */
   {7, 1, 2, 0, 0, 0, 0, 0, 0, {0}, {0ull, 0ull, 0ull, 0ull}, {.points = 2, .plunder = 1, .plunder_scope = 4, .special = 1}}, /* 140 Hideout */
   {7, 1, 2, 0, 0, 0, 0, 0, 0, {0}, {0ull, 0ull, 0ull, 0ull}, {.token = 1, .debt = 1, .debt_scope = 2, .special = 1}}, /* 141 Raider Camp */
@@ -152,7 +152,7 @@ static const Card CARD[CARDS] = {
   {7, 2, 2, 0, 0, 0, 0, 1, 1, {6}, {0ull, 0ull, 0ull, 0ull}, {.points = 2, .cheap = 10, .cheap_units = 99, .special = 1}}, /* 147 Architect Firm */
   {7, 2, 2, 0, 0, 0, 0, 2, 3, {0, 3, 5}, {0ull, 0ull, 0ull, 0ull}, {.points = 6}}, /* 148 Tabularium */
   {7, 2, 2, 0, 0, 0, 0, 0, 3, {1, 2, 6}, {0ull, 0ull, 0ull, 0ull}, {.points = 6, .grant = 2, .grant_scope = 4, .special = 1}}, /* 149 Trade Center */
-  {7, 2, 2, 0, 0, 0, 0, 1, 0, {0}, {0ull, 0ull, 0ull, 0ull}, {.coins = 9, .grant = 2, .grant_scope = 4, .special = 1}}, /* 150 Gambling Den */
+  {7, 2, 2, 0, 0, 0, 0, 1, 0, {0}, {0ull, 0ull, 0ull, 0ull}, {.coins = 9, .grant = 2, .grant_scope = 2, .special = 1}}, /* 150 Gambling Den */
   {7, 2, 2, 0, 0, 0, 0, 0, 1, {6}, {0ull, 0ull, 0ull, 0ull}, {.coins = 4, .plunder = 3, .plunder_scope = 4, .special = 1}}, /* 151 Opium Den */
   {7, 2, 2, 0, 0, 0, 0, 0, 2, {0, 4}, {0ull, 0ull, 0ull, 0ull}, {.points = 3, .plunder = 2, .plunder_scope = 4, .special = 1}}, /* 152 Lair */
   {7, 2, 2, 0, 0, 0, 0, 0, 3, {1, 5, 4}, {0ull, 0ull, 0ull, 0ull}, {.points = 4, .per = 1, .per_what = 5, .per_scope = 4, .special = 1}}, /* 153 Sepulcher */
@@ -254,14 +254,14 @@ static const Project PROJECT[PROJECTS] = {
   {1, 2, 2, 0, 0, {.shields = 1}}, /* Curtain Wall */
   {2, 2, 0, 5, 0, {.coins = 7}}, /* Auction House */
   {2, 3, 3, 0, 0, {.slots = 1, .makes = {15}}}, /* River Port */
-  {2, 3, 6, 0, 0, {.slots = 1, .makes = {112}}}, /* Factory */
+  {2, 3, 1, 0, 0, {.slots = 1, .makes = {112}}}, /* Factory */
   {2, 2, 5, 0, 0, {.token = 5, .special = 1}}, /* Staging Camp */
-  {2, 3, 1, 0, 0, {.tallies = 1, .tally = {{1, 1, 4, 0, 1, 0, 0, 0}}}}, /* Amphitheater */
+  {2, 3, 2, 0, 0, {.tallies = 1, .tally = {{1, 1, 4, 0, 1, 0, 0, 0}}}}, /* Amphitheater */
   {3, 3, 0, 9, 0, {.coins = 15}}, /* Gold Reserves */
   {3, 5, 5, 0, 0, {.token = 5, .cash_defeats = 1, .special = 1}}, /* Military School */
   {3, 5, 3, 0, 0, {.variety = 1, .special = 1}}, /* Archives */
-  {3, 5, 0, 0, 2, {.shields = 3}}, /* Concentric Castle */
-  {3, 6, 4, 0, 0, {.repeat_guild = 1, .special = 1}}, /* Agora */
+  {3, 5, 0, 0, 2, {.shields = 2}}, /* Concentric Castle */
+  {3, 6, 6, 0, 0, {.repeat_guild = 1, .special = 1}}, /* Agora */
 };
 static const Board BOARD[BOARDS][2] = {
   {{0, 8, 3, 0, 0, {0}, {1, 1, 1}, {{0, 0}, {0, 0}, {0, 0}},
@@ -335,11 +335,11 @@ static const Board BOARD[BOARDS][2] = {
     {{10, 0, {0}, {.points = 14}}}}}}, /* The Al-Khazneh of Petra */
   {{2, 2, 3, 0, 0, {0}, {1, 1, 1}, {{0, 0}, {0, 0}, {0, 0}},
    {{{0, 2, {3, 2}, {.points = 3}}},
-    {{0, 3, {0, 0, 6}, {.diplomacy = 1, .points = 2, .special = 1}}},
+    {{0, 3, {0, 0, 6}, {.diplomacy = 1, .points = 4, .special = 1}}},
     {{0, 4, {2, 2, 4, 5}, {.points = 7}}}}},
    {2, 2, 2, 0, 0, {0}, {1, 1}, {{0, 0}, {0, 0}},
-   {{{0, 4, {6, 4, 0, 3}, {.diplomacy = 1, .points = 3, .special = 1}}},
-    {{0, 4, {5, 2, 3, 3}, {.diplomacy = 1, .points = 4, .special = 1}}}}}}, /* The Hagia Sophia of Byzantium */
+   {{{0, 3, {0, 3, 6}, {.diplomacy = 1, .points = 4, .special = 1}}},
+    {{0, 4, {3, 3, 4, 5}, {.diplomacy = 1, .points = 6, .special = 1}}}}}}, /* The Hagia Sophia of Byzantium */
   {{4, 32, 4, 1, 0, {0}, {1, 1, 1, 1}, {{0, 0}, {0, 0}, {0, 0}, {0, 0}},
    {{{0, 2, {0, 0}, {.coins = 8}}},
     {{0, 3, {6, 4, 2}, {.wild = 1, .special = 1}}},
@@ -375,16 +375,16 @@ static const Board BOARD[BOARDS][2] = {
     {{0, 3, {3, 3, 6}, {.coins = 7, .points = 2}}, {0, 3, {3, 3, 6}, {.shields = 1, .points = 2}}},
     {{0, 3, {2, 2, 2}, {.points = 7}}}}},
    {8, 8, 2, 0, 0, {0}, {2, 2}, {{0, 0}, {0, 0}},
-   {{{0, 3, {0, 0, 2}, {.coins = 6, .points = 3}}, {0, 3, {0, 0, 2}, {.shields = 1, .points = 3}}},
-    {{0, 4, {3, 3, 3, 6}, {.shields = 2, .points = 4}}, {0, 4, {0, 0, 0, 5}, {.wild = 1, .points = 4, .special = 1}}}}}}, /* The Harbor of Carthage */
+   {{{0, 4, {3, 3, 3, 6}, {.coins = 7, .points = 4}}, {0, 4, {3, 3, 3, 6}, {.shields = 2}}},
+    {{0, 4, {0, 0, 0, 5}, {.discard = 1, .special = 1}}, {0, 4, {0, 0, 0, 5}, {.wild = 1, .special = 1}}}}}}, /* The Harbor of Carthage */
   {{8, 1, 3, 0, 0, {0}, {1, 3, 1}, {{0, 0}, {0, 0}, {0, 0}},
    {{{0, 2, {1, 3}, {.points = 3}}},
     {{0, 3, {1, 1, 2}, {.pawn = 1, .special = 1}}, {0, 3, {1, 1, 2}, {.pawn = 2, .special = 1}}, {0, 3, {1, 1, 2}, {.pawn = 3, .special = 1}}},
     {{0, 4, {0, 0, 0, 6}, {.points = 7}}}}},
    {8, 1, 3, 0, 0, {0}, {1, 1, 1}, {{0, 0}, {0, 0}, {0, 0}},
-   {{{0, 2, {2, 4}, {.pawn = 1, .points = 2, .special = 1}}},
-    {{0, 3, {3, 3, 5}, {.pawn = 2, .points = 3, .special = 1}}},
-    {{0, 4, {1, 1, 1, 6}, {.pawn = 3, .points = 4, .special = 1}}}}}}, /* The Ziggurat of Ur */
+   {{{0, 2, {1, 4}, {.pawn = 1, .special = 1}}},
+    {{0, 3, {3, 3, 1}, {.pawn = 2, .special = 1}}},
+    {{0, 4, {2, 2, 1, 5}, {.pawn = 3, .special = 1}}}}}}, /* The Ziggurat of Ur */
   {{17, 0, 3, 0, 0, {.harbor = 1, .special = 1}, {1, 1, 1}, {{0, 0}, {0, 0}, {0, 0}},
    {{{0, 2, {2, 0}, {.points = 3}}},
     {{0, 3, {3, 3, 3}, {.coins = 7, .plunder = 2, .plunder_scope = 4, .special = 1}}},

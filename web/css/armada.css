@@ -150,7 +150,7 @@ button.fleet-name:focus-visible {
   height: 1.125rem;
 }
 .next-step .medal {
-  font-size: var(--text-sm);
+  font-size: 1.25rem;
 }
 .step-gives .medal {
   font-size: 1.25rem;

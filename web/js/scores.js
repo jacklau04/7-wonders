@@ -365,7 +365,7 @@ function ratingBoard(s, rows) {
 function standings(s) {
   const [rows, keys] = scoreRows(s);
   const [head, note] = resultText(s, rows);
-  return `<section class="final"><div class="bar"><div><h2>${esc(head)}</h2>${note}<p class="counts">${s.solo ? "Practice game. It does not change your rating." : `${rankedBadge(s.ranked)} ${countsText(s)}`}</p></div><div class="actions">${btn("Watch replay", "replayLog")}${btn("Save log", "saveLog")}${s.watching ? "" : s.me === 0 ? btn("Rematch", "rematch", "primary") : s.players[0].away ? "The host left. Create a new game to play again." : "Waiting for the host to start a rematch"}</div></div>${scoreTable(rows, keys)}${scoreGuide(rows, keys)}${reviewBoard(s)}${tradeBoard(s, rows)}${ratingBoard(s, rows)}</section>`;
+  return `<section class="final"><div class="bar"><div><h2>${esc(head)}</h2>${note}${mySeat(s) < 0 || s.siege ? "" : resultLine(s, rows, mySeat(s))}<p class="counts">${s.solo ? "Practice game. It does not change your rating." : `${rankedBadge(s.ranked)} ${countsText(s)}`}</p></div><div class="actions">${btn("Watch replay", "replayLog")}${btn("Save log", "saveLog")}${s.watching ? "" : s.me === 0 ? btn("Rematch", "rematch", "primary") : s.players[0].away ? "The host left. Create a new game to play again." : "Waiting for the host to start a rematch"}</div></div>${scoreTable(rows, keys)}${scoreGuide(rows, keys)}${reviewBoard(s)}${tradeBoard(s, rows)}${ratingBoard(s, rows)}</section>`;
 }
 function savedScores(r) {
   if (!r.scores.every((p) => p.breakdown)) return "";

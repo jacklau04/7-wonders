@@ -308,6 +308,19 @@ class Content:
                 return c
         raise KeyError(name)
 
+    def restore(self, expansion: str) -> None:
+        """Put the cards, boards and projects of ``expansion`` in the place of those with the same name."""
+        raw = read_expansion(expansion)
+        for kept, specs, build in (
+            (self.cards, raw['cards'], lambda c: build_card(c, c['expansion'])),
+            (self.wonders, raw['wonders'], build_wonder),
+            (self.edifices, raw['edifices'], build_edifice),
+        ):
+            for item in map(build, specs):
+                for k, current in enumerate(kept):
+                    if (current.name, getattr(current, 'side', None)) == (item.name, getattr(item, 'side', None)):
+                        kept[k] = item
+
     def guilds(self) -> List[Card]:
         return [c for c in self.cards if c.guild]
 

@@ -202,6 +202,19 @@ class Consistency(unittest.TestCase):
             self.assertTrue(all(set(m) == {"kind", "seat"} for m in e["moves"]))
             self.assertEqual(table.view(0, {}), Table(room).view(0, {}))
 
+    def test_saved_games_keep_the_values_they_started_with(self):
+        room = dict(seed=3, log=[], pending={}, phase="playing", expansions=["base", "cities", "edifice"],
+                    players=[dict(name=str(i), wonder="", side="A", bot=False) for i in range(4)])
+        for revision, scope, points, shields in ((6, "others", 2, 3), (7, "neighbours", 4, 2)):
+            table = Table(dict(room, rules_revision=revision))
+            content = table.content
+            self.assertEqual(content.card("Dive").effects[1].scope, scope)
+            self.assertIs(table.cards["Dive"], content.card("Dive"))
+            byzantium = content.wonder("The Hagia Sophia of Byzantium", "A")
+            self.assertEqual(byzantium.stages[1].effects[1].points, points)
+            castle = next(e for e in content.edifices if e.name == "Concentric Castle")
+            self.assertEqual(castle.effects[0].shields(), shields)
+
     def test_diplomacy_one_duel_or_none(self):
         self.players[0].diplomacy = 2
         self.players[1].add_card(self.card("Barracks"))

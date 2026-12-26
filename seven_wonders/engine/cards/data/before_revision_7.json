@@ -1,0 +1,362 @@
+{
+  "meta": {
+    "note": "The values that rooms from before rules revision 7 keep."
+  },
+  "cards": [
+    {
+      "name": "Dive",
+      "color": "black",
+      "age": 1,
+      "expansion": "cities",
+      "cost": null,
+      "effects": [
+        {
+          "type": "coins",
+          "amount": 6
+        },
+        {
+          "type": "grant",
+          "amount": 1,
+          "scope": "others"
+        }
+      ]
+    },
+    {
+      "name": "Gambling Den",
+      "color": "black",
+      "age": 2,
+      "expansion": "cities",
+      "cost": {
+        "coins": 1
+      },
+      "effects": [
+        {
+          "type": "coins",
+          "amount": 9
+        },
+        {
+          "type": "grant",
+          "amount": 2,
+          "scope": "others"
+        }
+      ]
+    }
+  ],
+  "wonders": [
+    {
+      "name": "The Hagia Sophia of Byzantium",
+      "expansion": "cities",
+      "side": "A",
+      "starting_resource": "stone",
+      "stages": [
+        {
+          "cost": {
+            "resources": {
+              "ore": 1,
+              "bricks": 1
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 3
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "wood": 2,
+              "paper": 1
+            }
+          },
+          "effects": [
+            {
+              "type": "diplomacy",
+              "count": 1
+            },
+            {
+              "type": "victory_points",
+              "points": 2
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "bricks": 2,
+              "glass": 1,
+              "linen": 1
+            }
+          },
+          "effects": [
+            {
+              "type": "victory_points",
+              "points": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The Hagia Sophia of Byzantium",
+      "expansion": "cities",
+      "side": "B",
+      "starting_resource": "stone",
+      "stages": [
+        {
+          "cost": {
+            "resources": {
+              "paper": 1,
+              "glass": 1,
+              "wood": 1,
+              "ore": 1
+            }
+          },
+          "effects": [
+            {
+              "type": "diplomacy",
+              "count": 1
+            },
+            {
+              "type": "victory_points",
+              "points": 3
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "linen": 1,
+              "bricks": 1,
+              "ore": 2
+            }
+          },
+          "effects": [
+            {
+              "type": "diplomacy",
+              "count": 1
+            },
+            {
+              "type": "victory_points",
+              "points": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The Harbor of Carthage",
+      "side": "B",
+      "starting_resource": "ore",
+      "stages": [
+        {
+          "cost": {
+            "resources": {
+              "wood": 2,
+              "bricks": 1
+            }
+          },
+          "choices": [
+            {
+              "effects": [
+                {
+                  "type": "coins",
+                  "amount": 6
+                },
+                {
+                  "type": "victory_points",
+                  "points": 3
+                }
+              ]
+            },
+            {
+              "effects": [
+                {
+                  "type": "military",
+                  "shields": 1
+                },
+                {
+                  "type": "victory_points",
+                  "points": 3
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "choices": [
+            {
+              "cost": {
+                "resources": {
+                  "ore": 3,
+                  "paper": 1
+                }
+              },
+              "effects": [
+                {
+                  "type": "military",
+                  "shields": 2
+                },
+                {
+                  "type": "victory_points",
+                  "points": 4
+                }
+              ]
+            },
+            {
+              "cost": {
+                "resources": {
+                  "wood": 3,
+                  "linen": 1
+                }
+              },
+              "effects": [
+                {
+                  "type": "science_wild",
+                  "count": 1,
+                  "description": "any science symbol at the end"
+                },
+                {
+                  "type": "victory_points",
+                  "points": 4
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The Ziggurat of Ur",
+      "side": "B",
+      "starting_resource": "wood",
+      "stages": [
+        {
+          "cost": {
+            "resources": {
+              "bricks": 1,
+              "glass": 1
+            }
+          },
+          "effects": [
+            {
+              "type": "participation_pawn",
+              "age": 1,
+              "description": "Age I participation pawn"
+            },
+            {
+              "type": "victory_points",
+              "points": 2
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "ore": 2,
+              "linen": 1
+            }
+          },
+          "effects": [
+            {
+              "type": "participation_pawn",
+              "age": 2,
+              "description": "Age II participation pawn"
+            },
+            {
+              "type": "victory_points",
+              "points": 3
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "stone": 3,
+              "paper": 1
+            }
+          },
+          "effects": [
+            {
+              "type": "participation_pawn",
+              "age": 3,
+              "description": "Age III participation pawn"
+            },
+            {
+              "type": "victory_points",
+              "points": 4
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "edifices": [
+    {
+      "name": "Factory",
+      "age": 2,
+      "cost": 3,
+      "effects": [
+        {
+          "type": "production",
+          "choice": [
+            "glass",
+            "paper",
+            "linen"
+          ]
+        }
+      ],
+      "penalty": {
+        "color": "green"
+      }
+    },
+    {
+      "name": "Amphitheater",
+      "age": 2,
+      "cost": 3,
+      "effects": [
+        {
+          "type": "tally",
+          "what": "colors",
+          "colors": [
+            "blue"
+          ],
+          "scope": "self",
+          "vp_each": 1
+        }
+      ],
+      "penalty": {
+        "color": "brown"
+      }
+    },
+    {
+      "name": "Concentric Castle",
+      "age": 3,
+      "cost": 5,
+      "effects": [
+        {
+          "type": "military",
+          "shields": 3
+        }
+      ],
+      "penalty": {
+        "tokens": 2
+      }
+    },
+    {
+      "name": "Agora",
+      "age": 3,
+      "cost": 6,
+      "effects": [
+        {
+          "type": "repeat_guild",
+          "description": "score one of your purple cards a second time"
+        }
+      ],
+      "penalty": {
+        "color": "yellow"
+      }
+    }
+  ]
+}

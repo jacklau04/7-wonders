@@ -70,6 +70,7 @@ class Player:
         self.chooses_war = False  # Cédrick & Thomas, recruited this Age
         self.pending_entombs = 0  # Abu Simbel: recruited leaders still to entomb
         self.discard_build_priorities: List[int] = []  # one per owed discard build (FAQ order)
+        self._powers: set = set()  # the copied leaders that work by name
         self.copied_leaders: List[Card] = []  # Courtesans' Guild: copied (not owned) leaders
         self.pawns: Counter = Counter()  # Edifice: participation pawns by Age
         self.joined: set = set()  # Edifice: Ages whose project was joined with a Wonder stage
@@ -84,6 +85,10 @@ class Player:
     # -- construction ------------------------------------------------------
     def has(self, name: str) -> bool:
         return name in self._names
+
+    def leads(self, name: str) -> bool:
+        """Whether a leader's power works here: recruited, or copied with the Courtesans' Guild."""
+        return name in self._names or name in self._powers
 
     def add_card(self, card: Card) -> None:
         self.cards.append(card)
@@ -151,9 +156,11 @@ class Player:
         return options[0][1] if options else None
 
     # -- effect aggregation ------------------------------------------------
-    def add_copied_leader(self, card: Card) -> None:
+    def add_copied_leader(self, card: Card, by_name: bool = True) -> None:
         """Courtesans' Guild: gain a neighbour leader's powers without owning the card."""
         self.copied_leaders.append(card)
+        if by_name:
+            self._powers.add(card.name)
         self._cache.clear()
         self.version += 1
 

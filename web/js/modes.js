@@ -126,7 +126,7 @@ function coachReasons(s, move) {
   }
   if (move.kind === "wonder") {
     const stage = me.board.stages[move.stage - 1];
-    if (stage) out.push(`Stage ${move.stage} gives ${esc(stageText(stage)[1])}.`);
+    if (stage) out.push(`Stage ${move.stage}: ${esc(stageText(stage)[1])}.`);
   }
   if (s.turn < handSize(s.expansions) - 1 && next !== mateOf(s, s.me)) {
     if (card?.color === "green" && wants(next, "green", 2)) out.push(`Keeps it from ${esc(s.cities[next].name)}, who gets this hand next and collects science.`);

@@ -58,7 +58,7 @@ The files in `seven_wonders/`:
 | [accounts.py](../seven_wonders/accounts.py) | Sign-up, sessions, who is online and chat. Also a command to reset passwords |
 | [agents.py](../seven_wonders/agents.py) | Seats for AI agents, over web requests and MCP |
 | [arena.py](../seven_wonders/arena.py) | The leaderboard of networks that people trained: checks, games and ratings |
-| [review.py](../seven_wonders/review.py) | Plays the doubtful turns of a finished game to the end, in its own process |
+| [review.py](../seven_wonders/review.py) | Counts the habits of a finished game, finds the doubtful turns and plays them to the end in its own process |
 | [expert.py](../seven_wonders/expert.py) | Plays the trained network, `expert.bin`, and gives the coach's advice |
 
 ## The browser files

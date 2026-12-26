@@ -133,6 +133,12 @@ static Seat *city(Game *g, int i) {
   return p;
 }
 const Seat *seat_at(Game *g, int i) { return city(g, i); }
+/* A Leader's power, recruited or copied with the Courtesans Guild. */
+static int led_by(const Seat *p, int c) {
+  for (int k = 0; k < p->copies; k++) if (p->copied[k] == c) return 1;
+  return in(p->has, c);
+}
+
 static void add_card(Seat *p, int c) { p->card[p->cards++] = (uint8_t)c, put(p->has, c), p->stale = 1; }
 static void remove_card(Seat *p, int c) {
   drop(p->card, &p->cards, c);
@@ -263,7 +269,7 @@ static Price trade(Game *g, int i, const uint8_t *needs, int units, int waivers,
   /* Catan's harbor swaps two equal resources for any one, so each such pair is one more way to pay. */
   uint8_t pair[SLOTS * SLOTS / 2][2];
   int pairs = 0, any = s.slots;
-  if (p->harbor && !cities) {
+  if (p->harbor) {
     for (int a = 0; a < p->sells; a++)
       for (int b = a; b < p->sells; b++)
         if ((p->sell_slot[a] & p->sell_slot[b]) && (a != b || p->sell_many[a] > 1)) pair[pairs][0] = p->sell_slot[a], pair[pairs++][1] = p->sell_slot[b];
@@ -460,7 +466,7 @@ static int free_build(Game *g, int i, int c, const Price *pay) {
   if (in(p->has, c) || color == WHITE || tax > p->coins) return 0;
   if ((g->options & TEAMS) && chained(g, i, c)) return 0;
   if (p->olympia && olympia(g, p, c)) return 1;
-  if (color == BLACK && !p->free_used && in(p->has, C_CALIGULA)) return 1;
+  if (color == BLACK && !p->free_used && led_by(p, C_CALIGULA)) return 1;
   if (p->free_builds <= p->free_used) return 0;
   return pay->cost < 0 || pay->cost > tax;
 }
@@ -585,7 +591,7 @@ static int tally(Game *g, int i, const Tally *t) {
 static void gain(Game *g, int i, int amount) {
   Seat *p = &g->seat[i];
   const int stamp = (g->age * 16 + g->turn) * 32 + g->mode + 1;
-  if (amount && p->bonus_stamp != stamp && in(p->has, C_BERENICE)) amount++, p->bonus_stamp = stamp;
+  if (amount && p->bonus_stamp != stamp && led_by(p, C_BERENICE)) amount++, p->bonus_stamp = stamp;
   p->coins = (int16_t)(p->coins + amount);
 }
 static int income(Game *g, int i, const Fx *f) {
@@ -594,6 +600,12 @@ static int income(Game *g, int i, const Fx *f) {
   return sum;
 }
 static void queue(Game *g, int i, const Fx *f, int plunder) { g->pend[g->pending++] = (Pending){f, (uint8_t)i, (uint8_t)plunder}; }
+/* What some Leaders do at once, recruited or copied. */
+static void lead(Game *g, int i, int c) {
+  if (c == C_NITOCRIS) g->seat[i].token[g->age]++, gain(g, i, city(g, i)->nero);
+  if (c == C_TELESILLA) g->telesilla = i + 1;
+  if (c == C_ARSINOE) queue(g, i, 0, g->age);
+}
 
 static void advance(Game *g, int i, int track) {
   Seat *p = city(g, i);
@@ -659,7 +671,7 @@ static void build_stage(Game *g, int i, int option, int under, const Price *pay)
   const Stage *stage = stage_option(p, option, &s, &f);
   p->stage_slot[p->stages] = (uint8_t)s, p->stage_form[p->stages] = (uint8_t)f, p->under[p->stages++] = CARD[under].color;
   p->built |= (uint8_t)(1 << s), p->stale = 1;
-  if (in(p->has, C_OCTAVIA)) gain(g, i, 2), queue(g, i, 0, 1);
+  if (led_by(p, C_OCTAVIA)) gain(g, i, 2), queue(g, i, 0, 1);
   if (city(g, i)->fleet_power & 16) p->wave[p->waves++] = 1;
   activate(g, i, &stage->fx, p->board->copy[s][0] ? COPIED_STAGE : OWN_STAGE);
   build_income(g, i, -1, 0, pay);
@@ -754,9 +766,7 @@ static void resolve(Game *g, int seats, int gift) {
       const int chain = chained(g, i, c);
       pay_for(g, i, &pay[i]);
       add_card(p, c);
-      if (c == C_NITOCRIS) p->token[g->age]++, gain(g, i, city(g, i)->nero);
-      if (c == C_TELESILLA) g->telesilla = i + 1;
-      if (c == C_ARSINOE) queue(g, i, 0, g->age);
+      lead(g, i, c);
       activate(g, i, &CARD[c].fx, c == C_SOLOMON ? -2 : FROM_CARD);
       build_income(g, i, color, chain, &pay[i]);
       if (CARD[c].fx.stevie) build_stage(g, i, a->option, c, &pay[i]);
@@ -826,7 +836,7 @@ static void conflict(Game *g) {
       if (i != j) fights[i][j] = fights[j][i] = 1;
     }
   for (int i = 0; i < g->n; i++)
-    EACH(j, g->seat[i].boarded) if (i != j && !fights[i][j]) fights[i][j] = fights[j][i] = 1;
+    EACH(j, g->seat[i].boarded) if (i != j) fights[i][j]++, fights[j][i] = fights[i][j]; /* neighbors by diplomacy fight twice */
   for (int i = 0; i < g->n; i++)
     for (int j = 0; j < g->n; j++) {
       const int tokens = fights[i][j];
@@ -1026,6 +1036,7 @@ static int powers(Game *g, Frame *f) {
         g->asked = (uint8_t)(1 << f->a), ask(g, COPY_LEADER);
         STOP(4);
         ME->copied[ME->copies++] = g->answer[f->a].card, ME->stale = 1;
+        lead(g, f->a, g->answer[f->a].card);
         activate(g, f->a, &CARD[g->answer[f->a].card].fx, FROM_COPY);
         if (CARD[g->answer[f->a].card].fx.stevie) {
           nobody(g), g->given = 0;
@@ -1367,7 +1378,7 @@ static int science(Game *g, int i, Symbols s, int majorities) {
         if (c->color == GREEN && c->fx.science) pool[c->fx.science - 1]++;
       }
     }
-  const int set = 7 + p->set_bonus, swaps = in(p->has, C_AGANICE), doubles = in(p->has, C_ENHEDUANNA) && (s.n[0] || s.n[1] || s.n[2] || s.wild || p->copy_science);
+  const int set = 7 + p->set_bonus, swaps = led_by(p, C_AGANICE), doubles = led_by(p, C_ENHEDUANNA) && (s.n[0] || s.n[1] || s.n[2] || s.wild || p->copy_science);
   for (int out = -1; out < (swaps ? 3 : 0); out++) {
     Symbols one = s;
     if (out >= 0) {
@@ -1455,17 +1466,17 @@ void score(Game *g, int i, int out[COLUMNS]) {
     out[EDIFICES] += best_guilds(g, i, guild, guilds, p->repeat_guild, &s);
   }
   out[SCIENCE] = science(g, i, s, p->majority);
-  if (p->color[WHITE]) {
+  if (p->color[WHITE] || p->copies) {
     static const struct { uint8_t card, color; } MOST[4] = {{C_CORNELIA, YELLOW}, {C_THEANO, GREEN}, {C_EURYPYLE, RED}, {C_PHRYNE, BLUE}};
     const Seat *l = city(g, L(i)), *r = city(g, R(i));
-    if (in(p->has, C_GORGO)) out[LEADER] += p->token[1] / 2 + 3 * (p->token[2] / 2) + 5 * (p->token[3] / 2);
-    if (in(p->has, C_AGRIPPINA) && p->color[WHITE] == 1) out[LEADER] += 7;
-    if (in(p->has, C_CYNISCA) && !p->token[0]) out[LEADER] += 6;
+    if (led_by(p, C_GORGO)) out[LEADER] += p->token[1] / 2 + 3 * (p->token[2] / 2) + 5 * (p->token[3] / 2);
+    if (led_by(p, C_AGRIPPINA) && p->color[WHITE] == in(p->has, C_AGRIPPINA)) out[LEADER] += 7;
+    if (led_by(p, C_CYNISCA) && !p->token[0]) out[LEADER] += 6;
     for (int k = 0; k < 4; k++) {
       const int c = MOST[k].color;
-      if (in(p->has, MOST[k].card) && p->color[c] > l->color[c] && p->color[c] > r->color[c]) out[LEADER] += 5;
+      if (led_by(p, MOST[k].card) && p->color[c] > l->color[c] && p->color[c] > r->color[c]) out[LEADER] += 5;
     }
-    if (in(p->has, C_MAKEDA) && p->coins > l->coins && p->coins > r->coins) out[LEADER] += 5;
+    if (led_by(p, C_MAKEDA) && p->coins > l->coins && p->coins > r->coins) out[LEADER] += 5;
   }
   for (int k = 0; k < TOTAL; k++) out[TOTAL] += out[k];
 }

@@ -214,7 +214,7 @@ void look(Game *g, int seat, const int *total, const Move *move, const Price *pr
   if (g->age) x[g->age - 1] = 1;
   x += 3, x[g->turn] = 1, x += 8, x[n - 3] = 1, x += 5;
   for (int k = 0; k < 7; k++) *x++ = g->modules >> k & 1;
-  *x++ = (g->options & TEAMS) != 0, *x++ = (g->options & TEAMS) && !(seat & 1), *x++ = (float)me->loss / 10; /* the partner is to the left or right */
+  *x++ = (g->options & TEAMS) != 0, *x++ = (g->options & TEAMS) && !(seat & 1), *x++ = g->ask == LOSS ? (float)me->loss / 10 : 0; /* the partner is to the left or right */
   for (int k = 0; k < 25; k++) *x++ = g->tiles >> k & 1;
   for (int k = 0; k < me->tiles; k++) x[me->tile[k]] = 1;
   x += 25;

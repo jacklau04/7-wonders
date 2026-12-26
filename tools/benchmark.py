@@ -23,6 +23,7 @@ ROOT = Path(__file__).parent.parent
 sys.path[:0] = [str(ROOT)]
 from seven_wonders import arena  # noqa: E402
 from seven_wonders.expert import MODULES, WEIGHTS  # noqa: E402
+from seven_wonders.review import habits  # noqa: E402
 
 LEVELS = ("neural", "adaptive", "greedy", "random")
 
@@ -36,6 +37,8 @@ def game(seed):
         dict(level=level, wonder=p.wonder.name, side=p.wonder.side, coins=p.coins, **table.env.game.score(i).as_dict())
         for i, (level, p) in enumerate(zip(levels, table.env.game.players))
     ]
+    for seat, did in zip(seats, habits(table.review([]))):
+        seat["habits"] = [did["sold"], did["chains"], did["trade"], *did["ages"][1:]]
     return dict(mixed=mixed, expansions=expansions, seats=seats)
 
 
@@ -71,13 +74,19 @@ def ahead(pairs):
     return {name: [n, round(100 * won[name] / n, 1)] for name, n in met.items()}
 
 
+def typical(games):
+    """What the Hard bot and the Expert do at tables of all levels: the averages of ``habits``, with Ages II and III."""
+    seats = [s for g in games if g["mixed"] for s in g["seats"]]
+    return {level: [round(mean(v), 1) for v in zip(*(s["habits"] for s in seats if s["level"] == level))] for level in ("adaptive", "neural")}
+
+
 def summary(games):
     """What one kind of game shows: base games or games with every expansion."""
     mixed, expert = [g["seats"] for g in games if g["mixed"]], [g["seats"] for g in games if not g["mixed"]]
     points = {level: [s["total"] for seats in mixed for s in seats if s["level"] == level] for level in LEVELS}
     winners = [max(seats, key=reached) for seats in expert]
     others = [s for seats, winner in zip(expert, winners) for s in seats if s is not winner]
-    sources = [k for k in winners[0] if k not in ("level", "wonder", "side", "coins", "total")]
+    sources = [k for k in winners[0] if k not in ("level", "wonder", "side", "coins", "total", "habits")]
     boards = ahead(((a["wonder"], a["side"]), a, b) for seats in expert for a, b in permutations(seats, 2))
     return dict(
         games=len(games),
@@ -98,6 +107,11 @@ def benchmark(games):
         games=len(games),
         points=[round(x, 2) for x in least_squares(
             [features(g["expansions"], len(g["seats"]), arena.BOT_RATINGS[s["level"]]) for g, s in seats], [s["total"] for _, s in seats])],
+        habits=dict(
+            base=typical([g for g in games if not g["expansions"]]),
+            some=typical([g for g in games if 0 < len(g["expansions"]) < len(MODULES)]),
+            all=typical([g for g in games if len(g["expansions"]) == len(MODULES)]),
+        ),
         base=summary([g for g in games if not g["expansions"]]),
         all=summary([g for g in games if len(g["expansions"]) == len(MODULES)]),
     )

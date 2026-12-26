@@ -714,6 +714,9 @@ document.addEventListener("click", async (e) => {
     case "reviewSeat":
     case "reviewRival":
       return chooseReview(cmd, +arg);
+    case "lately":
+      latelyKind = arg;
+      return redraw(el, drawLately);
     case "checkChoices":
       return checkChoices();
     case "branch":

@@ -125,7 +125,7 @@
             },
             {
               "type": "victory_points",
-              "points": 2
+              "points": 4
             }
           ]
         },
@@ -155,29 +155,9 @@
         {
           "cost": {
             "resources": {
-              "paper": 1,
-              "glass": 1,
               "wood": 1,
-              "ore": 1
-            }
-          },
-          "effects": [
-            {
-              "type": "diplomacy",
-              "count": 1
-            },
-            {
-              "type": "victory_points",
-              "points": 3
-            }
-          ]
-        },
-        {
-          "cost": {
-            "resources": {
-              "linen": 1,
-              "bricks": 1,
-              "ore": 2
+              "ore": 1,
+              "paper": 1
             }
           },
           "effects": [
@@ -188,6 +168,25 @@
             {
               "type": "victory_points",
               "points": 4
+            }
+          ]
+        },
+        {
+          "cost": {
+            "resources": {
+              "ore": 2,
+              "glass": 1,
+              "linen": 1
+            }
+          },
+          "effects": [
+            {
+              "type": "diplomacy",
+              "count": 1
+            },
+            {
+              "type": "victory_points",
+              "points": 6
             }
           ]
         }
@@ -308,7 +307,7 @@
         {
           "type": "grant",
           "amount": 1,
-          "scope": "others"
+          "scope": "neighbours"
         }
       ]
     },
@@ -539,7 +538,7 @@
         {
           "type": "grant",
           "amount": 2,
-          "scope": "others"
+          "scope": "neighbours"
         }
       ]
     },

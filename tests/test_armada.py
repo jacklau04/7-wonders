@@ -229,6 +229,14 @@ class IslandsAndWar(unittest.TestCase):
         self.assertEqual(g.conflicts[-1]["boardings"], [(0, 3)])
         self.assertEqual(g.players[3].tokens, [-1])
 
+    def test_a_boarding_counts_even_between_neighbors_by_diplomacy(self):
+        g = game(4)
+        g.players[1].add_card(CONTENT.card("Press"))
+        play(g, {0: build("Pontoon")})
+        g.players[3].diplomacy = 1  # seats 0 and 2 now meet around the diplomat too
+        g.resolve_conflict(1)
+        self.assertEqual(g.players[2].tokens, [-1, -1])
+
 
 class AtTheTable(unittest.TestCase):
     def room(self, seed, *expansions):

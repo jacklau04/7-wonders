@@ -144,9 +144,10 @@ class Table(Session):
         self.networks = {}  # seats where another trained network than the Expert plays
         self.expert = room.get("expert", True)
         self.bonus = room.get("bonus", True)
-        revision = room.setdefault("rules_revision", 1 if room["log"] else 6)
+        revision = room.setdefault("rules_revision", 1 if room["log"] else 7)
         self.later_promos = revision >= 5
         self.early_shipyards = revision < 6
+        self.old_prints = revision < 7
         self.old_pool = revision < 4 and "wonderpack" not in room["expansions"]
         bots = ["adaptive" if expert_bot(p) else p.get("strategy", "adaptive") for p in self.seats]
         super().__init__(bots, room["seed"], room["expansions"])
@@ -156,6 +157,7 @@ class Table(Session):
         self.env.game.revised_effects = revision >= 4
         self.env.game.return_unused_leaders = revision >= 4
         self.env.game.current_chains = revision >= 4
+        self.env.game.copies_by_name = self.env.game.boards_diplomats = revision >= 7
         self.env.game.pass_leaders_right = revision >= 4
         self.env.game.teams = room.get("teams", False)
         self.env.game.set_variants(room.get("variants", []), room["seed"])
@@ -175,6 +177,9 @@ class Table(Session):
         # Session calls this after loading fresh content and before it
         # deals either the drafting hands or the Rome reserve.
         self.content.early_shipyards = self.early_shipyards
+        if self.old_prints:
+            self.content.restore("before_revision_7")
+            self.cards = {c.name: c for c in self.content.cards}
         if not (self.expert and self.bonus and self.later_promos):
             self.content.cards = [
                 c

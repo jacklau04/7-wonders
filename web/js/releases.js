@@ -2,6 +2,24 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.42.0",
+    date: "2026-12-26T09:36:37-05:00",
+    title: "A review that says what to work on, and corrected cards",
+    notes: [
+      "The review after a game now starts with a summary: where the points came from or went, in which Age, what went well and one thing to work on next.",
+      "Habits is new. It compares the cards you sold, your free cards, your trade and your points in Ages II and III with what the Expert bot reaches.",
+      "The review shows at once up to three turns where the Expert bot would have chosen another card, and why. Check my choices still finds out what they cost you.",
+      "A chart shows everyone's points through the game. Select a moment to open it in the replay.",
+      "My games → How you play shows the averages of your latest games, so you can see what is typical for you.",
+      "Corrected to match the printed game: Dive and Gambling Den pay only your two neighbors. Byzantium, the Night sides of Carthage and Ur, and the Edifice projects Factory, Amphitheater, Agora and Concentric Castle have their printed costs, points and penalties. Games that already started keep the old values.",
+      "A Leader copied with the Courtesans Guild now always works, also Leaders such as Gorgo, Berenice and Nitocris.",
+      "A boarding now always adds a fight, also when Diplomacy makes the two players neighbors. Catan's harbor also works beside a Clandestine Wharf or the Smugglers Cache.",
+      "The price in coins on a card no longer covers the picture, and small coin numbers are larger.",
+      "On a phone, your own column stays in view in the final table, and the players come before the options in the waiting room.",
+      "The videos about Armada, Edifice, scoring and the game table are up to date.",
+    ],
+  },
+  {
     version: "1.41.1",
     date: "2026-12-26T01:50:59-05:00",
     title: "Clearer waiting room and final table",
