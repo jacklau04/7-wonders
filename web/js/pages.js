@@ -65,7 +65,7 @@ function records() {
       ? `Games since ${new Date(since * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
       : "",
     networks
-      ? btn("Send your network", "sendNetwork", "primary")
+      ? btn("Send your agent", "sendNetwork", "primary")
       : page === "ranks" && hub.admin
       ? `<div class="actions">${btn("Create ranked game", "rankedGame", "primary")}${since ? btn("Count all games", "allRanks", "admin-only") : ""}${btn("Reset", "resetRanks", "admin-only", !hub.leaders.length)}</div>`
       : page === "ranks"

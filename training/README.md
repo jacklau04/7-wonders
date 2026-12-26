@@ -87,7 +87,7 @@ The first player sits at every table and the others fill the rest. [play_agent.p
 
 Every copy of the game has a leaderboard. If a friend runs one, use theirs. To run your own, start the game in the main folder with `python3 -m seven_wonders` and open <http://127.0.0.1:4173>. [Hosting](../docs/hosting.md) explains how others can join.
 
-There, open **Train an AI**, choose the file and give it a name. It appears under **Leaderboard → Neural networks**, where anyone can also play against it. You can have three networks there.
+There, open **Train an AI**, choose the file and give it a name. It appears under **Leaderboard → Agents**, where anyone can also play against it. You can have three networks there.
 
 - Any method is welcome. The site takes the files that `save_network`, `train` and `learn.py` write.
 - A network that started from the Expert is welcome too, but the leaderboard says so.

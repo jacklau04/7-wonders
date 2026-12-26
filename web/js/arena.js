@@ -1,15 +1,15 @@
-// The leaderboard of neural networks, and the form that sends one there.
+// The leaderboard of agents, which are neural networks that people trained, and the form that sends one there.
 let ranking = "players",
   arena = null,
   picked = null; // the chosen file. It stays when the page is drawn again.
 const meter = (percent) => `<span class="meter"><i><b style="width:${percent}%"></b></i>${percent}%</span>`;
 const rankingTabs = () =>
-  `<div class="ranking-tabs">${choices("ranking", { players: "Players", networks: "Neural networks" }, ranking, "Leaderboard")}</div>`;
+  `<div class="ranking-tabs">${choices("ranking", { players: "Humans", networks: "Agents" }, ranking, "Leaderboard")}</div>`;
 
 function networkForm() {
   return `<form id="network-form"><label class="drop"><input class="sr" type="file" accept=".net,.bin"><b></b><span></span></label>
  <label>Name on the leaderboard<input name="name" required minlength="2" maxlength="24" autocomplete="off" placeholder="Such as Rhodes Runner"></label>
- <button class="primary wide">Send your network</button><div class="error" role="alert"></div></form>`;
+ <button class="primary wide">Send your agent</button><div class="error" role="alert"></div></form>`;
 }
 function watchNetworkForm() {
   const form = $("#network-form"),
@@ -17,7 +17,7 @@ function watchNetworkForm() {
     input = drop.querySelector("input"),
     error = form.querySelector(".error");
   const show = () => {
-    drop.querySelector("b").textContent = picked ? picked.name : "Choose your network, or drop it here";
+    drop.querySelector("b").textContent = picked ? picked.name : "Choose your agent, or drop it here";
     drop.querySelector("span").textContent = picked ? `${(picked.size / 1e6).toFixed(1)} MB · Choose another` : "The file my.net";
     drop.classList.toggle("ready", !!picked);
   };
@@ -66,13 +66,13 @@ function watchNetworkForm() {
         if (page !== "train") return;
         ranking = "networks";
         go("ranks");
-        return notify("Your network is in. Its games start now.");
+        return notify("Your agent is in. Its games start now.");
       }
     } catch {
       error.textContent = "The file could not be sent. Choose it again and try once more.";
     }
     button.disabled = false;
-    button.textContent = "Send your network";
+    button.textContent = "Send your agent";
   };
 }
 
@@ -88,9 +88,9 @@ async function loadArena(change) {
   }
 }
 const ratingSteps = () => [
-  ["Random games", `Each network plays at least ${arena.target} games. Chance decides the opponents, seats, Wonders, cards and expansions. The Expert bot is at every table.`],
-  ["Who finishes ahead", "Only the order at the end counts, not the points. The Expert always has 2000. A network with 2400 finishes ahead of it 10 times out of 11."],
-  ["How sure it is", "The true strength is almost always within the ±. If two networks are closer than that, treat them as equal. Select Details to see how they did against each other."],
+  ["Random games", `Each agent plays at least ${arena.target} games. Chance decides the opponents, seats, Wonders, cards and expansions. The Expert bot is at every table.`],
+  ["Who finishes ahead", "Only the order at the end counts, not the points. The Expert always has 2000. An agent with 2400 finishes ahead of it 10 times out of 11."],
+  ["How sure it is", "The true strength is almost always within the ±. If two agents are closer than that, treat them as equal. Select Details to see how they did against each other."],
 ];
 function showArena() {
   if (!arena) {
@@ -106,8 +106,8 @@ function showArena() {
  <td>${n.ahead == null ? "–" : meter(n.ahead)}</td>
  <td>${n.bot ? "–" : n.games < arena.target ? `${n.games} of ${arena.target}` : n.games}</td>
  <td><div>${btn("Details", "network:" + n.id)}${n.bot ? "" : btn("Play", "playNetwork:" + n.id)}</div></td></tr>`;
-  main.innerHTML += `${people.length ? "" : '<div class="empty">No one has sent a network yet. Yours can be the first.</div>'}
- <div class="scroll"><table class="ranks networks"><thead><tr><th>#</th><th>Network</th><th>Rating</th><th>Ahead of the Expert</th><th>Games</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${map(arena.networks, row)}</tbody></table></div>
+  main.innerHTML += `${people.length ? "" : '<div class="empty">No one has sent an agent yet. Yours can be the first.</div>'}
+ <div class="scroll"><table class="ranks networks"><thead><tr><th>#</th><th>Agent</th><th>Rating</th><th>Ahead of the Expert</th><th>Games</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${map(arena.networks, row)}</tbody></table></div>
  ${ratingGuide(ratingSteps())}
  ${arena.matches.length ? `<h2>Latest games</h2>${matchList(arena.matches)}` : ""}`;
 }

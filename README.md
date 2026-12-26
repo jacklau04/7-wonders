@@ -54,7 +54,7 @@ Or use your own method, with numpy, PyTorch, Gymnasium or PettingZoo. The [train
 
 **Compare networks.** Every copy of the game has a leaderboard. Start the game, open **Train an AI** and send your file. It plays at least 400 games against the bots and the networks of your friends. You see its rating, the kinds of game it is good at, and whether your new version is really better.
 
-![The leaderboard of networks](docs/images/arena.jpg)
+![The leaderboard of agents](docs/images/arena.jpg)
 
 ## Guides
 

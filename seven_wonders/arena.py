@@ -105,7 +105,7 @@ def submit(db, folder, user, name, data):
     """Add someone's network, or bring back one that they withdrew. Its games start soon after."""
     name = " ".join(str(name).split())
     if not re.fullmatch(r"[\w .-]{2,24}", name):
-        raise ValueError("Name your network with 2–24 letters, numbers, spaces, dots, underscores or dashes.")
+        raise ValueError("Name your agent with 2–24 letters, numbers, spaces, dots, underscores or dashes.")
     hidden, digest = inspect(data), hashlib.sha256(data).hexdigest()
     if digest == hashlib.sha256(neural.WEIGHTS.read_bytes()).hexdigest():
         raise ValueError("This is the Expert bot itself. Train it further, then send your own version.")
@@ -113,16 +113,16 @@ def submit(db, folder, user, name, data):
     now = int(time.time())
     known = db.execute("SELECT * FROM networks WHERE digest=?", (digest,)).fetchone()
     if known and (known["active"] or known["uid"] != user["id"]):
-        raise ValueError("This network is already here." if known["active"] else "Someone else sent this network before.")
+        raise ValueError("This agent is already here." if known["active"] else "Someone else sent this agent before.")
     active = db.execute("SELECT uid, name FROM networks WHERE active AND id>0").fetchall()
     if sum(n["uid"] == user["id"] for n in active) >= EACH:
-        raise ValueError(f"You have {EACH} networks here. Withdraw one first.")
+        raise ValueError(f"You have {EACH} agents here. Withdraw one first.")
     if len(active) >= MOST:
         raise ValueError("The arena is full.")
     if any(n["name"].casefold() == name.casefold() for n in active) or name.casefold() in [n.casefold() for n, _ in BOTS.values()]:
-        raise ValueError("Another network has that name.")
+        raise ValueError("Another agent has that name.")
     if db.execute("SELECT count(*) FROM networks WHERE uid=? AND sent>?", (user["id"], now - 86400)).fetchone()[0] >= SENT_A_DAY:
-        raise ValueError(f"You can send {SENT_A_DAY} networks a day. Try again tomorrow.")
+        raise ValueError(f"You can send {SENT_A_DAY} agents a day. Try again tomorrow.")
     if known:
         number = known["id"]
         db.execute("UPDATE networks SET name=?, sent=?, active=1 WHERE id=?", (name, now, number))
@@ -140,7 +140,7 @@ def withdraw(db, folder, user, number):
     """Take a network off the board and delete its file. Its results stay, because they also rate the others."""
     row = db.execute("SELECT uid FROM networks WHERE id=? AND id>0 AND active", (number,)).fetchone() if type(number) is int else None
     if not row or not (row["uid"] == user["id"] or user["admin"]):
-        raise ValueError("This network is not yours or is no longer here.")
+        raise ValueError("This agent is not yours or is no longer here.")
     db.execute("UPDATE networks SET active=0 WHERE id=?", (number,))
     weights(folder, number).unlink(missing_ok=True)
 
@@ -148,7 +148,7 @@ def withdraw(db, folder, user, number):
 def name_of(db, number):
     row = db.execute("SELECT name FROM networks WHERE id=? AND id>0 AND active", (number,)).fetchone() if type(number) is int else None
     if not row:
-        raise ValueError("This network is no longer here.")
+        raise ValueError("This agent is no longer here.")
     return row["name"]
 
 
@@ -216,7 +216,7 @@ def profile(db, user, number):
     """How one network, or a built-in bot, does against each of the others and in each kind of game."""
     row = db.execute("SELECT id,name,uid FROM networks WHERE id=? AND active", (number,)).fetchone() if type(number) is int else None
     if not row:
-        raise ValueError("This network is no longer here.")
+        raise ValueError("This agent is no longer here.")
     against = []
     for a, b, games, ahead in db.execute("SELECT a,b,games,ahead FROM network_pairs WHERE a=? OR b=?", (number, number)):
         other = db.execute("SELECT name,rating FROM networks WHERE id=? AND active", (b if a == number else a,)).fetchone()

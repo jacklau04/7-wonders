@@ -2,6 +2,14 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.38.2",
+    date: "2026-12-25T21:32:00-05:00",
+    title: "Humans and Agents",
+    notes: [
+      "The two leaderboards are now called Humans and Agents. An agent is a neural network that someone trained and sent here.",
+    ],
+  },
+  {
     version: "1.38.1",
     date: "2026-12-25T19:39:00-05:00",
     title: "One look for both leaderboards",

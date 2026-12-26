@@ -53,7 +53,7 @@ function leaderboard(rows) {
  <td>${i + 1}</td><th scope="row"><div>${avatar(r.avatar)}<span>${esc(r.name)}<small>${count(r.games, "game")}</small></span>${socialLinks(r.links, r.name)}</div></th>
  <td class="rating">${r.rating}${r.change ? `<small class="${r.change > 0 ? "up" : "down"}" title="Change in the last game">${signed(r.change)}</small>` : ""}</td>
  <td><ol>${map(r.recent, place)}</ol></td><td>${r.wins}</td><td>${r.average}</td><td>${r.best}</td></tr>`;
-  return `<div class="scroll"><table class="ranks"><thead><tr><th>#</th><th>Player</th><th>Rating</th><th>Recent results</th><th>Wins</th><th>Average VP</th><th>Best score</th></tr></thead><tbody>${map(rows, row)}</tbody></table></div>
+  return `<div class="scroll"><table class="ranks"><thead><tr><th>#</th><th>Human</th><th>Rating</th><th>Recent results</th><th>Wins</th><th>Average VP</th><th>Best score</th></tr></thead><tbody>${map(rows, row)}</tbody></table></div>
  ${ratingGuide([
    ["Ranked games only", `Every ranked game has the same rules: ${rankedText}. Games from before version 1.38 count as they did.`],
    ["Who finishes ahead", "Everyone starts at 1500. Finishing ahead of a stronger player earns more."],
