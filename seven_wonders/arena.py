@@ -234,6 +234,8 @@ def standings(db, user):
         WHERE active AND (networks.id<0 OR users.id IS NOT NULL) ORDER BY rating DESC, sent""").fetchall()
     shown = {r["id"]: r["rating"] if r["games"] else BOT_RATINGS[BOTS[r["id"]][1]] if r["id"] in BOTS else None for r in rows}
     bots = [(BOTS[r["id"]][0], shown[r["id"]]) for r in rows if r["id"] in BOTS]
+    modes = mode_ratings(db)
+    met = [[a, b, games, round(100 * ahead / games)] for (a, b), (games, ahead) in pairs.items() if games]
     champion = next((r["id"] for r in rows if r["id"] > 0 and r["games"] >= target(r) and r["rating"] > ANCHOR), None)  # the best one, if it is above the Expert
     rows.sort(key=lambda r: (r["id"] > 0 and r["games"] < PLACED, -(shown[r["id"]] or 0)))
     return dict(
@@ -242,12 +244,25 @@ def standings(db, user):
                  hidden=r["hidden"], games=r["games"], rating=None if shown[r["id"]] is None else round(shown[r["id"]]),
                  margin=round(margin[r["id"]]) if r["games"] and r["id"] != EXPERT else None,
                  ahead=round(against[r["id"]]) if r["id"] in against else None,
-                 agent=bool(r["agent"]), target=target(r), placed=r["id"] < 0 or r["games"] >= PLACED,
+                 modes=modes.get(r["id"], {}), agent=bool(r["agent"]), target=target(r), placed=r["id"] < 0 or r["games"] >= PLACED,
                  champion=r["id"] == champion, passed=passed(r, margin.get(r["id"], 0), bots))
             for r in rows
         ],
-        matches=matches(db, 8), target=GAMES, agent_games=AGENT_GAMES, until_placed=PLACED, each=EACH, widest=WIDEST, largest=largest(),
+        met=met, matches=matches(db, 8), target=GAMES, agent_games=AGENT_GAMES, until_placed=PLACED, each=EACH, widest=WIDEST, largest=largest(),
     )
+
+
+def mode_ratings(db):
+    """``{number: {"base" or "all": (rating, margin, games)}}`` from the games against the Expert, who sits at every table.
+
+    One imagined draw keeps the rating of an entry that lost every game finite, as in ``rate``."""
+    found = defaultdict(dict)
+    for r in db.execute("SELECT id,kind,games,ahead FROM network_kinds WHERE kind IN ('base','all')"):
+        share = (r["ahead"] + 0.5) / (r["games"] + 1)
+        found[r["id"]][r["kind"]] = dict(
+            rating=round(ANCHOR + 400 * log10(share / (1 - share))), games=r["games"],
+            margin=round(1.96 * 400 / log(10) / sqrt(r["games"] * share * (1 - share) + 0.25)))
+    return found
 
 
 def matches(db, most, number=None):

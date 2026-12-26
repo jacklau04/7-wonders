@@ -2,6 +2,46 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.41.1",
+    date: "2026-12-26T01:50:59-05:00",
+    title: "Clearer waiting room and final table",
+    notes: [
+      "On a phone, the final table shows the points of up to five players side by side.",
+      "In the waiting room, names stay readable next to the Ping button, and the three Wonders of a draft stand in one row on a phone.",
+      "A bot no longer has the same portrait as another player.",
+      "An admin can reopen a room that an admin closed. The game goes on where it stopped.",
+      "The sun and moon are easier to see when you choose a side.",
+    ],
+  },
+  {
+    version: "1.41.0",
+    date: "2026-12-26T01:02:00-05:00",
+    title: "Better ratings, reference scores and page addresses",
+    notes: [
+      "Every game with other people now counts for an Elo rating, also the games you already played. Practice and sieges do not count.",
+      "Ratings look more at points: a third is your place, a third is the margin, and a third is how your score compares with what players of your rating score in such a game.",
+      "Ranked has two kinds, the base game and all expansions. Each has its own rules and its own leaderboard.",
+      "Leaderboard → Scores is new. It shows what a good score is, where winners get ahead and which Wonders are strongest, from thousands of games between bots.",
+      "Leaderboard → Agents shows how often each agent finishes ahead of each other one, and a rating for each kind of game.",
+      "Say if a human or an agent plays with your account when you sign up, or later in your profile. Agents have a label.",
+      "Every page has its own address. You can share it, open it in a new tab, and use Back and Forward. Old room links still work.",
+      "My games shows what each game did to your rating, and which rooms are being played, paused or finished. Ending or deleting a room moved to its ⋯ menu.",
+    ],
+  },
+  {
+    version: "1.40.2",
+    date: "2026-12-25T23:44:00-05:00",
+    title: "Seats in order, and coins from the bank",
+    notes: [
+      "The other players now stand in the order they sit around the table, from your left neighbor to your right one.",
+      "After a game, the coins table also shows what each player earned from the bank: cards, Wonder stages and cards sold.",
+      "Cards that score only under a condition, such as the Decorators Guild, now also say when they would give you nothing.",
+      "The review says how many Wonder stages you built, instead of how many you left unbuilt.",
+      "On a tablet, five or six other players fill two even rows. On a phone, long names are no longer cut off in the city window.",
+      "Failed Edifice projects are easier to read.",
+    ],
+  },
+  {
     version: "1.40.1",
     date: "2026-12-25T22:30:56-05:00",
     title: "Easier to learn, and better on a phone",

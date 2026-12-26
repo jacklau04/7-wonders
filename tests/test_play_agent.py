@@ -56,7 +56,7 @@ class StandalonePlayer(unittest.TestCase):
         ) as creator:
             try:
                 deadline = time.monotonic() + 8
-                while not (invite := re.search(re.escape(self.url) + r"/#[A-Z2-9]{5}\b", log.read_text())):
+                while not (invite := re.search(re.escape(self.url) + r"/room/[A-Z2-9]{5}\b", log.read_text())):
                     if creator.poll() is not None or time.monotonic() > deadline:
                         self.fail("The creator did not print a join link while waiting for the other agent.")
                     time.sleep(0.02)

@@ -363,6 +363,9 @@ td {
   border-bottom: 1px solid var(--line);
   text-transform: capitalize;
 }
+td small {
+  text-transform: none;
+}
 tr:last-child,
 th {
   color: var(--label);

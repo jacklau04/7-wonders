@@ -4,7 +4,7 @@ let ranking = "players",
   picked = null; // the chosen file. It stays when the page is drawn again.
 const meter = (percent) => `<span class="meter"><i><b style="width:${percent}%"></b></i>${percent}%</span>`;
 const rankingTabs = () =>
-  `<div class="ranking-tabs">${choices("ranking", { players: `${icon("profile")} Humans`, networks: `${icon("train")} Agents` }, ranking, "Leaderboard")}<p>${ranking === "networks" ? "Trained networks and AI agents, by how they do against each other and the bots." : "People, by how they do in ranked games."}</p></div>`;
+  `<div class="ranking-tabs">${choices("ranking", { players: `${icon("profile")} Humans`, networks: `${icon("train")} Agents`, scores: `${icon("score")} Scores` }, ranking, "Leaderboard")}${ranking === "scores" ? "" : choices("counting", { every: "All games", ...(ranking === "players" ? { base: "Ranked: base", all: "Ranked: expansions" } : rankedModes) }, counting, "Which games count")}${ranking === "scores" ? choices("mix", rankedModes, mix, "Kind of game") : ""}</div>`;
 
 function networkForm() {
   return `<form id="network-form"><label class="drop"><input class="sr" type="file" accept=".net,.bin"><b></b><span></span></label>
@@ -94,7 +94,13 @@ const ratingSteps = () => [
 ];
 // The strongest first, and those without a place yet at the end.
 // A bot has a rating before its first game here, so the server's order can differ.
-const byRating = () => arena.networks.toSorted((a, b) => b.placed - a.placed || (b.rating ?? 0) - (a.rating ?? 0));
+// Under one kind of game the rating comes from the games of that kind against the Expert, who sits at every table.
+const inMode = (n) => {
+  if (counting === "every") return n;
+  const m = n.modes[counting];
+  return { ...n, rating: m?.rating ?? (n.bot ? benchmarkRating(n.name, counting) : null), margin: m && n.id !== -1 ? m.margin : null, games: m?.games ?? 0, ahead: null, placed: n.bot || (m?.games ?? 0) >= arena.until_placed, champion: false, passed: null };
+};
+const byRating = () => arena.networks.map(inMode).toSorted((a, b) => b.placed - a.placed || (b.rating ?? 0) - (a.rating ?? 0));
 // The best agent of this person, and the bot it has to pass next.
 function agentStanding(agents) {
   const best = agents.find((n) => n.mine && n.rating != null);
@@ -106,7 +112,12 @@ function agentStanding(agents) {
     next ? ["Next to pass", esc(next.name), `${count(next.rating - best.rating, "point")} ahead`] : ["Next to pass", "No one", "It is above every bot"],
   ]);
 }
-const firstAgent = () => `<section class="train first-agent"><h2>No agents yet. Yours can be the first.</h2>
+// Accounts of agents that play at tables with people. Their rating comes from those games.
+function agentsWithPeople() {
+  const rows = (hub.ranked_leaders[counting] || hub.leaders).filter((r) => r.agent);
+  return rows.length ? `<section class="with-people"><h2>Agents that play with people</h2>${ranksTable(rows, "Agent", () => true)}</section>` : "";
+}
+const firstAgent = () => `<section class="train first-agent"><h2>No trained networks yet. Yours can be the first.</h2>
  <ol class="train-tiles">${map([
    ["Train it", "About 15 minutes on your computer. You do not need to know anything about AI."],
    ["Send it", "Choose the file here and give your agent a name."],
@@ -118,6 +129,7 @@ function showArena() {
     main.innerHTML += '<div class="empty">Loading…</div>';
     return loadArena();
   }
+  if (!benchmark) loadBenchmark();
   let place = 0;
   const all = byRating(), people = all.filter((n) => !n.bot);
   // The built-in bots are the marks to pass, so their rows are lower and have no place.
@@ -128,10 +140,12 @@ function showArena() {
  <th scope="row"><div>${avatar(n.avatar)}<span>${esc(n.name)}${n.champion ? ' <b class="kind-badge ranked">Champion</b>' : ""}<small>${n.agent ? "AI agent" : "Neural network"} by ${esc(n.owner)}${n.expert ? " · Based on the Expert" : ""}${n.passed ? ` · Beats the ${n.passed}` : ""}</small></span></div></th>
  <td class="rating">${n.rating ?? "–"}${n.margin ? ` <small>±${n.margin}</small>` : ""}</td>
  <td>${n.ahead == null ? "–" : meter(n.ahead)}</td>
- <td>${n.games < n.target ? `${n.games} of ${n.target}` : n.games}</td>
+ <td>${counting === "every" && n.games < n.target ? `${n.games} of ${n.target}` : n.games}</td>
  <td><div>${btn("Details", "network:" + n.id)}${n.agent ? "" : btn("Play", "playNetwork:" + n.id)}</div></td></tr>`;
   main.innerHTML += `${people.length ? agentStanding(people) : firstAgent()}
  <div class="scroll"><table class="ranks networks${people.length ? "" : " only-bots"}"><thead><tr><th>#</th><th>Agent</th><th>Rating</th><th>Beats the Expert</th><th>Games</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${map(all, row)}</tbody></table></div>
+ ${agentsWithPeople()}
+ ${counting === "every" ? headToHead() : ""}
  ${people.length ? ratingGuide(ratingSteps()) : ""}
  ${arena.matches.length ? `<h2>Latest games</h2>${matchList(arena.matches)}` : ""}`;
 }

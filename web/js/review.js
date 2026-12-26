@@ -8,7 +8,7 @@ const oneDecimal = (n) => minus(Math.round(n * 10) / 10);
 function gameNumbers(s) {
   const trade = tradeTotals(s);
   const numbers = s.cities.map((c, i) => ({
-    ages: [], cards: 0, chains: 0, sold: 0, income: 0,
+    ages: [], cards: 0, chains: 0, sold: trade[i].sold, income: trade[i].bank,
     won: c.tokens.filter((v) => v > 0).length,
     lost: c.tokens.filter((v) => v < 0).length,
     stages: c.board.stages.filter((stage) => stage.built).length,
@@ -30,9 +30,7 @@ function gameNumbers(s) {
       const n = numbers[m.seat];
       if (["build", "free"].includes(m.kind)) n.cards++;
       if (m.kind === "build" && m.chain) n.chains++;
-      if (m.kind === "discard" && !m.sail) n.sold++;
     }
-    for (const d of e.changes) numbers[d.seat].income += d.income || 0;
   }
   return numbers;
 }
@@ -63,9 +61,9 @@ function gapBoard(s, rows, seat, rival) {
 function strengths(s, rows, numbers, seat) {
   const others = (value) => average(s.cities.map((_, i) => i).filter((i) => i !== seat).map(value));
   const found = [];
-  const compare = (label, value, unit, { worth = 1, from = 4, note = "" } = {}) => {
+  const compare = (label, value, unit, { worth = 1, from = 4, note = "", rest: other = (n) => `The others: ${n} on average.` } = {}) => {
     const mine = value(seat), rest = others(value), gap = mine - rest;
-    if (Math.abs(gap) * Math.abs(worth) >= from) found.push({ worth: gap * worth, label, text: `${note || count(minus(mine), unit)}. The others: ${oneDecimal(rest)} on average.` });
+    if (Math.abs(gap) * Math.abs(worth) >= from) found.push({ worth: gap * worth, label, text: `${note || count(minus(mine), unit)}. ${other(oneDecimal(rest))}` });
   };
   const points = s.cities.map((c) => c.score_breakdown);
   for (const k of Object.keys(points[seat])) if (k !== "total") compare(categories[k] || k, (i) => points[i][k], "point");
@@ -73,7 +71,7 @@ function strengths(s, rows, numbers, seat) {
   compare("Trade with neighbors", (i) => numbers[i].trade, "coin", { worth: 1 / 3, from: 3, note: `${signed(numbers[seat].trade) || 0} coins` });
   compare("Cards built free through a chain", (i) => numbers[i].chains, "card", { worth: 2 });
   compare("Cards sold for coins", (i) => numbers[i].sold, "card", { worth: -3 });
-  compare("Wonder stages left unbuilt", (i) => numbers[i].allStages - numbers[i].stages, "stage", { worth: -4 });
+  compare("Wonder stages", (i) => numbers[i].allStages - numbers[i].stages, "stage", { worth: -4, note: `${numbers[seat].stages} of ${numbers[seat].allStages} built`, rest: (n) => `The others left ${n} unbuilt on average.` });
   const list = (sign) => found.filter((f) => f.worth * sign > 0).sort((a, b) => sign * (b.worth - a.worth)).slice(0, 4);
   const column = (cls, title, items, none) => `<div class="${cls}"><h4>${title}</h4>${items.length ? `<ul>${map(items, (f) => `<li><b>${f.label}</b><span>${f.text}</span></li>`)}</ul>` : `<p>${none}</p>`}</div>`;
   return `<section class="strengths">${column("strong", "Better than the others", list(1), "Nothing stood out.")}${column("weak", "Behind the others", list(-1), "Nothing stood out.")}</section>`;
@@ -88,7 +86,7 @@ function numbersTable(s, rows, numbers) {
   };
   const ages = numbers[0].ages.map((_, age) => line(`Points in Age ${names[age + 1]}`, (n) => n.ages[age], (v) => signed(v) || 0));
   return `<details class="numbers"><summary>All players in numbers</summary><div class="scroll"><table class="score-sheet"><thead><tr><th></th>${map(rows, (r) => `<th>${logName(s, r.seat)}</th>`)}</tr></thead><tbody>${ages.join("")}
- ${line("Cards built", (n) => n.cards)}${line("Built free through a chain", (n) => n.chains)}${line("Wonder stages built", (n) => n.stages)}${line("Cards sold for coins", (n) => n.sold, undefined, Math.min)}${line("Coins from cards and stages", (n) => n.income)}${line("Coins won or lost in trade", (n) => n.trade, (v) => signed(v) || 0)}${line("Military victories", (n) => n.won)}${line("Military defeats", (n) => n.lost, undefined, Math.min)}${line("Coins left at the end", (n) => n.coins)}</tbody></table></div></details>`;
+ ${line("Cards built", (n) => n.cards)}${line("Built free through a chain", (n) => n.chains)}${line("Wonder stages built", (n) => n.stages)}${line("Cards sold for coins", (n) => n.sold, undefined, Math.min)}${line("Coins earned from the bank", (n) => n.income)}${line("Coins won or lost in trade", (n) => n.trade, (v) => signed(v) || 0)}${line("Military victories", (n) => n.won)}${line("Military defeats", (n) => n.lost, undefined, Math.min)}${line("Coins left at the end", (n) => n.coins)}</tbody></table></div></details>`;
 }
 
 // -- Your own turns -------------------------------------------------------------------------

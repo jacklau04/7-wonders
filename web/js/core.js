@@ -6,9 +6,7 @@ const $ = (s) => document.querySelector(s),
 let state,
   busy = false,
   timer,
-  code = /^#[A-Z2-9]{5}$/i.test(location.hash)
-    ? location.hash.slice(1).toUpperCase()
-    : "";
+  code = "";
 const esc = (s) =>
   String(s ?? "").replace(
     /[&<>"']/g,

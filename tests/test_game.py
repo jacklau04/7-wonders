@@ -1,6 +1,7 @@
 import base64
 import gzip
 import json
+import re
 import tempfile
 import threading
 import time
@@ -999,7 +1000,8 @@ class FamilyRoom(unittest.TestCase):
         close = lambda key: self.send("close", key)
         self.assertFalse(self.send("directory", boss)["admin"])
         self.assertIn("Only an admin", close(boss)["error"])
-        self.assertEqual(self.send("sync", keys[0])["phase"], "playing")
+        before = self.send("sync", keys[0])
+        self.assertEqual(before["phase"], "playing")
         with server.accounts.database(server.DATA) as db:
             db.execute("INSERT INTO admins SELECT id FROM users WHERE name='Boss'")
         with mock.patch.object(server, "STARTED", 0):
@@ -1007,11 +1009,28 @@ class FamilyRoom(unittest.TestCase):
             self.assertEqual(len(self.send("directory", boss)["rooms"]), 1)
         hub = close(boss)
         self.assertTrue(hub["admin"])
-        self.assertEqual(hub["rooms"], [])
+        self.assertEqual([(r["status"], r["manage"]["reopen"]) for r in hub["rooms"]], [("closed", True)])
+        self.assertEqual(self.send("directory", keys[0])["rooms"], [])
         self.assertIn("An admin closed", self.send("sync", keys[0])["error"])
         self.assertIn("already over", close(boss)["error"])
+        self.assertIn("Only an admin", self.send("reopen", keys[0])["error"])
+        self.assertEqual(len(self.send("reopen", boss)["rooms"]), 1)
+        again = self.send("sync", keys[0])
+        self.assertEqual((again["phase"], again["step"], again["cities"]), ("playing", before["step"], before["cities"]))
+        self.assertIn("cannot be reopened", self.send("reopen", boss)["error"])
         self.code = "../ab"
         self.assertIn("not found", close(boss)["error"])
+
+    def test_a_reopened_game_keeps_the_time_that_was_left(self):
+        self.table_of_three(sides="A", pace="normal")
+        path = server.DATA / f"{self.code}.json"
+        left = json.loads(path.read_text())["deadline"] - server.time.time()
+        admin = dict(admin=True)
+        server.close_room(dict(code=self.code), admin)
+        an_hour_later = server.time.time() + 3600
+        with mock.patch.object(server.time, "time", return_value=an_hour_later):
+            server.reopen_room(dict(code=self.code), admin)
+        self.assertAlmostEqual(json.loads(path.read_text())["deadline"] - an_hour_later, left, delta=1)
 
     def test_change_password(self):
         here = self.register("Tester")
@@ -1077,10 +1096,19 @@ class FamilyRoom(unittest.TestCase):
             html = page.read().decode()
             self.assertEqual(page.headers["Cache-Control"], "no-cache")
         self.assertIn(f'data-build="{server.BUILD}"', html)
-        self.assertIn(f'src="js/app.js?v={server.asset("js/app.js")[2]}"', html)
+        self.assertIn(f'src="/js/app.js?v={server.asset("js/app.js")[2]}"', html)
         ask = {"as": "Host"}
         self.assertTrue(self.send("directory", host, **ask)["accountChanged"])
         self.assertIn("rooms", self.send("directory", host, build=server.BUILD, **ask))
+
+    def test_every_page_has_an_address(self):
+        script = (server.WEB / "js/app.js").read_text()
+        for path in [*re.findall(r'\w+: "(/[\w-]*)"', re.search(r"const pagePaths = {.*?}", script)[0]), "/leaderboard/agents/ranked-all", "/leaderboard/scores", "/how-to-play/edifice", "/room/ABCDE"]:
+            status, headers, body = self.fetch(path)
+            self.assertEqual((status, headers["Content-Type"].split(";")[0]), (200, "text/html"), path)
+            self.assertIn(b'src="/js/app.js?v=', body)
+        for path in ("/nothing", "/room/ABC", "/leaderboard/a/b/c", "/games/x"):
+            self.assertEqual(self.fetch(path)[0], 404, path)
 
     def fetch(self, path, **headers):
         try:

@@ -38,7 +38,7 @@ Three more to run by hand:
 | Room settings | `room_options` in `seven_wonders/server.py` and `gameForm` in `web/js/room.js` | `python3 -S tests/settings.py` |
 | The look | `web/css/theme.css` | Look at every page, also on a phone |
 | What a Leader says | `web/js/voices.js` | Record it again as an MP3 with their name in `web/voices` |
-| The rating | `elo` in `seven_wonders/server.py` | `python3 -S tools/check_rating.py`. After changing a bot also `python3 -S tools/rate_bots.py` |
+| The rating | `elo` in `seven_wonders/server.py` | `python3 -S tools/check_rating.py`. After changing a bot also `python3 -S tools/rate_bots.py`, then `python3 -S tools/benchmark.py` for the reference scores |
 | The music of the open-source copy | `tools/compose_music.mjs` | `node tools/compose_music.mjs` (needs ffmpeg) |
 
 A saved game stores its seed and its moves, and replays them when it is opened. A rule change must therefore leave older saves alone: give new rooms a new option instead of changing what an old room does.
@@ -80,13 +80,15 @@ The files in `seven_wonders/`:
 | `wonders.js`, `boards.js` | Wonder boards and cities, and boards side by side with each stage explained |
 | `hints.js` | The box that explains the card under the mouse |
 | `armada.js`, `babel.js`, `edifice.js` | What each expansion adds |
-| `replay.js`, `rules.js`, `train.js`, `arena.js`, `sounds.js`, `releases.js` | Replays, How to play, Train an AI, the leaderboard of networks, sound and Version history |
+| `replay.js`, `rules.js`, `train.js`, `arena.js`, `statistics.js`, `sounds.js`, `releases.js` | Replays, How to play, Train an AI, the leaderboard of networks, Leaderboard → Scores, sound and Version history |
 | `voices.js` | What each Leader says, and where the line comes from |
 | `card-data.js`, `card-prints.js` | Generated. Do not edit |
 
 `theme.css` holds the colors, sizes and fonts that every page uses by name. It knows nothing about 7 Wonders, so another game can start from a copy. Cards, boards and tokens keep their own colors.
 
-The styles load from general to specific: `theme`, `base`, `lobby`, `city`, `cards`, `table`, `choices`, one for each expansion, `details`, `replay`, `leaderboard`, `watch`, and `phone` last.
+The styles load from general to specific: `theme`, `base`, `lobby`, `city`, `cards`, `table`, `choices`, one for each expansion, `details`, `replay`, `leaderboard`, `watch`, `statistics`, and `phone` last.
+
+Every page has its own address. A new page needs a line in `pagePaths` in `app.js` and in `PAGES` in `server.py`.
 
 ## Names
 

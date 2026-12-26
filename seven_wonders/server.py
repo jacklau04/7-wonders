@@ -138,14 +138,19 @@ def asset(name):
     return packed(path, path.stat().st_mtime_ns)
 
 
+# Every page of the site has its own address. The page itself reads which one to show, see pagePaths in web/js/app.js.
+PAGES = re.compile(r"/(?:index\.html|create|leaderboard(?:/[\w-]+){0,2}|games|rulebooks|how-to-play(?:/\w+)?|train-an-ai|credits|profile|room/[A-Za-z2-9]{5})?/?")
+
+
 def page(site=""):
     """The page with versioned links, so browsers keep every file until that file changes.
 
     ``site`` is its own address. Link previews need the full one."""
     html = asset("index.html")[0].decode().replace("<html", f'<html data-build="{BUILD}"', 1)
+    # Links start at the root, because the page also opens at addresses such as /leaderboard/agents.
     return re.sub(
-        r'(href|src)="((?:css|js)/[\w-]+\.(?:css|js))"',
-        lambda link: f'{link[1]}="{link[2]}?v={asset(link[2])[2]}"',
+        r'(href|src)="([\w-]+\.\w+|(?:css|js)/[\w-]+\.(?:css|js))"',
+        lambda link: f'{link[1]}="/{link[2]}' + (f'?v={asset(link[2])[2]}"' if "/" in link[2] else '"'),
         html.replace("{site}", site),
     ).encode()
 
@@ -315,7 +320,7 @@ def summarize(room, code, user):
         count=len(players),
         mine=seat is not None,
         manage=(
-            dict(version=room["version"], results=len(room.get("results", [])))
+            dict(version=room["version"], results=len(room.get("results", [])), reopen="before" in room)
             if user["admin"] else None
         ),
         locked=bool(room["password"]),
@@ -323,7 +328,16 @@ def summarize(room, code, user):
         solo=room.get("solo", False),
         teams=room.get("teams", False),
         variants=room.get("variants", []),
-        ranked=is_ranked(room),
+        ranked=ranked_mode(room),
+        **(dict(
+            people=[p["name"] for p in players if p.get("uid") is not None and p["uid"] != user["id"]],
+            bots=sum(bool(p.get("bot")) for p in players),
+            round=room.get("round", 1),
+            finished=len(room.get("results", [])),
+            closed=room.get("closed"),
+            # To five minutes, so that the page is not drawn again after every move.
+            active=int((DATA / f"{code}.json").stat().st_mtime // 300 * 300),
+        ) if seat is not None or user["admin"] else {}),
         turn=seat is not None and seat in room.get("turn_of", ()),
     )
 
@@ -396,7 +410,26 @@ def close_room(q, user):
     with only_table(code):
         room = json.loads(path.read_text())
         check(room["phase"] not in ("closed", "finished"), "This room is already over.")
-        room.update(phase="closed", closed="admin")
+        room.update(phase="closed", closed="admin", before=[room["phase"], time.time()])
+        games.pop(code, None)
+        store_room(path, room)
+
+
+def reopen_room(q, user):
+    """Undo close_room. The game goes on where it stopped, with the time that was left."""
+    check(user["admin"], "Only an admin can reopen a room.")
+    code = str(q.get("code", ""))
+    path = DATA / (code + ".json")
+    check(re.fullmatch("[A-Z2-9]{5}", code) and has_save(path), "Room not found.")
+    with only_table(code):
+        room = json.loads(path.read_text())
+        check(room["phase"] == "closed" and "before" in room and "deleted_at" not in room, "This room cannot be reopened.")
+        room["phase"], stopped = room.pop("before")
+        del room["closed"]
+        if room.get("deadline") is not None:
+            room["deadline"] = time.time() + max(0, room["deadline"] - stopped)
+        for p in room["players"]:
+            seen[code, p.get("uid")] = time.time()  # time to come back before an empty room closes
         games.pop(code, None)
         store_room(path, room)
 
@@ -435,11 +468,26 @@ def rated_as(score):
 BOT_RATINGS = {"bot " + level: rating for level, rating in arena.BOT_RATINGS.items()}
 
 
+@lru_cache
+def reference():
+    """What bots of known strength score, see tools/benchmark.py."""
+    return json.loads((WEB / "benchmark.json").read_text())["points"]
+
+
+def expected_points(expansions, players, rating):
+    """The points that someone with this rating scores on average in a game with these expansions and players."""
+    strength = (rating - 1700) / 400
+    parts = [1, *(int(m in expansions) for m in arena.neural.MODULES), players - 5, strength, strength * len(expansions) / len(arena.neural.MODULES)]
+    return sum(a * b for a, b in zip(reference(), parts))
+
+
 def elo(results):
     """Yield each game, oldest first, with every player's Elo rating after it and the change.
 
-    A game is a match against each opponent. Half of a match is the result and half
-    is the margin, which is full at 40% of the table average. Beating a stronger
+    A third of each rating is who finished ahead, a third is by how many points, which is full at 40% of the
+    table average, and a third is how the points compare with ``expected_points``. The first two are a match against
+    each opponent. The last one tells how strong a group is that only plays each other. It is left out when
+    house rules or teams change what points mean. Beating a stronger
     opponent moves both ratings more. A new rating moves fast to find its level, and
     each game moves it less, down to a fifth of that. Bots keep their measured rating, so
     a loss to the Expert costs little and a win brings a lot. tools/check_rating.py shows
@@ -471,18 +519,74 @@ def elo(results):
                 expected = 1 / (1 + 10 ** ((before[j] - before[i]) / 400))
                 surplus += (won + min(1, max(0, margin))) / 2 - expected
             speed = max(16, 800 / (10 + games[key]))
-            changes.append(speed * surplus / max(1, len(keys) - len(teams[i])))
+            surplus /= max(1, len(keys) - len(teams[i]))
+            if "expansions" in result and not result.get("variants") and len(teams) == len(scores):
+                above = (points[i] - expected_points(result["expansions"], len(scores), before[i])) / reach
+                surplus = (2 * surplus + min(0.5, max(-0.5, above))) / 3
+            changes.append(speed * surplus)
         for key, change in zip(keys, changes):
             ratings[key] += change
             games[key] += 1
         yield result, order, [ratings[key] for key in keys], changes
 
 
-def counted(room, since):
-    """The results of a room that move the ratings."""
+def counted(room, since, mode=None):
+    """The results of a room that move the ratings: of all games, or only of the ranked ones of one mode.
+
+    In a siege everyone wins or loses together, so it says nothing about who plays better.
+    """
     if room.get("solo") or room.get("agents_only") or "created" not in room or "deleted_at" in room:
         return []
-    return [r for r in room.get("results", []) if not r.get("unranked") and r["ended"] > since]
+    # Before version 1.41 a game did not save its rules, so the room tells them.
+    rules = dict(expansions=room["expansions"][1:], variants=room.get("variants", []))
+    return [
+        dict(rules, **r) for r in room.get("results", [])
+        if r["ended"] > since and not together(r["scores"]) and (mode is None or mode == mode_of(room, r))
+    ]
+
+
+def keep_rules(room):
+    """Write the rules of the finished games into their results, before the room gets other rules."""
+    for result in room.get("results", []):
+        if "expansions" not in result:
+            result.update(expansions=room["expansions"][1:], variants=room.get("variants", []), mode=mode_of(room, result))
+
+
+def mode_of(room, result):
+    """The ranked mode of one finished game, or None. Before version 1.41 a game did not save it."""
+    return None if result.get("unranked") else result.get("mode", ranked_mode(room))
+
+
+def together(scores):
+    return len(scores) > 1 and len({p.get("won") for p in scores}) == 1
+
+
+def game_key(result):
+    return result["ended"], result["round"], *(p["name"] for p in result["scores"])
+
+
+def ranking(results):
+    """The leaderboard of people after these games, and each game's ``{account: [rating before, after]}`` by when it ended and who won."""
+    leaders, moved = {}, {}
+    for result, order, ratings, changes in elo(results):
+        moved[game_key(result)] = {
+            p["uid"]: [round(r - c), round(r)]
+            for p, r, c in zip(result["scores"], ratings, changes) if p.get("uid") is not None
+        }
+        for score, place, rating, change in zip(result["scores"], order, ratings, changes):
+            if score.get("uid") is None:
+                continue
+            row = leaders.setdefault(score["uid"], dict(wins=0, played=[]))
+            row.update(name=score["name"], avatar=score.get("avatar", 0), links=social_links().get(score["uid"], {}), agent=score["uid"] in agent_accounts(), rating=round(rating), change=round(change))
+            row["wins"] += int(score["won"])
+            row["played"].append([place, len(order) // (2 if "team" in score else 1), score["vp"]])
+    for row in leaders.values():
+        played = row.pop("played")[::-1]
+        row["games"] = len(played)
+        row["best"] = max(vp for _, _, vp in played)
+        row["average"] = round(sum(vp for _, _, vp in played) / len(played))
+        row["recent"] = played[:5]
+    return sorted(leaders.values(), key=lambda p: (-p["rating"], -p["wins"], -p["average"])), moved
 
 
 @lru_cache(64)
@@ -499,12 +603,11 @@ def rating_changes(code, ended, since):
 
 
 def directory(user, stats, since=0):
-    """Rooms and rankings. The leaderboard counts games that ended after ``since``."""
+    """Rooms and rankings. The leaderboards count games that ended after ``since``."""
     rooms = []
     deleted = []
     records = []
-    ranked = []
-    leaders = {}
+    rated, ranked = [], {mode: [] for mode in RANKED_MODES}
     for code, room in every_room():
         # Tables without people do not belong in the lobby.
         if "created" not in room or room.get("agents_only"):
@@ -517,38 +620,29 @@ def directory(user, stats, since=0):
                 deleted.append(dict(info, deleted_at=room["deleted_at"]))
             continue
         if room["phase"] == "closed":
-            if info["manage"] and room.get("results"):
+            if info["manage"] and (room.get("results") or "before" in room):
                 rooms.append(info)
         elif info["mine"] or user["admin"] or (room["phase"] != "finished" and not empty(code, room)):
             rooms.append(info)
-        counts = counted(room, 0)
         for result in room.get("results", []):
             if any(p.get("uid") == user["id"] for p in result["scores"]):
-                records.append(dict(title=room["title"], code=code, solo=room.get("solo", False), ranked=result in counts, **result))
-        ranked += counted(room, since)
-    for result, order, ratings, changes in elo(ranked):
-        for score, place, rating, change in zip(result["scores"], order, ratings, changes):
-            if score.get("uid") is None:
-                continue
-            row = leaders.setdefault(score["uid"], dict(wins=0, played=[]))
-            row.update(name=score["name"], avatar=score.get("avatar", 0), links=social_links().get(score["uid"], {}), rating=round(rating), change=round(change))
-            row["wins"] += int(score["won"])
-            row["played"].append([place, len(order) // (2 if "team" in score else 1), score["vp"]])
-    for row in leaders.values():
-        played = row.pop("played")[::-1]
-        row["games"] = len(played)
-        row["best"] = max(vp for _, _, vp in played)
-        row["average"] = round(sum(vp for _, _, vp in played) / len(played))
-        row["recent"] = played[:5]
+                records.append((result, dict(title=room["title"], code=code, solo=room.get("solo", False), ranked=mode_of(room, result), **result)))
+        rated += counted(room, since)
+        for mode in RANKED_MODES:
+            ranked[mode] += counted(room, since, mode)
+    leaders, moved = ranking(rated)
+    for result, record in records:
+        record["rating"] = moved.get(game_key(result), {}).get(user["id"])
     return dict(
         name=user["name"],
         admin=bool(user["admin"]),
         board_pools=board_pools(),
-        ranked_rules=RANKED,
+        ranked_rules={mode: dict(RANKED, expansions=expansions) for mode, expansions in RANKED_MODES.items()},
         rooms=sorted(rooms, key=lambda r: -r["created"]),
         deleted=sorted(deleted, key=lambda r: -r["deleted_at"]),
-        records=sorted(records, key=lambda r: -r["ended"]),
-        leaders=sorted(leaders.values(), key=lambda p: (-p["rating"], -p["wins"], -p["average"])),
+        records=sorted((record for _, record in records), key=lambda r: -r["ended"]),
+        leaders=leaders,
+        ranked_leaders={mode: ranking(results)[0] for mode, results in ranked.items()},
         ranks_since=since,
         **stats,
     )
@@ -585,7 +679,8 @@ def record_result(room, t):
     room.setdefault("results", []).append(
         dict(
             scores=scores, ended=int(time.time()), round=room["round"], review=True,
-            **({} if is_ranked(room) else dict(unranked=True)),
+            expansions=room["expansions"][1:], variants=room.get("variants", []),
+            **(dict(mode=ranked_mode(room)) if is_ranked(room) else dict(unranked=True)),
         )
     )
 
@@ -626,9 +721,14 @@ TEAM_SEATS = (4, 6)  # partners sit in seats 1-2, 3-4 and 5-6
 
 # Every ranked game has these rules, so that ratings compare like with like. The host still chooses
 # the name, the password, the number of players and the timer.
-RANKED = dict(
-    mode="draft", sides="free", seating="random", expansions=["base", *EXPANSIONS], expert=True, bonus=True, teams=False, variants=[],
-)
+RANKED = dict(mode="draft", sides="free", seating="random", expert=True, bonus=True, teams=False, variants=[])
+RANKED_MODES = dict(base=["base"], all=["base", *EXPANSIONS])
+
+
+def ranked_mode(room):
+    """The leaderboard that the games of this room count for: "base", "all" or None. Older rooms had any mix of expansions."""
+    if is_ranked(room):
+        return next((mode for mode, expansions in RANKED_MODES.items() if set(expansions) == set(room["expansions"])), None)
 
 
 def is_ranked(room):
@@ -640,8 +740,10 @@ def is_ranked(room):
 
 def room_options(q):
     """Read the options of the create form, which the host can also change later."""
-    if q.get("ranked") is True:
-        q = dict(q, **RANKED)
+    ranked = "all" if q.get("ranked") is True else q.get("ranked") or None  # programs from before the base game was ranked send true
+    if ranked:
+        check(ranked in RANKED_MODES, "Choose the base game or all expansions.")
+        q = dict(q, **RANKED, expansions=RANKED_MODES[ranked])
     check(q.get("mode", "pick") in ("random", "pick", "draft", "choice"))
     check(q.get("sides", "free") in ("free", "A", "B"))
     check(q.get("pace", "off") in ("off", "blitz", "normal", "casual", "days"))
@@ -649,7 +751,7 @@ def room_options(q):
     check(q.get("capacity", 7) in range(3, 8))
     options = dict(
         title=str(q.get("title", "")).strip()[:36] or "Family game",
-        ranked=q.get("ranked") is True,
+        ranked=ranked is not None,
         capacity=q.get("capacity", 7),
         mode=q.get("mode", "pick"),
         expert=q.get("expert", True) is True,
@@ -798,6 +900,12 @@ def keep_playing_networks():
         referee_bell.wait()
 
 
+def free_portrait(people):
+    """A portrait that nobody at this table has."""
+    used = {p.get("avatar") for p in people}
+    return next(n for n in ((len(people) * 9 + 2 + k) % 55 for k in range(55)) if n not in used)
+
+
 def add_bot(room, **strategy):
     people = room["players"]
     check(len(people) < room["capacity"])
@@ -806,7 +914,7 @@ def add_bot(room, **strategy):
         dict(
             name=next(n for n in BOT_NAMES if n.casefold() not in taken),
             bot=True,
-            avatar=(len(people) * 9 + 2) % 55,
+            avatar=free_portrait(people),
             wonder="",
             side=secrets.choice("AB") if room["sides"] == "free" else room["sides"],
             ready=True,
@@ -1090,14 +1198,23 @@ def manage_room(q, user, db):
         games.pop(code, None)
 
 
-social = {}  # everyone's profile links by data folder, read once and again after a change
+social = {}  # everyone's profile links and which accounts are agents, by data folder. Read once and again after a change
+
+
+def about_accounts():
+    if DATA not in social:
+        with accounts.database(DATA) as db:
+            social[DATA] = accounts.all_links(db), accounts.agents(db)
+    return social[DATA]
 
 
 def social_links():
-    if DATA not in social:
-        with accounts.database(DATA) as db:
-            social[DATA] = accounts.all_links(db)
-    return social[DATA]
+    return about_accounts()[0]
+
+
+def agent_accounts():
+    """The accounts that an AI agent plays with."""
+    return about_accounts()[1]
 
 
 def save_profile(q, user, db):
@@ -1128,6 +1245,8 @@ def save_profile(q, user, db):
     avatar = accounts.set_portrait(db, user, q)
     if "links" in q:  # programs written before the links existed leave them out
         accounts.set_links(db, user, q["links"])
+    if type(q.get("agent")) is bool:
+        accounts.set_agent(db, user, q["agent"])
     if (name, avatar) == (user["name"], user["avatar"]):
         return
     for path, room, seats, scores in mine:
@@ -1161,6 +1280,7 @@ def api(q, token=""):
             db.execute(
                 "DELETE FROM sessions WHERE hash=?", (accounts.session_id(token),)
             )
+        social.pop(DATA, None)  # a new account can be an agent
         if op == "logout":
             return {"signedOut": True, "_cookie": ""}
         token = fresh
@@ -1179,7 +1299,7 @@ def signed_in(q, token):
         # Pages from an older version also reload, so screens match the rules.
         if q.get("as") and (q["as"] != user["name"] or q.get("build") != BUILD):
             return {"accountChanged": True}
-        listing = op in ("directory", "login", "register", "profile", "password", "close", "ranks", "delete", "restore", "purge")
+        listing = op in ("directory", "login", "register", "profile", "password", "close", "reopen", "ranks", "delete", "restore", "purge")
         stats = accounts.presence(
             db, token, op in ("sync", "pick", "undo", "chat") and q.get("playing") is True,
             counts=listing,
@@ -1196,6 +1316,8 @@ def signed_in(q, token):
             accounts.change_password(db, user, token, q)
         if op == "close":
             close_room(q, user)
+        if op == "reopen":
+            reopen_room(q, user)
         if op == "ranks":
             check(user["admin"], "Only an admin can reset the leaderboard.")
             accounts.put(db, "ranks_since", 0 if q.get("undo") is True else int(time.time()))
@@ -1205,7 +1327,7 @@ def signed_in(q, token):
             db.commit()
             since = accounts.get(db, "ranks_since", 0)
             # Empty rooms can age out without a save. Recheck them at least every 30s.
-            version = digest(json.dumps([directory_epoch, user, since, social_links(), int(time.time() // 30)]))[:20]
+            version = digest(json.dumps([directory_epoch, user, since, social_links(), sorted(agent_accounts()), int(time.time() // 30)]))[:20]
             if op == "directory" and q.get("directoryVersion") == version:
                 return dict(unchanged=True, **stats)
             result = directory(user, stats, since)
@@ -1213,6 +1335,7 @@ def signed_in(q, token):
             result["expert_bot"] = may_use_expert(user)
             result["avatar"] = user["avatar"]
             result["links"] = social_links().get(user["id"], {})
+            result["agent"] = user["id"] in agent_accounts()
             if op in ("login", "register"):
                 result["_cookie"] = token
             return result
@@ -1409,6 +1532,9 @@ def room_action(q, user):
             name and all(p["name"].casefold() != name.casefold() for p in people),
             "Choose a unique player name.",
         )
+        for p in people:
+            if p["bot"] and p.get("avatar") == user["avatar"]:
+                p["avatar"] = free_portrait(people)
         i = len(people)
         people.append(
             dict(
@@ -1542,6 +1668,7 @@ def room_action(q, user):
         people[j - 1 : j + 1] = people[j], people[j - 1]
         room.update(reactions=[], pings={})
     elif op == "settings":
+        keep_rules(room)
         change_options(room, room_options(q))
         if q.get("password") or q.get("unlock") is True:
             room["password"] = secret(q.get("password", ""), code)
@@ -1619,6 +1746,7 @@ def room_action(q, user):
         return dict(costly=choices_checked(code, room, i), code=code)
     elif op == "rematch":
         check(room["phase"] == "finished")
+        keep_rules(room)
         room.setdefault("ranked", False)  # an older room can have any rules
         room.pop("purse", None)  # coins from a campaign, which the game had for a while
         room.update(
@@ -1721,7 +1849,7 @@ def room_view(code, room, i, user, op):
         seating=room.get("seating", "random"),
         teams=room.get("teams", False),
         variants=room.get("variants", []),
-        ranked=is_ranked(room),
+        ranked=ranked_mode(room),
         reviewable=room["phase"] == "finished" and op != "watch" and may_check_choices(room, user),
         choices_started=room["phase"] == "finished" and op != "watch" and choices_file(code, room, i).is_file(),
         agents_only=bool(room.get("agents_only")),
@@ -1903,7 +2031,7 @@ class Handler(SimpleHTTPRequestHandler):
         if path == "/healthz":
             self.health()
             return True
-        if path in ("/", "/index.html"):
+        if PAGES.fullmatch(path):
             self.reply(200, page(self.site()), "text/html", {"Cache-Control": "no-cache", "Content-Security-Policy": POLICY})
             return True
         name = path.removeprefix("/")

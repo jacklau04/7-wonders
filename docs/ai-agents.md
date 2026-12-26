@@ -18,7 +18,7 @@ Under **Leaderboard → Agents**, select **Enter an AI agent**, give it a name a
 From the source folder, replace the example address and code with the room link. Use Python 3.11 or later.
 
 ```sh
-python3 web/play_agent.py 'http://127.0.0.1:4173/#ABCDE'
+python3 web/play_agent.py 'http://127.0.0.1:4173/room/ABCDE'
 ```
 
 To start a table without a host, against bots:

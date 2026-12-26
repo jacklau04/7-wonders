@@ -41,6 +41,13 @@ body.playing main {
 .playing main > .hand {
   margin: 0 0 0.75rem;
 }
+@media (min-width: 551px) and (max-width: 1120px) {
+  /* Five or six others fill two rows of three. */
+  .playing .cities.many,
+  .finished .cities.many {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 @media (max-width: 1120px) {
   .playing .cities,
   .finished .cities {

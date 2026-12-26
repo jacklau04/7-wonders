@@ -70,8 +70,8 @@ button.project.built,
 button.project.built:hover:not(:disabled) {
   background: var(--surface-2);
 }
-button.project.failed {
-  opacity: 0.62;
+button.project.failed > .project-art {
+  opacity: 0.5;
 }
 /* The left half of each picture is the plan and the right half the building. */
 .project-art {
@@ -203,7 +203,7 @@ button.project.failed {
 /* What did not happen steps back. */
 .outcomes.built .if-failed,
 .outcomes.failed .if-built {
-  opacity: 0.55;
+  opacity: 0.75;
 }
 .outcome h3 {
   margin: 0;

@@ -1,6 +1,10 @@
 // Points: what counts now, the final table and saved results.
 // Whether a game counts, in the same words and colors everywhere.
-const rankedBadge = (ranked) => `<span class="kind-badge ${ranked ? "ranked" : ""}">${ranked ? "Ranked" : "Normal"}</span>`;
+// What a game does to the ratings.
+const countsText = (s) =>
+  s.variants?.includes("siege") ? "A siege does not change your rating, because everyone wins or loses together." : s.ranked ? `This game counts for two ratings: All games and Ranked, ${rankedModes[s.ranked].toLowerCase()}.` : "This game counts for your rating under All games.";
+const rankedModes = { base: "Base game", all: "All expansions" };
+const rankedBadge = (mode) => `<span class="kind-badge ${mode ? "ranked" : ""}">${mode ? "Ranked · " + rankedModes[mode] : "Normal"}</span>`;
 // Partners sit side by side: seats 0-1, 2-3 and 4-5.
 const mateOf = (s, i) => (s.teams ? i ^ 1 : null);
 // The points and coins that decide a place: a player's own, or both partners' together.
@@ -108,7 +112,9 @@ function gainNow(s, n) {
   const printed = (type, key) => effects.reduce((sum, e) => sum + (e.type === type ? e[key] || 0 : 0), 0);
   const [coins, points] = [printed("coins", "amount"), printed("victory_points", "points") + printed("gain_token", "value")];
   const counts = effects.some((e) => ["tally", "science"].includes(e.type));
-  if (!counts && gain.coins === coins && gain.points === points) return null;
+  // These score only under a condition, so a 0 is worth showing too.
+  const conditional = effects.some((e) => ["commercial_points", "color_sets", "science_set_bonus", "color_variety"].includes(e.type) || (e.type === "special" && /^\d+ VP/.test(e.description)));
+  if (!counts && !conditional && gain.coins === coins && gain.points === points) return null;
   const tally = effects.find((e) => e.type === "tally"), sum = [];
   const more = { coins: 0, points: 0 };
   if (tally && gain.counts) {
@@ -252,8 +258,8 @@ function scoreTable(rows, keys) {
     }));
   }
   const place = rowPlaces(rows),
-    teams = rows[0].team == null ? "" : `<tr class="team-total"><th scope="row">Team</th>${map(teamsIn(rows), (pair) => `<td colspan="${pair.length}">${sideTotal(rows, pair[0]).points}<small>${sideTotal(rows, pair[0]).coins} coins</small></td>`)}</tr>`;
-  return `<div class="scroll"><table class="score-sheet"><thead><tr><th>Category</th>${map(rows, (c, i) => `<th class="${myColumn(c)}">${place[i]}. ${esc(c.name)}<small>${c.wonder ? esc(cityName(c.wonder)) + " · " : ""}${c.coins} coins</small></th>`)}</tr></thead><tbody>${map(
+    teams = rows[0].team == null ? "" : `<tr class="team-total"><th scope="row">Team</th>${map(teamsIn(rows), (pair) => `<td colspan="${pair.length}">${sideTotal(rows, pair[0]).points}<small>${count(sideTotal(rows, pair[0]).coins, "coin")}</small></td>`)}</tr>`;
+  return `<div class="scroll"><table class="score-sheet" style="--players:${rows.length}"><thead><tr><th>Category</th>${map(rows, (c, i) => `<th class="${myColumn(c)}">${place[i]}. ${esc(c.name)}<small>${c.wonder ? `<span>${esc(cityName(c.wonder))} · </span>` : ""}${count(c.coins, "coin")}</small></th>`)}</tr></thead><tbody>${map(
     keys,
     (k) => {
       const best = Math.max(...rows.map((c) => c.breakdown[k]));
@@ -307,10 +313,12 @@ function resultText(s, rows) {
     top.length > 1 ? "Shared victory · equal points and coins" : sides[1].points === best.points ? "Won on coins · " + best.coins + " to " + sides[1].coins : "",
   ];
 }
-// What every city paid its neighbors for resources through the game, and what they paid it.
+// What every city paid its neighbors for resources through the game, what they paid it, and what the bank gave it.
 function tradeTotals(s) {
-  const cities = s.cities.map((_, seat) => ({ seat, paid: 0, earned: 0, to: {}, from: {} }));
-  for (const e of s.journal || [])
+  const cities = s.cities.map((_, seat) => ({ seat, paid: 0, earned: 0, bank: 0, sold: 0, to: {}, from: {} }));
+  for (const e of s.journal || []) {
+    for (const d of e.changes || []) cities[d.seat].bank += d.income || 0;
+    for (const m of e.moves || []) if (m.kind === "discard" && !m.sail) cities[m.seat].sold++;
     for (const [buyer, seller, coins] of e.trades || []) {
       if (!coins) continue;
       cities[buyer].paid += coins;
@@ -318,11 +326,12 @@ function tradeTotals(s) {
       cities[buyer].to[seller] = (cities[buyer].to[seller] || 0) + coins;
       cities[seller].from[buyer] = (cities[seller].from[buyer] || 0) + coins;
     }
+  }
   return cities;
 }
 function tradeBoard(s, rows) {
   const totals = tradeTotals(s);
-  const most = Math.max(...totals.map((t) => Math.max(t.paid, t.earned)));
+  const most = Math.max(...totals.map((t) => Math.max(t.paid, t.earned, t.bank)));
   if (!most) return "";
   const net = (t) => t.earned - t.paid;
   const order = [...totals].sort((a, b) => net(b) - net(a));
@@ -334,12 +343,13 @@ function tradeBoard(s, rows) {
   const row = (t) => `<tr class="${myColumn(s.cities[t.seat])}"><th scope="row">${avatar(s.players[t.seat].avatar ?? t.seat)}<span>${name(t.seat)}</span></th>
  <td>${bar("paid", t.paid, "Paid to " + partners(t, t.to))}<small>${partners(t, t.to)}</small></td>
  <td>${bar("earned", t.earned, "Earned from " + partners(t, t.from))}<small>${partners(t, t.from)}</small></td>
+ <td>${bar("earned", t.bank, "Earned from the bank")}<small>${t.sold ? `${count(t.sold, "card")} sold` : ""}</small></td>
  <td class="net">${signed(net(t))}</td></tr>`;
   const story = net(best) > 0
-    ? `<b>${name(best.seat)}</b> gained the most: ${count(net(best), "coin")} more than they paid${worth(net(best))}. <b>${name(worst.seat)}</b> lost the most: ${count(-net(worst), "coin")}${worth(-net(worst))}.`
-    : "Everyone earned as much as they paid.";
-  return `<section class="trade-board"><h3>Coins between neighbors</h3><p>${story}</p>
- <div class="scroll"><table><thead><tr><th>Player</th><th>Paid to</th><th>Earned from</th><th>Balance</th></tr></thead><tbody>${map(order, row)}</tbody></table></div></section>`;
+    ? `<b>${name(best.seat)}</b> gained the most in trade: ${count(net(best), "coin")} more than they paid${worth(net(best))}. <b>${name(worst.seat)}</b> lost the most: ${count(-net(worst), "coin")}${worth(-net(worst))}.`
+    : "No one gained or lost coins in trade.";
+  return `<section class="trade-board"><h3>Coins paid and earned</h3><p>${story}</p>
+ <div class="scroll"><table><thead><tr><th>Player</th><th>Paid to neighbors</th><th>From neighbors</th><th>From the bank</th><th>Trade balance</th></tr></thead><tbody>${map(order, row)}</tbody></table></div></section>`;
 }
 // How this game moved everyone's place on the leaderboard. Bots have a fixed rating.
 function ratingBoard(s, rows) {
@@ -355,7 +365,7 @@ function ratingBoard(s, rows) {
 function standings(s) {
   const [rows, keys] = scoreRows(s);
   const [head, note] = resultText(s, rows);
-  return `<section class="final"><div class="bar"><div><h2>${esc(head)}</h2>${note}<p class="counts">${s.solo ? "Practice game. It does not count on the leaderboard." : `${rankedBadge(s.ranked)} ${s.ranked ? "This game counts on the leaderboard." : "This game does not count on the leaderboard."}`}</p></div><div class="actions">${btn("Watch replay", "replayLog")}${btn("Save log", "saveLog")}${s.watching ? "" : s.me === 0 ? btn("Rematch", "rematch", "primary") : s.players[0].away ? "The host left. Create a new game to play again." : "Waiting for the host to start a rematch"}</div></div>${scoreTable(rows, keys)}${scoreGuide(rows, keys)}${reviewBoard(s)}${tradeBoard(s, rows)}${ratingBoard(s, rows)}</section>`;
+  return `<section class="final"><div class="bar"><div><h2>${esc(head)}</h2>${note}<p class="counts">${s.solo ? "Practice game. It does not change your rating." : `${rankedBadge(s.ranked)} ${countsText(s)}`}</p></div><div class="actions">${btn("Watch replay", "replayLog")}${btn("Save log", "saveLog")}${s.watching ? "" : s.me === 0 ? btn("Rematch", "rematch", "primary") : s.players[0].away ? "The host left. Create a new game to play again." : "Waiting for the host to start a rematch"}</div></div>${scoreTable(rows, keys)}${scoreGuide(rows, keys)}${reviewBoard(s)}${tradeBoard(s, rows)}${ratingBoard(s, rows)}</section>`;
 }
 function savedScores(r) {
   if (!r.scores.every((p) => p.breakdown)) return "";

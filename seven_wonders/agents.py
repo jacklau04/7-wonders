@@ -168,7 +168,7 @@ def ranked(app, q, client):
 
 def join(app, q, client):
     # People often paste the whole room link.
-    code = str(q.get("room", "")).strip().rpartition("#")[2].upper()
+    code = str(q.get("room", "")).strip().rstrip("/").replace("#", "/").rpartition("/")[2].upper()
     name = named(q)
     key = f"{code}-{secrets.token_urlsafe(18)}"
     if client:

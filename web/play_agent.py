@@ -73,20 +73,20 @@ def request(base, action, **data):
 def play(link, name, password="", report=print, *, create=None):
     url = urlsplit(link)
     if (url.scheme not in ("http", "https") or not url.hostname or url.username is not None
-            or url.path not in ("", "/") or url.query):
-        raise ValueError("Use the server's HTTP or HTTPS address, without credentials or a path.")
+            or not re.fullmatch("/?|/room/[A-Za-z2-9]{5}/?", url.path) or url.query):
+        raise ValueError("Use the room link, or the server's HTTP or HTTPS address without credentials or a path.")
     base = f"{url.scheme}://{url.netloc}"
     if create is None:
-        room = url.fragment.upper()
+        room = (url.fragment or url.path.removeprefix("/room/").strip("/")).upper()
         if not re.fullmatch("[A-Z2-9]{5}", room):
-            raise ValueError("Use the room link, including # and the five-character code.")
+            raise ValueError("Use the room link, which ends with the five-character code.")
         state = request(base, "join", room=room, name=name, password=password)
         report(f"{name} joined {room}.")
     else:
-        if url.fragment or password:
+        if url.fragment or url.path.strip("/") or password:
             raise ValueError("To create a table, use the server address without a room code or password.")
         state = request(base, "create", name=name, **create)
-        report(f"{name} opened {base}/#{state['room']}")
+        report(f"{name} opened {base}/room/{state['room']}")
     key = state.pop("key")
     if state["phase"] == "lobby":
         report(state["message"])
@@ -125,7 +125,7 @@ def play(link, name, password="", report=print, *, create=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     target = parser.add_mutually_exclusive_group(required=True)
-    target.add_argument("link", nargs="?", help="Room URL including #CODE")
+    target.add_argument("link", nargs="?", help="Room URL, such as https://…/room/CODE")
     target.add_argument("--create", metavar="SERVER", help="Start an agent table at the server URL")
     parser.add_argument("--name", default="Lyra", help="Player name (default Lyra)")
     parser.add_argument("--locked", action="store_true", help="Prompt for the room password")

@@ -599,19 +599,13 @@ function turnHead(s) {
  ${done || !counted ? "" : `<div class="turn-line"><span class="pips" aria-hidden="true">${pips}</span>${last ? `<span class="passing">${draft ? "Last pick" : s.age === s.last_age ? "Last turn of the game" : "Last turn of this Age"}</span>` : `<span class="passing ${side}">${side === "left" ? "<b>←</b>" : ""}<span>${s.watching ? "Cards go" : "You pass"} ${side} to ${avatar(next.avatar ?? seatOn(s, side))} ${esc(next.name)}</span>${side === "right" ? "<b>→</b>" : ""}</span>`}${s.discard_size ? `<span class="discards" title="Everyone sees how many cards are in the discard pile, but not which ones."><i class="card-back" aria-hidden="true"></i><span>Discard pile</span> ${s.discard_size}</span>` : ""}</div>`}
  ${s.solo ? "" : `<small><span class="room-title">${esc(s.title)} · </span>Room ${s.code}${s.watchers?.length ? ` · <span title="${esc(s.watchers.join(", "))}">${s.watchers.length} watching</span>` : ""}${s.round > 1 ? ` · ${ordinal(s.round)} game here` : ""}</small>`}</div></div>`;
 }
+// The others as they sit around the table, from your left neighbor to your right one.
+const othersAround = (s) => s.cities.slice(1).map((_, k) => (s.me + 1 + k) % s.cities.length);
 function game(s, previous) {
   let me = s.cities[s.me],
     done = s.phase === "finished",
     picked = s.actions[s.pick],
     n = s.cities.length;
-  // The others in table order, from your left neighbor's side to your right one's.
-  const seats = s.cities
-    .map((_, k) => (s.me + Math.floor(n / 2) - k + n) % n)
-    .filter((i) => i !== s.me);
-  const nearness = (i) => {
-    const left = (i - s.me + n) % n;
-    return left <= n / 2 ? Math.max(0, 2 * left - 1) : 2 * (n - left);
-  };
   const watched = `<section class="watching"><b>Watching</b>${seatPicker(s, s.cities.map((_, i) => i), "watchSeat", s.me, (i) => turnMark(s, i) || seatTag(s, i).replace(" · ", "") || "Playing")}<p>Hands stay secret until cards are played.</p></section>`;
   // A one-off decision goes above your city, where it is seen without scrolling.
   const yourTurn = `<div class="bar"><h3>${picked ? (["loss", "victory", "choice", "tile"].includes(s.decision) || picked.tokens ? "Decision" : esc(picked.name)) + " chosen" : s.extra_card ? "Choose the first card · You’ll play the other next" : s.decision === "loss" && s.actions.length ? `You lose ${coinCount(s.actions[0].value + s.actions[0].debt)}` : s.actions.length ? promptText[s.decision] : "Nothing to choose this time"}</h3>${turnStatus(s)}${s.waiting.includes(s.me) ? "" : waitingFor(s)}
@@ -634,16 +628,16 @@ function game(s, previous) {
      ),
  )}</div>`;
   const others = `<div class="cities${n > 5 ? " many" : ""}${n === 3 ? " only-near" : ""}${n === 4 ? " one-far" : ""}" role="group" aria-label="Other players" style="--seats:${n - 1};--far:${n - 3}">${map(
-   seats.map((i) => [s.cities[i], i]),
+   othersAround(s).map((i) => [s.cities[i], i]),
    ([
      c,
      i,
-   ]) => `<div class="city-seat ${sideOf(s, i) ? "near" : ""}" style="--near:${nearness(i)}"><button class="city" data-cmd="city:${i}" ${sceneryStyle(c.wonder)}>
+   ]) => `<div class="city-seat ${sideOf(s, i) ? "near" : ""}"><button class="city" data-cmd="city:${i}" ${sceneryStyle(c.wonder)}>
  ${reaction(s, i)}<div class="seat-strip">${avatar(s.players[i].avatar ?? i)}<small>${i === mateOf(s, s.me) ? "Partner" : i === (s.me + 1) % n ? "Left" : i === (s.me + n - 1) % n ? "Right" : `<span class="where">${cityName(c.wonder)}</span>`}<span class="where">${seatTag(s, i)}</span></small>
  <strong>${esc(c.name)}</strong> <span>${c.score_breakdown.total} VP</span>${turnMark(s, i)}</div>${stats(c, !done)}<div class="res">${resources(c, true)}</div>${miniStacks(s, c)}</button>${previewCity(s, c)}</div>`,
  )}</div>`;
   // Around the table: the players across from you on top, your neighbors at the sides, your city below.
-  return `${done ? "" : others}<div class="bar top">${turnHead(s)}${tableControls(s)}</div>
+  return `<h1 class="sr">${esc(s.title)}</h1>${done ? "" : others}<div class="bar top">${turnHead(s)}${tableControls(s)}</div>
  ${tipFor(s)}
  ${done ? standings(s) + gameStory(s) : `<div class="rivals">${neighborPanel(s, "left")}${neighborPanel(s, "right")}</div>`}
  ${done ? projectRow(s) + others : expansionRow(s)}

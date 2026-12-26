@@ -24,6 +24,44 @@ const panelError = (message) => {
     notify(message);
   }
 };
+// Every page has its own address, so it can be opened, shared and reached with Back. The server knows them too: PAGES in server.py.
+const pagePaths = { lobby: "/", create: "/create", ranks: "/leaderboard", history: "/games", library: "/rulebooks", rules: "/how-to-play", train: "/train-an-ai", credits: "/credits", profile: "/profile" };
+const boardPaths = { players: "", networks: "/agents", scores: "/scores" }, countingPaths = { every: "", base: "/ranked-base", all: "/ranked-all" };
+const roomPath = (code) => "/room/" + code;
+const address = () => (state ? roomPath(state.code) : (pagePaths[page] || "/") + (page === "ranks" ? boardPaths[ranking] + (ranking === "scores" ? "" : countingPaths[counting]) : ""));
+function visit(path, how = "push") {
+  if (path !== location.pathname + location.hash) history[how + "State"](null, "", path);
+}
+// Show the page of an address. Links from before version 1.41 were /#CODE and /#rules-edifice.
+function openAddress(path) {
+  const [, first, second] = path.replace("/#rules-", "/how-to-play/").replace("/#", "/room/").split("/");
+  if (first === "room" && second) {
+    const room = second.toUpperCase();
+    if (state?.code === room) return;
+    go("lobby", null);
+    return () => api("inspect", { code: room });
+  }
+  const key = Object.keys(pagePaths).find((k) => pagePaths[k] === "/" + first) || "lobby";
+  if (key === "ranks") {
+    const named = (list, first) => Object.keys(list).find((k) => list[k] && path.includes(list[k])) || first;
+    [ranking, counting] = [named(boardPaths, "players"), named(countingPaths, "every")];
+  }
+  go(key, "replace");
+  if (key === "rules" && second) {
+    visit(pagePaths.rules + "/" + second, "replace");
+    $("#rules-" + CSS.escape(second))?.scrollIntoView();
+  }
+}
+addEventListener("popstate", () => {
+  if (!hub) return;
+  // An answer that is still on its way belongs to the page before.
+  serial++;
+  held?.abort();
+  busy = polling = false;
+  delete root.dataset.busy;
+  const then = openAddress(location.pathname + location.hash);
+  (then || refresh)();
+});
 // The game you are in or left open. The menu offers it instead of a new one.
 let lastGame = "";
 function unfinishedGame() {
@@ -33,8 +71,11 @@ function unfinishedGame() {
 }
 // A phone has room for these with their names. The others are under More.
 const phoneMenu = ["profile", "lobby", "create", "rules"];
+// Pages are links, so that they also open in a new tab.
+const pageLink = (k, content, attributes = "", cmd = "nav:" + k, to = pagePaths[k]) =>
+  to ? `<a href="${to}" data-cmd="${cmd}" ${attributes}>${content}</a>` : `<button type="button" data-cmd="${cmd}" ${attributes}>${content}</button>`;
 function morePages() {
-  modal(`<h2>More</h2><div class="more-list">${map(Object.entries(titles).filter(([k]) => !phoneMenu.includes(k)), ([k, n]) => btn(icon(k) + n, "nav:" + k))}</div>`);
+  modal(`<h2>More</h2><div class="more-list">${map(Object.entries(titles).filter(([k]) => !phoneMenu.includes(k)), ([k, n]) => pageLink(k, icon(k) + n))}</div>`);
 }
 function navigation() {
   const game = unfinishedGame();
@@ -42,7 +83,12 @@ function navigation() {
     const resume = k === "create" && game;
     if (resume) n = "Resume";
     const active = resume ? state?.code === game : k === page;
-    return `<button type="button" aria-label="${resume ? "Resume game" : n}" class="${active ? "active" : ""}${phoneMenu.includes(k) ? "" : " extra"}" data-cmd="${resume ? "open:" + game : "nav:" + k}">${k === "profile" ? avatar(hub.avatar) : icon(resume ? "resume" : k)}<span>${n.replace(" game", "<i> game</i>")}</span></button>`;
+    return pageLink(
+      k,
+      `${k === "profile" ? avatar(hub.avatar) : icon(resume ? "resume" : k)}<span>${n.replace(" game", "<i> game</i>")}</span>`,
+      `aria-label="${resume ? "Resume game" : n}" class="${active ? "active" : ""}${phoneMenu.includes(k) ? "" : " extra"}"${active ? ' aria-current="page"' : ""}`,
+      ...(resume ? ["open:" + game, roomPath(game)] : []),
+    );
   }) + `<button type="button" class="phone-chat" data-cmd="roomChat">${icon("chat")}<span>Chat</span></button><button type="button" class="more-pages${phoneMenu.includes(page) || !titles[page] ? "" : " active"}" data-cmd="morePages" aria-haspopup="dialog">${icon("more")}<span>More</span></button>`;
   $("#talk").hidden = false;
   $("#talk").innerHTML = icon("chat");
@@ -53,27 +99,20 @@ function screen(key) {
   $("#chat").hidden = true;
   if (!["playing", "finished"].includes(key)) $("#game-log").hidden = true;
   page = key;
-  document.title = "7 Wonders";
+  document.title = (key !== "lobby" && titles[key] ? titles[key] + " · " : "") + "7 Wonders";
   document.body.className = key;
   window.scrollTo(0, 0);
   if (hub) navigation();
 }
-// A link to one chapter, such as #rules-edifice, opens How to play at that chapter.
-let linkedChapter = location.hash.match(/^#rules-(\w+)$/)?.[1];
-function openChapter() {
-  go("rules");
-  $("#rules-" + linkedChapter)?.scrollIntoView();
-  linkedChapter = null;
-}
-function go(key) {
+function go(key, how = "push") {
   lastGame = state ? unfinishedGame() : lastGame;
   state = null;
   held?.abort();
   polling = false;
   code = "";
   root.removeAttribute("data-unread");
-  history.replaceState(null, "", location.pathname);
   screen(key);
+  if (how) visit(address(), how);
   if (key === "create") createGame();
   else if (key === "lobby") directory();
   else if (key === "history" || key === "ranks" || key === "profile") records();
@@ -149,16 +188,16 @@ async function api(op, props = {}, background = false) {
     if (s.signedOut) {
       if (op === "logout") {
         code = "";
-        history.replaceState(null, "", location.pathname);
+        visit("/", "replace");
       }
       signUp();
       return;
     }
     if (s.error) {
       if (op === "sync" || (op === "watch" && state)) {
-        go("lobby");
+        go("lobby", "replace");
         after = refresh;
-      } else if (op === "inspect") history.replaceState(null, "", location.pathname);
+      } else if (op === "inspect") visit(address(), "replace");
       panelError(s.error);
       return;
     }
@@ -172,7 +211,7 @@ async function api(op, props = {}, background = false) {
     }
     if (s.left || (!s.watching && s.players?.[s.me].away === "left")) {
       state = null;
-      go("lobby");
+      go("lobby", "replace"); // Back would otherwise join again
       after = refresh;
       return;
     }
@@ -201,22 +240,15 @@ async function api(op, props = {}, background = false) {
       }
       if (page === "boot" || page === "auth") {
         hub = s;
-        const invite = code;
-        if (linkedChapter) openChapter();
-        else go("lobby");
-        if (invite) {
-          // Keep the link, so a refresh before the room opens still leads to it.
-          history.replaceState(null, "", "#" + invite);
-          after = () => api("inspect", { code: invite });
-        }
+        after = openAddress(location.pathname + location.hash);
       } else {
         if (hub.name !== s.name) {
           hub = s;
           go("lobby");
         }
         const changed =
-          JSON.stringify([s.rooms, s.records, s.leaders, s.deleted]) !==
-          JSON.stringify([hub.rooms, hub.records, hub.leaders, hub.deleted]);
+          JSON.stringify([s.rooms, s.records, s.leaders, s.ranked_leaders, s.deleted]) !==
+          JSON.stringify([hub.rooms, hub.records, hub.leaders, hub.ranked_leaders, hub.deleted]);
         const before = unfinishedGame();
         hub = s;
         turnNews(s.rooms);
@@ -261,7 +293,7 @@ async function api(op, props = {}, background = false) {
       screen(["lobby", "setup"].includes(s.phase) ? "table" : s.phase);
     else if (op === "pick" && previous.step !== s.step) window.scrollTo(0, 0);
     code = s.code;
-    history.replaceState(null, "", "#" + code);
+    visit(roomPath(code));
     if (s.phase === "lobby" && previous?.drafting != null && s.drafting == null)
       notify("Someone left, so the draft will start over.");
     if (atTable() && previous?.code === s.code && previous.round === s.round)
@@ -329,7 +361,7 @@ async function api(op, props = {}, background = false) {
   } finally {
     // A newer request may have replaced this one and still be running.
     if (background && request === serial) polling = false;
-    if (!background) {
+    if (!background && request === serial) {
       busy = false;
       delete root.dataset.busy;
     }
@@ -379,7 +411,12 @@ function tick() {
 setInterval(tick, 500);
 document.addEventListener("click", async (e) => {
   let el = e.target.closest("[data-cmd]");
-  if (!el || busy) return;
+  if (!el) return;
+  if (el.href) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+  }
+  if (busy) return;
   let [cmd, arg] = el.dataset.cmd.split(":"),
     s = el.closest("#replay") ? replayTable() : state,
     me = s?.players[s.me];
@@ -473,8 +510,9 @@ document.addEventListener("click", async (e) => {
       return redraw(el, showTraining);
     case "ranking":
       ranking = arg;
-      if (page === "ranks") return redraw(el, records);
-      return go("ranks");
+      if (page !== "ranks") return go("ranks");
+      visit(address());
+      return redraw(el, records);
     case "sendNetwork":
       go("train");
       return $("#send").scrollIntoView({ block: "center" });
@@ -487,7 +525,7 @@ document.addEventListener("click", async (e) => {
     case "watchMatch":
       return api("match", { id: +arg, about: { code: "arena", title: "Agents", round: +arg }, replay: true });
     case "rankedGame":
-      remember.set("ranked", true);
+      remember.set("ranked", arg);
       return go("create");
     case "playNetwork":
       return playNetwork(+arg);
@@ -612,15 +650,27 @@ document.addEventListener("click", async (e) => {
       return islandPanel(arg);
     case "tower":
       return towerPanel(s);
+    case "roomMenu":
+      return roomMenu(arg);
+    case "counting":
+      counting = arg;
+      visit(address());
+      return redraw(el, records);
+    case "mix":
+      mix = arg;
+      return redraw(el, records);
     case "closeRoom": {
       const r = hub.rooms.find((r) => r.code === arg);
       return modal(
-        `<h2>Close ${esc(r.title)}?</h2><p>${r.status === "playing" ? "This game is in progress. It ends without a result" : "Everyone in it goes back to the lobby"}, and the room cannot be reopened.</p>${btn("Close room", "closeNow:" + arg, "primary")}`,
+        `<h2>${r.status === "playing" ? "End this game" : "Close " + esc(r.title)}?</h2><p>${r.status === "playing" ? "This game is in progress. It ends without a result" : "Everyone in it goes back to the lobby"}. You can reopen the room later in My games, under Closed rooms.</p><div class="actions">${btn("Cancel", "closePanel")}${btn(r.status === "playing" ? "End game" : "Close room", "closeNow:" + arg, "confirm-delete")}</div>`,
       );
     }
     case "closeNow":
       dialog.close();
       return api("close", { code: arg });
+    case "reopenRoom":
+      dialog.close();
+      return api("reopen", { code: arg });
     case "resetRanks":
       return modal(
         `<h2>Reset the leaderboard?</h2><p>Everyone starts again from zero. Finished games stay in My games, and you can count them again later.</p>${btn("Reset leaderboard", "resetRanksNow", "primary")}`,
@@ -642,6 +692,7 @@ document.addEventListener("click", async (e) => {
     case "videos":
       return modal(`<h2>Videos</h2>${videoList()}`);
     case "chapter":
+      visit(pagePaths.rules + "/" + arg, "replace");
       return $("#rules-" + arg).scrollIntoView({ behavior: "smooth" });
     case "preset":
       return usePreset(arg);

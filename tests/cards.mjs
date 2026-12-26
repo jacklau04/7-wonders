@@ -34,6 +34,7 @@ const {
   priceTag,
   hintText,
   cardActions,
+  stageRewards,
   cityScores,
   savedScores,
   lossChoice,
@@ -48,6 +49,8 @@ const {
   navalNow,
   conflictWith,
   gameNumbers,
+  othersAround,
+  tradeBoard,
   strengths,
   scoreRows,
   gainRow,
@@ -73,7 +76,7 @@ const {
     read("web/js/log.js"),
     read("web/js/table.js"),
     read("web/js/review.js"),
-    "({card,stats,stageSymbols,prints,cityView,choicesFor,standings,scienceLine,scienceSteps,priceTag,hintText,cardActions,cityScores,savedScores,lossChoice,paintedScenes,cardLines,plain,details,boardNotes,stageForms,projectFacts,projectArt,navalNow,conflictWith,gameNumbers,strengths,scoreRows,gainRow,gainBadge,gapBoard})",
+    "({card,stats,stageSymbols,prints,cityView,choicesFor,standings,scienceLine,scienceSteps,priceTag,hintText,cardActions,stageRewards,cityScores,savedScores,lossChoice,paintedScenes,cardLines,plain,details,boardNotes,stageForms,projectFacts,projectArt,navalNow,conflictWith,gameNumbers,othersAround,tradeBoard,strengths,scoreRows,gainRow,gainBadge,gapBoard})",
   ].join("\n"),
   {
     state,
@@ -290,6 +293,8 @@ const teams = {
   me: 0,
 };
 assert.match(standings({ ...teams, players: [{}] }), /<h2>Dan and Cleo win<[^]*Won on coins · 5 to 3[^]*1\. Dan[^]*1\. Cleo[^]*2\. Ann[^]*2\. Ben[^]*>90<small>5 coins/);
+// The others stand in the order they sit, from your left neighbor to your right one.
+assert.deepEqual([...othersAround({ me: 4, cities: Array(6).fill({}) })], [5, 0, 1, 2, 3]);
 // The review counts from the public log and compares each player with the others.
 {
   const made = (total, military) => ({ ...seat("", total, 3), tokens: military ? [3, -1] : [], board: { stages: [{ built: military }] }, score_breakdown: { military, science: total - military, total } });
@@ -301,8 +306,11 @@ assert.match(standings({ ...teams, players: [{}] }), /<h2>Dan and Cleo win<[^]*W
   };
   const numbers = gameNumbers(game);
   assert.deepEqual({ ...numbers[0], ages: [...numbers[0].ages] }, { ages: [29], cards: 1, chains: 1, sold: 0, income: 4, won: 1, lost: 1, stages: 1, allStages: 1, trade: 6, coins: 3 });
+  assert.match(tradeBoard(game), /From the bank[^]*?Ann[^]*?Earned from Ben 6"><b>6<[^]*?Earned from the bank"><b>4<[^]*?Ben[^]*?Earned from the bank"><b>0<[^]*?1 card sold/);
   assert.deepEqual([numbers[1].sold, numbers[2].sold, numbers[1].trade], [1, 0, -6]);
   assert.match(strengths(game, scoreRows(game)[0], numbers, 0), /Better than the others[^]*Military<\/b><span>12 points\. The others: 0 on average[^]*Behind the others/);
+  const stages = numbers.map((n, i) => ({ ...n, stages: i ? 0 : 2, allStages: 3 }));
+  assert.match(strengths(game, scoreRows(game)[0], stages, 0), /Better than the others[^]*Wonder stages<\/b><span>2 of 3 built\. The others left 3 unbuilt on average/);
   // The winner first, then anyone you choose.
   const against = (seat, rival) => gapBoard(game, scoreRows(game)[0], seat, rival).match(/against ([^<]*)<[^]*aria-pressed="true"[^]*?<small>(.*?)<[^]*?<p><b>(.*?)</).slice(2).join(" | ");
   assert.deepEqual([against(0), against(0, 2), against(2), against(2, 1), against(2, 2)], ["20 points | 10 points ahead", "16 points | 14 points ahead", "30 points | 14 points behind", "20 points | 4 points behind", "30 points | 14 points behind"]);
@@ -646,6 +654,17 @@ console.log("Verified the order of the log and when the music changes");
   assert.deepEqual([rise(), rise("c"), rise("a", "b"), rise("a", "a", "b", "b"), rise("d"), rise("e", "f", "e", "f")], [1, 43, 87, 130, 1, 35]);
 }
 
+// Stonehenge counts each stone on brown cards, and a card with a choice once.
+{
+  const { cards, wonders } = JSON.parse(read("web/js/card-data.js").replace(/^[^{]*/, "").replace(/[^}]*$/, ""));
+  const stones = (...names) => {
+    const s = { me: 0, cards, cities: [{ cards: names, board: { stages: wonders.Stonehenge.A.stages } }] };
+    return stageRewards(s, 3, "2 VP per stone on your brown cards").match(/You have (\d+) stone now/)?.[1];
+  };
+  assert.deepEqual([stones(), stones("Quarry", "Timber Yard", "Clay Pool", "Well")], ["0", "3"]);
+  assert.doesNotMatch(stageRewards({ me: 0, cards, cities: [{ cards: ["Quarry"], board: { stages: wonders.Stonehenge.A.stages } }] }, 1, "3 Victory pts"), /stone now/);
+}
+
 // A card that counts something says what it gives now, with every city that counts.
 {
   const words = (html) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
@@ -658,6 +677,9 @@ console.log("Verified the order of the log and when the music changes");
   assert.match(row("Library", { points: 3, science: [1, 4] }), /Science 1 → 4 = 3 points$/);
   assert.equal(row("Tavern", { coins: 5 }), "");
   assert.match(row("Tavern", { coins: 7 }), /^Right now 7$/);
+  // Cards that score under a condition say so while they give nothing.
+  for (const name of ["Decorators Guild", "Port Customs", "Justinian"]) assert.match(row(name, {}), /^Right now 0 points$/, name);
+  assert.match(row("Decorators Guild", { points: 7 }), /^Right now 7 points$/);
   assert.equal(gainRow(table({}), "Vineyard"), "");
   assert.equal(words(gainBadge(table({ Haven: { points: 2, coins: 2, counts: { 0: 2 } } }), "Haven")), "+ 2 +2 VP");
 }

@@ -6,15 +6,15 @@ const sample = (n, note) =>
 const asmodee = "https://cdn.svc.asmodee.net/";
 const rulebooks = {
   ...supplied({
-    base: { "Base rules": "rulebooks/rules.pdf", "Cards and chains": "rulebooks/cards.pdf", "Card effects": "rulebooks/effects.pdf" },
+    base: { "Base rules": "/rulebooks/rules.pdf", "Cards and chains": "/rulebooks/cards.pdf", "Card effects": "/rulebooks/effects.pdf" },
   }),
   leaders: {
     "Leaders rulebook": asmodee + "production-rprod/storage/downloads/games/7wonders-leaders/en/7le-en02-rules-159889321597WYA.pdf",
-    ...supplied({ "Leaders card effects": "rulebooks/leaders.pdf" }),
+    ...supplied({ "Leaders card effects": "/rulebooks/leaders.pdf" }),
   },
   cities: {
     "Cities rulebook": asmodee + "production-rprod/storage/downloads/games/7wonders-cities/en/7ci-en02-rules-1598902741Hvn9n.pdf",
-    ...supplied({ "Cities card effects": "rulebooks/cities.pdf" }),
+    ...supplied({ "Cities card effects": "/rulebooks/cities.pdf" }),
   },
   wonderpack: {
     "Wonder Pack rules": "https://desktopgames.com.ua/games/647/7_wonders_wonder_pack_rules_en.pdf",

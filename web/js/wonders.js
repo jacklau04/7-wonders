@@ -101,7 +101,7 @@ function coinPile(c) {
  ${map(Array.from({ length: count }), (_, i) => `<span style="transform:rotate(${[16, -13, 5, -26, 10][i % 5]}deg)">${piece(unit === 1 ? "coin" : "gold", unit + " coin" + (unit === 1 ? "" : "s"))}</span>`)}
  ${qty > 8 ? `<b>×${qty}</b>` : ""}</span>`);
   }
-  return `<span class="hoard" role="img" title="${c.coins} coins" aria-label="${c.coins} coins">${pieces.join("")}</span>
+  return `<span class="hoard" role="img" title="${count(c.coins, "coin")}" aria-label="${count(c.coins, "coin")}">${pieces.join("")}</span>
  <span class="battlefield">${map(c.tokens, (v, i) => `<span class="battle-token ${v < 0 ? "loss" : "win"}" style="--angle:${[-12, 7, 16, 2, -7, 10][i % 6]}deg">${piece(v, signed(v) + " military VP")}<b aria-hidden="true">${v < 0 ? signed(v) : v}</b></span>`)}</span>
  <span class="diplomacy">${c.diplomacy ? emblem("c37") : ""}${debtOf(c) ? `<span title="Debt costs ${debtOf(c)} VP at the end">−${debtOf(c)}<small>debt</small></span>` : ""}</span>`;
 }

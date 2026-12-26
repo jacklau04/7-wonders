@@ -167,7 +167,10 @@
   display: grid;
   gap: 0.5rem;
 }
-.more-list button {
+.more-list a {
+  text-decoration: none;
+}
+.more-list > * {
   justify-content: flex-start;
   gap: 0.75rem;
 }
@@ -216,8 +219,8 @@
   }
 }
 @media (max-width: 660px) {
-  #rail button,
-  #rail button:first-child {
+  #rail :is(a, button),
+  #rail :is(a, button):first-child {
     flex: 1 1 auto;
     flex-direction: column;
     gap: 0.125rem;
@@ -226,7 +229,7 @@
     display: block;
     margin: 0;
   }
-  #rail button svg,
+  #rail :is(a, button) svg,
   #rail .portrait {
     width: 1.125rem;
     height: 1.125rem;
@@ -250,7 +253,7 @@
   margin-bottom: 0.75rem;
 }
 .game-kind .options {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
 }
 .game-kind > p {
   margin: 0.75rem 0 0;

@@ -34,7 +34,7 @@ function invitation(r) {
 function options(name, values, descriptions, selected) {
   return `<div class="options">${map(Object.entries(values), ([k, v], i) =>
     tile(["expansions", "variants"].includes(name) ? "checkbox" : "radio", name, k, [].concat(selected).includes(k), v, descriptions[i],
-      name === "expansions" ? `<a href="#rules-${k}" target="_blank" title="How ${v} works" aria-label="How ${v} works, opens a new tab">?</a>` : ""))}</div>`;
+      name === "expansions" ? `<a href="/how-to-play/${k}" target="_blank" title="How ${v} works" aria-label="How ${v} works, opens a new tab">?</a>` : ""))}</div>`;
 }
 const tile = (type, name, value, on, title, about, extra = "") =>
   `<label class="tile"><input type="${type}" name="${name}" value="${value}" ${on ? "checked" : ""}><div><i class="tick"></i><span><b>${title}</b>${about}</span></div>${extra}</label>`;
@@ -64,7 +64,7 @@ const leaderCount = (g) =>
   15 * g.expert +
   6 * (g.expansions.includes("cities") && g.bonus) +
   g.expansions.includes("promos") * (5 + g.expansions.includes("babel"));
-const rankedText = "all expansions with every Leader, keep one of three Wonders, choose Day or Night yourself, random seats, no teams and no house rules";
+const rankedText = "keep one of three Wonders, choose Day or Night yourself, random seats, no teams and no house rules";
 const defaults = {
   title: "",
   capacity: 7,
@@ -87,8 +87,8 @@ function gameForm(g, room) {
   const seats = map([3, 4, 5, 6, 7], (n) => `<label><input type="radio" name="capacity" value="${n}" ${n === g.capacity ? "checked" : ""}><div>${n}</div></label>`);
   const group = (symbol, title, rows, cls = "") => `<section class="settings ${cls}"><h3>${icon(symbol)}${title}</h3>${rows}</section>`;
   return `<form id="game-form">
- <section class="game-kind">${options("ranked", { yes: `${icon("ranks")} Ranked`, no: `${icon("dice")} Normal` }, ["Counts on the leaderboard. The rules are always the same.", "Does not count. You choose the rules."], g.ranked ? "yes" : "no")}
- <p class="ranked-only"><b>Every ranked game has the same rules:</b> ${rankedText}. You choose the number of players and the timer.</p></section>
+ <section class="game-kind">${options("ranked", { base: `${icon("ranks")} Ranked: base game`, all: `${icon("ranks")} Ranked: all expansions`, no: `${icon("dice")} Normal` }, ["No expansions, seven Wonders", "Everything, with every Leader", "You choose the rules"], g.ranked || "no")}
+ <p class="ranked-only"><b>Every ranked game has the same rules:</b> ${rankedText}. Each kind has its own rating. You choose the number of players and the timer.</p></section>
  <section class="presets normal-only"><b>Quick setup</b>${map(Object.entries(presets), ([k, p]) => btn(`<b>${p.name}</b>${p.about}`, "preset:" + k))}</section>
  ${group("lobby", "Room",
    row("Name", `<input aria-label="Game name" name="title" placeholder="Family game" maxlength="36" value="${esc(g.title)}">`) +
@@ -113,7 +113,7 @@ function readForm(form) {
   const fd = new FormData(form);
   const seats = { capacity: Number(fd.get("capacity")), expansions: fd.getAll("expansions") };
   const [, mode, count] = fd.get("mode").match(/^(\D+)(\d?)$/);
-  const ranked = fd.get("ranked") === "yes";
+  const ranked = fd.get("ranked") !== "no" && fd.get("ranked");
   return {
     ...Object.fromEntries(fd),
     ...seats,
@@ -125,7 +125,7 @@ function readForm(form) {
     bonus: fd.has("bonus"),
     unlock: fd.has("unlock"),
     ranked,
-    ...(ranked && { ...hub.ranked_rules, expansions: hub.ranked_rules.expansions.slice(1) }),
+    ...(ranked && { ...hub.ranked_rules[ranked], expansions: hub.ranked_rules[ranked].expansions.slice(1) }),
   };
 }
 function watchForm(op, seated = 0) {
@@ -139,7 +139,7 @@ function watchForm(op, seated = 0) {
     if (e?.target.name === "capacity") desiredSeats = Number(e.target.value);
     const g = readForm(form),
       modules = g.expansions.sort().join(",");
-    form.classList.toggle("ranked", g.ranked);
+    form.classList.toggle("ranked", !!g.ranked);
     const [base, each] = { blitz: [5, 3], normal: [10, 5], casual: [30, 15] }[g.pace] || [];
     $("#timer-info").textContent = base
       ? `The first turn lasts ${base + each * handSize(modules)} seconds. When time runs out, the game plays for you.`
@@ -204,7 +204,7 @@ function watchForm(op, seated = 0) {
 function createGame() {
   main.innerHTML =
     heading("create", "") +
-    gameForm({ ...defaults, ranked: remember.get("ranked") === true });
+    gameForm({ ...defaults, ranked: rankedModes[remember.get("ranked")] ? remember.get("ranked") : false });
   watchForm("create");
 }
 function changeSettings(s) {
@@ -214,7 +214,7 @@ function changeSettings(s) {
 // What this room plays with. Everyone sees it and the host can change it.
 function roomOptions(s) {
   const chip = (symbol, text) => `<span>${icon(symbol)}${text}</span>`;
-  return `<section class="game-options"><div><b>${icon("options")}Game options ${rankedBadge(s.ranked)}</b><small>${s.ranked ? "This game counts on the leaderboard." : "This game does not count on the leaderboard."}</small><div class="chips">
+  return `<section class="game-options"><div><b>${icon("options")}Game options ${rankedBadge(s.ranked)}</b><small>${countsText(s)}</small><div class="chips">
  ${chip("library", s.expansions.length > 1 ? s.expansions.slice(1).map((x) => expand[x]).join(", ") : "Base game")}
  ${s.expansions.includes("leaders") ? chip("ranks", leaderCount(s) + " Leaders") : ""}
  ${chip("dice", modes[s.mode] + (s.mode === "choice" ? " " + s.choice_count : ""))}
@@ -224,7 +224,7 @@ function roomOptions(s) {
 }
 function sideSetup(s) {
   const me = s.players[s.me];
-  return `<div class="side-setup">
+  return `<div class="side-setup"><h1 class="sr">${esc(s.title)}</h1>
  <small>${esc(s.title)} · Setup · Game ${s.round}</small><h2>${esc(me.wonder)}</h2>
  <p>${me.side ? "You chose " + day(me.side) + ". You can change sides until everyone has chosen." : "Pick a side to play."}</p>
  ${compareBoards(s, me.wonder, true)}
@@ -439,8 +439,8 @@ function agentPanel(s) {
  ${btn("Copy message", "copyText:agent-message", "primary wide")}
  ${timed ? "<p>For slower agents, set the turn timer to Slow or No timer.</p>" : ""}
  <details><summary>Run the Python player</summary>
- <p><a href="play_agent.py" download>Download the player</a> and run this command in its folder with Python 3.11 or later. Lyra plays one game without a model or API key.</p>
- <blockquote id="agent-python"><code>python3 play_agent.py '${origin}/#${s.code}'${s.locked ? " --locked" : ""}</code></blockquote>
+ <p><a href="/play_agent.py" download>Download the player</a> and run this command in its folder with Python 3.11 or later. Lyra plays one game without a model or API key.</p>
+ <blockquote id="agent-python"><code>python3 play_agent.py '${origin}/room/${s.code}'${s.locked ? " --locked" : ""}</code></blockquote>
  ${btn("Copy command", "copyText:agent-python")}</details>
  <details><summary>Connect through ${mcpMark}</summary><p>Use <code>${origin}/mcp</code> as the MCP address in your client. In Claude Code, run this command once.</p><blockquote id="agent-mcp"><code>claude mcp add --transport http seven-wonders ${origin}/mcp</code></blockquote>${btn("Copy command", "copyText:agent-mcp")}</details>
  <details><summary>Let agents play without you</summary><p>An agent can start its own game against bots or other agents. You cannot watch that game. Send it this message.</p><blockquote id="agent-alone">Read ${origin}/agent.md, open your own 7 Wonders table against bots and play until the game is over.</blockquote>${btn("Copy message", "copyText:agent-alone")}</details></div>`);

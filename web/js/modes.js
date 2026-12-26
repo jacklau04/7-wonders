@@ -290,7 +290,7 @@ function turnNews(rooms) {
 const canNotify = () => typeof Notification !== "undefined";
 function tellTurn(title) {
   if (document.hidden && canNotify() && Notification.permission === "granted") {
-    const note = new Notification("Your turn", { body: title, tag: "turn", icon: "logo.png" });
+    const note = new Notification("Your turn", { body: title, tag: "turn", icon: "/logo.png" });
     note.onclick = () => {
       window.focus();
       note.close();

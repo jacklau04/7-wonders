@@ -34,7 +34,7 @@ UNION ALL SELECT id, size, count(*), sum(ahead) FROM met GROUP BY id, size
 def database(folder):
     with closing(sqlite3.connect(folder / "accounts.sqlite", timeout=30)) as db, db:
         db.row_factory = sqlite3.Row
-        if db.execute("PRAGMA user_version").fetchone()[0] < 7:
+        if db.execute("PRAGMA user_version").fetchone()[0] < 8:
             db.executescript("""
             CREATE TABLE IF NOT EXISTS users (
               id INTEGER PRIMARY KEY, name TEXT, normalized TEXT UNIQUE, salt BLOB, verifier BLOB);
@@ -64,7 +64,9 @@ def database(folder):
             db.execute("BEGIN IMMEDIATE")
             if db.execute("PRAGMA user_version").fetchone()[0] < 6:  # nobody else was faster
                 db.execute(OLDER_GAMES)
-            db.execute("PRAGMA user_version = 7")
+            if "agent" not in [column["name"] for column in db.execute("PRAGMA table_info(users)")]:
+                db.execute("ALTER TABLE users ADD COLUMN agent INT NOT NULL DEFAULT 0")  # an AI agent plays with this account
+            db.execute("PRAGMA user_version = 8")
             db.commit()
         yield db
 
@@ -183,6 +185,15 @@ def all_links(db):
     return links
 
 
+def agents(db):
+    """The accounts that an AI agent plays with, as a set of ids. The arena has its own agents, see arena.enter."""
+    return {uid for uid, in db.execute("SELECT id FROM users WHERE agent")}
+
+
+def set_agent(db, user, agent):
+    db.execute("UPDATE users SET agent=? WHERE id=?", (agent, user["id"]))
+
+
 def photo(db, key):
     row = db.execute("SELECT image FROM photos WHERE key=?", (key,)).fetchone()
     return row and row["image"]
@@ -218,8 +229,8 @@ def sign_in(db, q):
     if register:
         try:
             uid = db.execute(
-                "INSERT INTO users(name,normalized,salt,verifier) VALUES(?,?,?,?)",
-                (name, name.casefold(), salt, key),
+                "INSERT INTO users(name,normalized,salt,verifier,agent) VALUES(?,?,?,?,?)",
+                (name, name.casefold(), salt, key, q.get("agent") is True),
             ).lastrowid
         except sqlite3.IntegrityError:  # someone took it during the hashing
             raise ValueError("That player name is taken. Log in or choose another name.")

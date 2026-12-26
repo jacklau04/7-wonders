@@ -27,6 +27,9 @@
   background: var(--surface);
 }
 .wonder-preview h2,
+.side-setup > h3 {
+  margin-top: 1rem;
+}
 .side-setup h2 {
   margin: 0 auto;
   padding-inline: 2.25rem;
@@ -389,7 +392,6 @@ button.stage-key[aria-pressed="true"] {
   .side-setup {
     margin: 0 auto;
   }
-  .side-setup h2,
   .wonder-preview h2 {
     padding: 0 2rem 0 0;
     text-align: left;
@@ -481,6 +483,13 @@ button.stage-key[aria-pressed="true"] {
   flex: 1;
   min-width: 0;
   line-height: 1.35;
+}
+/* A name keeps the whole line when Ping joins the row. */
+.lobbyGrid .row:has(.ping) {
+  flex-wrap: wrap;
+}
+.lobbyGrid .row:has(.ping) > div {
+  flex-basis: calc(100% - 4rem);
 }
 .lobbyGrid .row > div > div {
   font-size: var(--text-sm);
@@ -588,6 +597,9 @@ button.tool-btn svg {
   .offer-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.5625rem;
+  }
+  .offer-list:has(> :nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 .table-hint {
@@ -1286,6 +1298,9 @@ button.ping:hover:not(:disabled) {
   overflow: hidden;
   max-width: 100%;
   text-overflow: ellipsis;
+  padding-inline: 0.25rem;
+  border-radius: var(--r-m);
+  background: var(--surface);
 }
 .seats-ahead li small {
   color: var(--text-2);

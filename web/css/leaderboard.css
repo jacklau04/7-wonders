@@ -403,13 +403,17 @@
 }
 /* Both bars start at the middle line: paid to the left, earned to the right. */
 .trade-board :is(th, td):nth-child(2) {
-  width: 45%;
+  width: 32%;
   padding-right: 1px;
   text-align: right;
 }
 .trade-board :is(th, td):nth-child(3) {
-  width: 45%;
+  width: 32%;
   padding-left: 1px;
+}
+.trade-board :is(th, td):nth-child(4) {
+  width: 32%;
+  padding-left: 1rem;
 }
 .trade-board td:not(.net) {
   vertical-align: top;
@@ -443,6 +447,7 @@
   padding-right: 0.5rem;
 }
 .trade-board thead th:nth-child(3),
+.trade-board thead th:nth-child(4),
 .trade-board .earned + small {
   padding-left: 0.5rem;
 }
@@ -494,14 +499,29 @@
   .trade-board th:first-child {
     padding-right: 0.625rem;
   }
-  .trade-board .portrait {
+  .trade-board .portrait,
+  .trade-board td:nth-child(4) i {
     display: none;
+  }
+  .trade-board :is(th, td):nth-child(4) {
+    width: 18%;
+    padding-left: 0.5rem;
+  }
+  .trade-board td:nth-child(4) > span {
+    padding-left: 0.5rem;
+  }
+  .trade-board :is(th, td):last-child {
+    padding-left: 0.5rem;
+    white-space: normal;
   }
 }
 .networks.only-bots :is(th, td):is(:nth-child(4), :nth-child(5)) {
   display: none;
 }
 @media (max-width: 380px) {
+  :where(table).ranks:not(.networks) :is(th, td) {
+    padding-inline: 0.25rem;
+  }
   :where(table).ranks .rating small {
     display: block;
     margin: 0.125rem 0 0;

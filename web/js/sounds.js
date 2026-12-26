@@ -25,7 +25,7 @@ const tracks = {
 let speakers, musicLevel, playing;
 const clips = {};
 function clip(file) {
-  return (clips[file] ??= fetch("sounds/" + file)
+  return (clips[file] ??= fetch("/sounds/" + file)
     .then((r) => r.arrayBuffer())
     .then((data) => speakers.decodeAudioData(data))
     .catch((err) => {

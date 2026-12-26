@@ -349,18 +349,9 @@
     transform: none;
   }
 }
-/* Wrapped rows of players read outward from you instead of left to right. */
 @media (max-width: 1120px) {
-  .cities.many .city-seat {
-    order: var(--near);
-  }
   .cities.many .peek {
     display: none !important;
-  }
-}
-@media (max-width: 550px) {
-  .cities .city-seat {
-    order: var(--near);
   }
 }
 @keyframes peek-in {
@@ -1425,6 +1416,7 @@ summary {
     white-space: nowrap;
   }
   .rival-head > b {
+    align-self: flex-start;
     white-space: nowrap;
   }
   .rival .portrait {
@@ -1606,6 +1598,7 @@ summary {
     letter-spacing: 0;
   }
   .rival-head > b {
+    align-self: flex-start;
     white-space: nowrap;
   }
   .rival .portrait {

@@ -3,7 +3,7 @@
 // A number is a painted Leader. Anything else is the address of a player's own photo.
 const portraitStyle = (index) =>
   typeof index === "string"
-    ? `background-image:url(${esc(/^data:/.test(index) ? index : "photo/" + index)});background-size:cover`
+    ? `background-image:url(${esc(/^data:/.test(index) ? index : "/photo/" + index)});background-size:cover`
     : portraitCell("faces", index);
 function avatar(index = 0) {
   return `<i aria-hidden="true" class="portrait" style="${portraitStyle(index)}"></i>`;
@@ -42,6 +42,9 @@ function creditsPage() {
 }
 const ordinal = (n) =>
   n + (n % 100 > 10 && n % 100 < 14 ? "th" : { 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th");
+// Which games a leaderboard counts: every one, or the ranked ones of one mode.
+let counting = "every";
+const agentBadge = '<b class="kind-badge agent">Agent</b>';
 // Players in order of rating, with their latest change and places.
 const medal = (place) => (place < 4 ? `<b class="medal medal-${place}">${place}</b>` : place);
 // Both leaderboards explain their rating in the same three steps.
@@ -51,36 +54,43 @@ const ratingGuide = (steps) => `<section class="train"><h2>How the rating works<
 const standing = (facts) => `<dl class="standing">${map(facts, ([label, value, note]) => `<div><dt>${label}</dt><dd><b>${value}</b>${note ? `<small>${note}</small>` : ""}</dd></div>`)}</dl>`;
 function myStanding(rows) {
   const i = rows.findIndex((r) => r.name === hub.name);
-  if (i < 0) return standing([["Your place", "Not ranked yet", "Finish one ranked game to get a rating"]]);
+  if (i < 0) return standing([["Your place", "No rating yet", counting !== "every" ? `Finish one ranked game with ${rankedModes[counting].toLowerCase()} to get a rating` : "Finish one game with other people or bots in a room"]]);
   const me = rows[i], above = rows[i - 1], below = rows[1];
   return standing([
     ["Your place", ordinal(i + 1), `of ${rows.length}`],
     ["Your rating", me.rating, me.change ? `${signed(me.change)} in the last game` : ""],
     above ? ["Next to pass", esc(above.name), above.rating > me.rating ? `${count(above.rating - me.rating, "point")} ahead of you` : "Level with you"]
-      : below ? ["Your lead", count(me.rating - below.rating, "point"), `over ${esc(below.name)}`] : ["Your lead", "–", "No one else is ranked yet"],
+      : below ? ["Your lead", count(me.rating - below.rating, "point"), `over ${esc(below.name)}`] : ["Your lead", "–", "No one else has a rating yet"],
   ]);
 }
 const humanGuide = () => ratingGuide([
-   ["Ranked games only", `Every ranked game has the same rules: ${rankedText}. Games from before version 1.38 count as they did.`],
-   ["Who finishes ahead", "Everyone starts at 1500. Finishing ahead of a stronger player earns more."],
-   ["Bots", "Bots can take seats in a ranked game. Their ratings never change: Expert 2000, Hard 1640, Medium 1450 and Easy 980."],
+   counting !== "every"
+     ? ["Ranked games only", `These ratings count ranked games with ${rankedModes[counting].toLowerCase()}. They all have the same rules: ${rankedText}.`]
+     : ["Every game counts", "Normal and ranked games, with any expansions and house rules. Practice does not count, and neither does a siege, where everyone wins or loses together."],
+   ["Place and points", "This is an Elo rating, as in chess, and everyone starts at 1500. A third is who finished ahead, a third is by how many points, and a third is how your score compares with what players of your rating score in such a game. Beating a stronger player earns more."],
+   ["Bots are the scale", "The ratings of bots never change: Expert 2000, Hard 1640, Medium 1450 and Easy 980. Their scores are the reference for yours. See Scores."],
  ]);
-function leaderboard(rows) {
+// People have places here. An agent's account stays in the list to compare with, and has its place under Agents.
+function leaderboard(all) {
+  return `${myStanding(all.filter((r) => hub.agent || !r.agent))}${ranksTable(all, "Human", (r) => !r.agent)}
+ ${humanGuide()}`;
+}
+function ranksTable(all, title, placed) {
+  let last = 0;
   const place = ([p, of, vp]) =>
     `<li class="place-${p}" title="${ordinal(p)} of ${of} · ${vp} points">${ordinal(p)}<small>of ${of}</small></li>`;
-  const row = (r, i) => `<tr${r.name === hub.name ? ' class="me"' : ""}>
- <td>${medal(i + 1)}</td><th scope="row"><div>${avatar(r.avatar)}<span>${esc(r.name)}<small>${count(r.games, "game")}</small></span>${socialLinks(r.links, r.name)}</div></th>
+  const row = (r) => `<tr class="${r.name === hub.name ? "me" : placed(r) ? "" : "built-in"}">
+ <td>${placed(r) ? medal(++last) : icon("train")}</td><th scope="row"><div>${avatar(r.avatar)}<span>${esc(r.name)}${r.agent && title !== "Agent" ? " " + agentBadge : ""}<small>${count(r.games, "game")}</small></span>${socialLinks(r.links, r.name)}</div></th>
  <td class="rating">${r.rating}${r.change ? `<small class="${r.change > 0 ? "up" : "down"}" title="Change in the last game">${signed(r.change)}</small>` : ""}</td>
  <td><ol>${map(r.recent, place)}</ol></td><td>${r.wins}</td><td>${r.average}</td><td>${r.best}</td></tr>`;
-  return `${myStanding(rows)}<div class="scroll"><table class="ranks"><thead><tr><th>#</th><th>Human</th><th>Rating</th><th>Recent results</th><th>Wins</th><th>Average VP</th><th>Best score</th></tr></thead><tbody>${map(rows, row)}</tbody></table></div>
- ${humanGuide()}`;
+  return `<div class="scroll"><table class="ranks"><thead><tr><th>#</th><th>${title}</th><th>Rating</th><th>Recent results</th><th>Wins</th><th>Average VP</th><th>Best score</th></tr></thead><tbody>${map(all, row)}</tbody></table></div>`;
 }
 function profileCard() {
   const mine = hub.records.flatMap((r) => r.scores.filter((p) => p.name === hub.name));
   const wins = mine.filter((p) => p.won).length;
   const number = (value, label) => `<span><b>${value}</b>${label}</span>`;
   return `<section class="profile-card">${avatar(hub.avatar)}
- <div><h3>${esc(hub.name)}</h3><div class="profile-numbers">${number(mine.length, "Games")}${number(wins, "Wins")}${number(mine.length ? Math.round((100 * wins) / mine.length) + "%" : "–", "Win rate")}${number(mine.length ? Math.max(...mine.map((p) => p.vp)) : "–", "Best score")}</div>${socialLinks(hub.links, hub.name, true)}</div>
+ <div><h3>${esc(hub.name)}${hub.agent ? " " + agentBadge : ""}</h3><div class="profile-numbers">${number(hub.leaders.find((r) => r.name === hub.name)?.rating ?? "–", "Rating")}${number(mine.length, "Games")}${number(wins, "Wins")}${number(mine.length ? Math.round((100 * wins) / mine.length) + "%" : "–", "Win rate")}${number(mine.length ? Math.max(...mine.map((p) => p.vp)) : "–", "Best score")}</div>${socialLinks(hub.links, hub.name, true)}</div>
  <div class="actions">${btn("Edit profile", "editProfile", "primary")}${btn("Change password", "password")}</div></section>`;
 }
 // Cut the middle square out of a photo and make it small enough to send.
@@ -98,6 +108,7 @@ function editProfile() {
   modal(`<form id="profile-form"><h2>Edit profile</h2>
  <div class="profile-now"><i class="portrait" style="${portraitStyle(choice)}"></i>
  <div><label>Name<input name="name" value="${esc(hub.name)}" required minlength="2" maxlength="20" autocomplete="username"></label><p>You also use this name to log in.</p>
+ <fieldset class="who"><legend>Who plays with this account?</legend><div>${accountKinds(!!hub.agent)}</div></fieldset>
  <label class="photo-pick">${icon("profile")} Upload a photo<input class="sr" type="file" accept="image/*"></label></div></div>
  <details class="link-fields"${Object.keys(hub.links || {}).length ? " open" : ""}><summary>Social profiles</summary><p>Optional. Everyone on this site can see them.</p><div>
  ${map(Object.entries(socialSites), ([site, { name }]) => `<label><span>${icon(site)} ${name}</span><input name="${site}" value="${esc(hub.links?.[site] || "")}" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Name or link"></label>`)}</div></details>
@@ -128,7 +139,7 @@ function editProfile() {
     e.preventDefault();
     const photo = /^data:/.test(choice) && choice.split(",")[1];
     const links = Object.fromEntries(Object.keys(socialSites).map((site) => [site, form.elements[site].value]));
-    api("profile", { name: form.elements.name.value, links, ...(photo ? { photo } : { avatar: choice }) });
+    api("profile", { name: form.elements.name.value, links, agent: form.elements.agent.value === "yes", ...(photo ? { photo } : { avatar: choice }) });
   };
 }
 function changePassword() {
