@@ -82,7 +82,86 @@
   display: flex;
   align-items: center;
 }
-/* Neural networks */
+.ranking-tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+.ranking-tabs p {
+  margin: 0;
+  color: var(--text-2);
+}
+.ranking-tabs svg {
+  width: 1rem;
+  height: 1rem;
+  vertical-align: -0.1875rem;
+}
+/* Your place, your rating and who is next */
+.standing {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  grid-auto-flow: column;
+  margin: 0 0 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--surface);
+}
+.standing > div {
+  min-width: 0;
+  padding: 0.875rem 1.25rem;
+}
+.standing > div + div {
+  border-left: 1px solid var(--line);
+}
+.standing dt {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.standing dd {
+  margin: 0.125rem 0 0;
+  overflow-wrap: anywhere;
+}
+.standing dd b {
+  margin-right: 0.5rem;
+  font-size: var(--text-2xl);
+  font-weight: var(--strong);
+}
+.standing dd small {
+  display: inline-block;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.medal {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  color: #3a2c05;
+  font-weight: var(--strong);
+}
+.medal-1 {
+  background: #f0c64a;
+}
+.medal-2 {
+  background: #cfd4dc;
+}
+.medal-3 {
+  background: #dfa878;
+}
+.first-agent + h2 {
+  margin: 1.5rem 0 0.625rem;
+  font-size: var(--text-lg);
+}
+.first-agent ~ .scroll {
+  margin-top: 0;
+}
+:where(table).ranks :is(th, td):nth-child(1) {
+  text-align: center;
+}
+/* Agents */
 .networks {
   position: relative; /* holds the hidden heading of the last column */
 }
@@ -94,19 +173,40 @@
   color: var(--text-2);
   font: var(--regular) var(--text-sm) / 1.3 Figtree, sans-serif;
 }
-.networks .portrait.bot {
-  display: grid;
-  place-items: center;
-  background: var(--surface-3);
-}
-.networks .portrait.bot svg {
-  width: 60%;
-}
-.networks tbody .built-in {
-  color: var(--text-2);
-}
 .networks td:nth-child(4) {
   width: 30%;
+}
+.networks tbody tr:last-child > :first-child {
+  border-bottom-left-radius: var(--r-l);
+}
+.networks tbody tr:last-child > :last-child {
+  border-bottom-right-radius: var(--r-l);
+}
+/* A bot is a mark on the way up, not a competitor. */
+:where(table).ranks.networks .built-in {
+  height: 2.75rem;
+  color: var(--text-2);
+}
+.networks .built-in > * {
+  background: var(--page);
+}
+.networks .built-in :is(th, td) {
+  padding-block: 0.25rem;
+}
+.networks .built-in svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  vertical-align: middle;
+}
+.networks .built-in .meter b {
+  background: var(--label);
+}
+.networks .built-in button {
+  min-height: 0;
+  height: auto;
+}
+.networks .built-in td:last-child {
+  text-align: center;
 }
 .networks td > div {
   display: grid;
@@ -195,6 +295,13 @@
   }
 }
 @media (max-width: 720px) {
+  .medal {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  :where(table).ranks li:nth-child(n + 3) {
+    display: none;
+  }
   .networks td > div {
     grid-template-columns: 5rem;
   }
@@ -206,8 +313,16 @@
   :where(table).ranks:not(.networks) :is(th, td):nth-child(5) {
     display: none;
   }
-  :where(table).ranks li:nth-child(n + 3) {
-    display: none;
+  :where(table).ranks li {
+    width: 2.375rem;
+  }
+  .standing > div {
+    padding: 0.625rem 0.75rem;
+  }
+  .standing dd b {
+    display: block;
+    margin: 0;
+    font-size: var(--text-lg);
   }
   :where(table).ranks tbody th .portrait.portrait {
     display: none;

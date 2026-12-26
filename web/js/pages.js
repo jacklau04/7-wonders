@@ -65,7 +65,9 @@ function records() {
       ? `Games since ${new Date(since * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
       : "",
     networks
-      ? btn("Send your agent", "sendNetwork", "primary")
+      ? arena && !arena.networks.some((n) => !n.bot)
+        ? btn("Train an agent", "nav:train", "primary")
+        : btn("Send your agent", "sendNetwork", "primary")
       : page === "ranks" && hub.admin
       ? `<div class="actions">${btn("Create ranked game", "rankedGame", "primary")}${since ? btn("Count all games", "allRanks", "admin-only") : ""}${btn("Reset", "resetRanks", "admin-only", !hub.leaders.length)}</div>`
       : page === "ranks"
@@ -77,7 +79,7 @@ function records() {
     if (ranking === "networks") return showArena();
     main.innerHTML += hub.leaders.length
       ? leaderboard(hub.leaders)
-      : '<div class="empty">Finish a ranked game to see the rankings.</div>';
+      : myStanding([]);
     return;
   }
   if (page === "profile") {

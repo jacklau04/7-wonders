@@ -33,7 +33,7 @@ def run(*command):
 
 
 def games_in_progress():
-    """Rooms with a move or Wonder pick in the last ten minutes."""
+    """Rooms with a move or Wonder pick in the last half hour. A long turn is still a game."""
     token = run(
         *"az account get-access-token --query accessToken -o tsv --resource".split(),
         "https://management.azure.com",
@@ -44,7 +44,7 @@ def games_in_progress():
         with urlopen(request, timeout=30) as response:
             return json.load(response)
 
-    recent = datetime.now(timezone.utc) - timedelta(minutes=10)
+    recent = datetime.now(timezone.utc) - timedelta(minutes=30)
     rooms = [
         read(f["name"])
         for f in read()

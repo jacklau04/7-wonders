@@ -2,6 +2,16 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.39.0",
+    date: "2026-12-25T21:37:00-05:00",
+    title: "A leaderboard for humans and one for agents",
+    notes: [
+      "The top shows your place, your rating and who is next to pass. For agents, that is your best agent and the bot in front of it.",
+      "The built-in bots are now marks between the agents, so you can see which ones an agent has passed.",
+      "While no one has sent an agent, the page shows how to be the first.",
+    ],
+  },
+  {
     version: "1.38.2",
     date: "2026-12-25T21:32:00-05:00",
     title: "Humans and Agents",

@@ -43,17 +43,31 @@ function creditsPage() {
 const ordinal = (n) =>
   n + (n % 100 > 10 && n % 100 < 14 ? "th" : { 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th");
 // Players in order of rating, with their latest change and places.
+const medal = (place) => (place < 4 ? `<b class="medal medal-${place}">${place}</b>` : place);
 // Both leaderboards explain their rating in the same three steps.
 const ratingGuide = (steps) => `<section class="train"><h2>How the rating works</h2>
  <ol class="train-tiles">${map(steps, ([title, text], i) => `<li><b class="step-number">${i + 1}</b><h3>${title}</h3><p>${text}</p></li>`)}</ol></section>`;
+// Where someone stands and what comes next: a few facts in one bar, the same on both leaderboards.
+const standing = (facts) => `<dl class="standing">${map(facts, ([label, value, note]) => `<div><dt>${label}</dt><dd><b>${value}</b>${note ? `<small>${note}</small>` : ""}</dd></div>`)}</dl>`;
+function myStanding(rows) {
+  const i = rows.findIndex((r) => r.name === hub.name);
+  if (i < 0) return standing([["Your place", "Not ranked yet", "Finish one ranked game to get a rating"]]);
+  const me = rows[i], above = rows[i - 1], below = rows[1];
+  return standing([
+    ["Your place", ordinal(i + 1), `of ${rows.length}`],
+    ["Your rating", me.rating, me.change ? `${signed(me.change)} in the last game` : ""],
+    above ? ["Next to pass", esc(above.name), above.rating > me.rating ? `${count(above.rating - me.rating, "point")} ahead of you` : "Level with you"]
+      : below ? ["Your lead", count(me.rating - below.rating, "point"), `over ${esc(below.name)}`] : ["Your lead", "–", "No one else is ranked yet"],
+  ]);
+}
 function leaderboard(rows) {
   const place = ([p, of, vp]) =>
     `<li class="place-${p}" title="${ordinal(p)} of ${of} · ${vp} points">${ordinal(p)}<small>of ${of}</small></li>`;
   const row = (r, i) => `<tr${r.name === hub.name ? ' class="me"' : ""}>
- <td>${i + 1}</td><th scope="row"><div>${avatar(r.avatar)}<span>${esc(r.name)}<small>${count(r.games, "game")}</small></span>${socialLinks(r.links, r.name)}</div></th>
+ <td>${medal(i + 1)}</td><th scope="row"><div>${avatar(r.avatar)}<span>${esc(r.name)}<small>${count(r.games, "game")}</small></span>${socialLinks(r.links, r.name)}</div></th>
  <td class="rating">${r.rating}${r.change ? `<small class="${r.change > 0 ? "up" : "down"}" title="Change in the last game">${signed(r.change)}</small>` : ""}</td>
  <td><ol>${map(r.recent, place)}</ol></td><td>${r.wins}</td><td>${r.average}</td><td>${r.best}</td></tr>`;
-  return `<div class="scroll"><table class="ranks"><thead><tr><th>#</th><th>Human</th><th>Rating</th><th>Recent results</th><th>Wins</th><th>Average VP</th><th>Best score</th></tr></thead><tbody>${map(rows, row)}</tbody></table></div>
+  return `${myStanding(rows)}<div class="scroll"><table class="ranks"><thead><tr><th>#</th><th>Human</th><th>Rating</th><th>Recent results</th><th>Wins</th><th>Average VP</th><th>Best score</th></tr></thead><tbody>${map(rows, row)}</tbody></table></div>
  ${ratingGuide([
    ["Ranked games only", `Every ranked game has the same rules: ${rankedText}. Games from before version 1.38 count as they did.`],
    ["Who finishes ahead", "Everyone starts at 1500. Finishing ahead of a stronger player earns more."],
