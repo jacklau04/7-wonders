@@ -270,6 +270,40 @@ class Rooms(unittest.TestCase):
         listing = self.send("directory")
         self.assertEqual((listing["leaders"], len(listing["records"])), ([], 1))
 
+    def test_only_ranked_games_move_the_ratings(self):
+        wanted = dict(capacity=3, bots=2, mode="random", sides="A", expansions=["leaders"], variants=["ambitions"], seating="fixed")
+        finals = {}
+        for ranked in (False, True):
+            code = self.send("create", ranked=ranked, title="Mine", pace="days", **wanted)["code"]
+            path = server.DATA / f"{code}.json"
+            room = json.loads(path.read_text())
+            self.assertEqual({k: room[k] for k in server.RANKED} == server.RANKED, ranked)
+            self.assertEqual((room["title"], room["capacity"], room["pace"]), ("Mine", 3, "days"))
+            view = self.send("sync", code=code, version=None)
+            if ranked:
+                view = self.send("seat", code=code, wonder=view["offer"][0])
+                view = self.send("side", code=code, round=1, wonder=view["players"][view["me"]]["wonder"], side="A")
+            view = self.finish(view)
+            self.assertEqual((view["phase"], view["ranked"]), ("finished", ranked))
+            finals[code] = ranked
+            self.assertEqual(sum(r["games"] for r in self.send("directory")["leaders"]), int(ranked))
+        self.assertEqual({r["code"]: r["ranked"] for r in self.send("directory")["records"]}, finals)
+
+    def test_a_ranked_room_keeps_its_rules_until_the_host_makes_it_normal(self):
+        code = self.send("create", ranked=True, capacity=4)["code"]
+        room = lambda: json.loads((server.DATA / f"{code}.json").read_text())
+        self.send("settings", code=code, ranked=True, capacity=5, expansions=[], variants=["quick"], mode="pick")
+        self.assertEqual({k: room()[k] for k in server.RANKED}, server.RANKED)
+        self.assertEqual(room()["capacity"], 5)
+        view = self.send("settings", code=code, capacity=5, expansions=[], variants=["quick"], mode="pick")
+        self.assertEqual((view["ranked"], room()["variants"]), (False, ["quick"]))
+
+    def test_older_rooms_count_as_they_did(self):
+        self.assertTrue(server.is_ranked({}))
+        self.assertFalse(server.is_ranked(dict(variants=["quick"])))
+        self.assertFalse(server.is_ranked(dict(solo=True)))
+        self.assertFalse(server.is_ranked(dict(ranked=True, solo=True)))
+
     def test_house_rules_that_do_not_fit_are_refused(self):
         for wrong in (
             dict(variants=["quick"], expansions=["edifice"]),

@@ -323,6 +323,7 @@ def summarize(room, code, user):
         solo=room.get("solo", False),
         teams=room.get("teams", False),
         variants=room.get("variants", []),
+        ranked=is_ranked(room),
         turn=seat is not None and seat in room.get("turn_of", ()),
     )
 
@@ -517,9 +518,10 @@ def directory(user, stats, since=0):
                 rooms.append(info)
         elif info["mine"] or user["admin"] or (room["phase"] != "finished" and not empty(code, room)):
             rooms.append(info)
+        counts = counted(room, 0)
         for result in room.get("results", []):
             if any(p.get("uid") == user["id"] for p in result["scores"]):
-                records.append(dict(title=room["title"], code=code, **result))
+                records.append(dict(title=room["title"], code=code, solo=room.get("solo", False), ranked=result in counts, **result))
         ranked += counted(room, since)
     for result, order, ratings, changes in elo(ranked):
         for score, place, rating, change in zip(result["scores"], order, ratings, changes):
@@ -539,6 +541,7 @@ def directory(user, stats, since=0):
         name=user["name"],
         admin=bool(user["admin"]),
         board_pools=board_pools(),
+        ranked_rules=RANKED,
         rooms=sorted(rooms, key=lambda r: -r["created"]),
         deleted=sorted(deleted, key=lambda r: -r["deleted_at"]),
         records=sorted(records, key=lambda r: -r["ended"]),
@@ -579,8 +582,7 @@ def record_result(room, t):
     room.setdefault("results", []).append(
         dict(
             scores=scores, ended=int(time.time()), round=room["round"], review=True,
-            # House rules have their own balance, so these games do not move the ratings.
-            **(dict(unranked=True) if game.variants else {}),
+            **({} if is_ranked(room) else dict(unranked=True)),
         )
     )
 
@@ -619,8 +621,24 @@ def deal_wonders(room):
 TEAM_SEATS = (4, 6)  # partners sit in seats 1-2, 3-4 and 5-6
 
 
+# Every ranked game has these rules, so that ratings compare like with like. The host still chooses
+# the name, the password, the number of players and the timer.
+RANKED = dict(
+    mode="draft", sides="free", seating="random", expansions=["base", *EXPANSIONS], expert=True, bonus=True, teams=False, variants=[],
+)
+
+
+def is_ranked(room):
+    """Whether the games of this room move the ratings. Rooms from before this option were ranked without house rules."""
+    if room.get("solo") or room.get("agents_only"):
+        return False
+    return room.get("ranked", not room.get("variants"))
+
+
 def room_options(q):
     """Read the options of the create form, which the host can also change later."""
+    if q.get("ranked") is True:
+        q = dict(q, **RANKED)
     check(q.get("mode", "pick") in ("random", "pick", "draft", "choice"))
     check(q.get("sides", "free") in ("free", "A", "B"))
     check(q.get("pace", "off") in ("off", "blitz", "normal", "casual", "days"))
@@ -628,6 +646,7 @@ def room_options(q):
     check(q.get("capacity", 7) in range(3, 8))
     options = dict(
         title=str(q.get("title", "")).strip()[:36] or "Family game",
+        ranked=q.get("ranked") is True,
         capacity=q.get("capacity", 7),
         mode=q.get("mode", "pick"),
         expert=q.get("expert", True) is True,
@@ -1584,6 +1603,7 @@ def room_action(q, user):
         return dict(costly=choices_checked(code, room, i), code=code)
     elif op == "rematch":
         check(room["phase"] == "finished")
+        room.setdefault("ranked", False)  # an older room can have any rules
         room.pop("purse", None)  # coins from a campaign, which the game had for a while
         room.update(
             phase="lobby", reactions=[], log=[], pending={}, round=room["round"] + 1
@@ -1685,6 +1705,7 @@ def room_view(code, room, i, user, op):
         seating=room.get("seating", "random"),
         teams=room.get("teams", False),
         variants=room.get("variants", []),
+        ranked=is_ranked(room),
         reviewable=room["phase"] == "finished" and op != "watch" and may_check_choices(room, user),
         choices_started=room["phase"] == "finished" and op != "watch" and choices_file(code, room, i).is_file(),
         agents_only=bool(room.get("agents_only")),

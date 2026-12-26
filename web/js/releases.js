@@ -2,6 +2,26 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.38.1",
+    date: "2026-12-25T19:39:00-05:00",
+    title: "One look for both leaderboards",
+    notes: [
+      "Players and neural networks now have the same rows, the same labels and the same explanation of the rating.",
+      "Details shows how a network did against each opponent. You can also withdraw your own network there.",
+      "Create ranked game is a button on the leaderboard.",
+    ],
+  },
+  {
+    version: "1.38.0",
+    date: "2026-12-25T19:34:00-05:00",
+    title: "Ranked and normal games",
+    notes: [
+      "Choose Ranked or Normal when you create a game. Only ranked games count on the leaderboard.",
+      "Every ranked game has the same rules: all expansions, a draft of Wonders, random seats, no teams and no house rules. You still choose the number of players and the timer.",
+      "The lobby, the waiting room, the result and My games say which kind a game is. Games you finished before keep counting as they did.",
+    ],
+  },
+  {
     version: "1.37.0",
     date: "2026-12-25T19:27:00-05:00",
     title: "Study your game",

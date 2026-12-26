@@ -75,6 +75,7 @@ const leaderCount = (g) =>
   15 * g.expert +
   6 * (g.expansions.includes("cities") && g.bonus) +
   g.expansions.includes("promos") * (5 + g.expansions.includes("babel"));
+const rankedText = "all expansions with every Leader, keep one of three Wonders, choose Day or Night yourself, random seats, no teams and no house rules";
 const defaults = {
   title: "",
   capacity: 7,
@@ -92,28 +93,30 @@ const teamSeats = (g) => g.expansions.includes("armada") && [4, 6].includes(g.ca
 // The host gets the same form again in the room, filled with its settings.
 // Every row is always there. One that does not apply is dimmed and says why.
 function gameForm(g, room) {
-  const row = (name, fields, note = "") =>
-    `<div class="setting"><div>${name}</div><div>${fields}${note && `<p class="setting-note" id="${note}" aria-live="polite"></p>`}</div></div>`;
+  const row = (name, fields, note = "", cls = "") =>
+    `<div class="setting ${cls}"><div>${name}</div><div>${fields}${note && `<p class="setting-note" id="${note}" aria-live="polite"></p>`}</div></div>`;
   const seats = map([3, 4, 5, 6, 7], (n) => `<label><input type="radio" name="capacity" value="${n}" ${n === g.capacity ? "checked" : ""}><div>${n}</div></label>`);
-  const group = (symbol, title, rows) => `<section class="settings"><h3>${icon(symbol)}${title}</h3>${rows}</section>`;
+  const group = (symbol, title, rows, cls = "") => `<section class="settings ${cls}"><h3>${icon(symbol)}${title}</h3>${rows}</section>`;
   return `<form id="game-form">
- <section class="presets"><b>Quick setup</b>${map(Object.entries(presets), ([k, p]) => btn(`<b>${p.name}</b>${p.about}`, "preset:" + k))}</section>
+ <section class="game-kind">${options("ranked", { yes: `${icon("ranks")} Ranked`, no: `${icon("dice")} Normal` }, ["Counts on the leaderboard. The rules are always the same.", "Does not count. You choose the rules."], g.ranked ? "yes" : "no")}
+ <p class="ranked-only"><b>Every ranked game has the same rules:</b> ${rankedText}. You choose the number of players and the timer.</p></section>
+ <section class="presets normal-only"><b>Quick setup</b>${map(Object.entries(presets), ([k, p]) => btn(`<b>${p.name}</b>${p.about}`, "preset:" + k))}</section>
  ${group("lobby", "Room",
    row("Name", `<input aria-label="Game name" name="title" placeholder="Family game" maxlength="36" value="${esc(g.title)}">`) +
    row("Password", `<input aria-label="Room password" type="password" name="password" placeholder="${room?.locked ? "Leave empty to keep the password" : "Leave empty for an open game"}" autocomplete="new-password" maxlength="72">${room?.locked ? '<label class="unlock"><input type="checkbox" name="unlock"> Remove the password</label>' : ""}`) +
    row("Players", `<div class="seats">${seats}</div>`, "seat-note") +
-   row("Seat order", options("seating", { random: "Random", fixed: "As they joined" }, ["New neighbors every game", "The host can shuffle"], g.seating)) +
+   row("Seat order", options("seating", { random: "Random", fixed: "As they joined" }, ["New neighbors every game", "The host can shuffle"], g.seating), "", "normal-only") +
    row("Turn timer", options("pace", paces, ["Take as long as you like", "5s + 3s per card", "10s + 5s per card", "30s + 15s per card", "Up to 24 hours for each turn"], g.pace), "timer-info"))}
  ${group("library", "Expansions",
    row(`Add to the game${videoFolder ? btn("▶ Watch", "videos", "link") : ""}`, options("expansions", { leaders: "Leaders", cities: "Cities", wonderpack: "Wonder Pack", edifice: "Edifice", promos: "Promos", babel: "Tower of Babel", armada: "Armada" }, ["Draft people with powers", "Black cards and debt", "Three more Wonders", "Projects you build together", "Extra guilds and Leaders", "Tiles that change the rules", "Ships, islands and sea battles"], g.expansions)) +
    row("Extra Leaders", `<div class="options" id="leader-options">${tile("checkbox", "expert", "on", g.expert, "Expert Leaders", "15 more cards")}${tile("checkbox", "bonus", "on", g.bonus, "Cities Leaders", "6 more cards")}</div>`, "leader-note") +
-   row("Teams", `<div class="options" id="team-options">${tile("checkbox", "teams", "on", g.teams, "Teams of two", "Partners add up their points")}</div>`, "team-note"))}
+   row("Teams", `<div class="options" id="team-options">${tile("checkbox", "teams", "on", g.teams, "Teams of two", "Partners add up their points")}</div>`, "team-note"), "normal-only")}
  ${group("dice", "House rules",
-   row("Add a twist", options("variants", Object.fromEntries(Object.entries(houseRules).map(([k, [n]]) => [k, n])), Object.values(houseRules).map(([, about]) => about), g.variants || []), "variant-note"))}
+   row("Add a twist", options("variants", Object.fromEntries(Object.entries(houseRules).map(([k, [n]]) => [k, n])), Object.values(houseRules).map(([, about]) => about), g.variants || []), "variant-note"), "normal-only")}
  ${group("ranks", "Wonders",
    row("How to choose", options("mode", { random: "Random", choice2: "Choose from 2", choice3: "Choose from 3", pick: modes.pick, draft: modes.draft }, ["One is dealt to you", "Two that only you see", "Three that only you see", "Claim any that is left", "Keep one of three"], g.mode === "choice" ? "choice" + g.choice_count : g.mode), "offer-limit") +
    row("Sides", options("sides", sideNames, ["Each player decides", "Day for everyone", "Night for everyone"], g.sides)) +
-   '<div class="available-boards"></div>')}
+   '<div class="available-boards"></div>', "normal-only")}
  <div class="error" role="alert"></div><div class="actions create-actions"><p id="game-summary" aria-live="polite"></p>${room ? btn("Cancel", "closePanel") : btn("Cancel", "nav:lobby")}<button class="primary">${room ? "Save changes" : icon("plus") + " Create game"}</button></div>
  ${room ? "<p>Guests are asked to get ready again after a rule change.</p>" : ""}</form>`;
 }
@@ -121,6 +124,7 @@ function readForm(form) {
   const fd = new FormData(form);
   const seats = { capacity: Number(fd.get("capacity")), expansions: fd.getAll("expansions") };
   const [, mode, count] = fd.get("mode").match(/^(\D+)(\d?)$/);
+  const ranked = fd.get("ranked") === "yes";
   return {
     ...Object.fromEntries(fd),
     ...seats,
@@ -131,6 +135,8 @@ function readForm(form) {
     expert: fd.has("expert"),
     bonus: fd.has("bonus"),
     unlock: fd.has("unlock"),
+    ranked,
+    ...(ranked && { ...hub.ranked_rules, expansions: hub.ranked_rules.expansions.slice(1) }),
   };
 }
 function watchForm(op, seated = 0) {
@@ -144,6 +150,7 @@ function watchForm(op, seated = 0) {
     if (e?.target.name === "capacity") desiredSeats = Number(e.target.value);
     const g = readForm(form),
       modules = g.expansions.sort().join(",");
+    form.classList.toggle("ranked", g.ranked);
     const [base, each] = { blitz: [5, 3], normal: [10, 5], casual: [30, 15] }[g.pace] || [];
     $("#timer-info").textContent = base
       ? `The first turn lasts ${base + each * handSize(modules)} seconds. When time runs out, the game plays for you.`
@@ -158,7 +165,7 @@ function watchForm(op, seated = 0) {
     }
     $("#variant-note").textContent = blocked.length
       ? blocked.map((v) => `${houseRules[v][0]} does not work with ${clash[v].filter((x) => g.expansions.includes(x)).map((x) => expand[x]).join(", ")}.`).join(" ")
-      : "Games with house rules are not ranked.";
+      : "These are our own additions, not part of the printed game.";
     applies("#leader-options", modules.includes("leaders"), "#leader-note", "Needs the Leaders expansion.");
     form.elements.bonus.closest("label").inert = !modules.includes("cities");
     const boards = hub.board_pools?.[modules];
@@ -185,7 +192,7 @@ function watchForm(op, seated = 0) {
     $("#seat-note").textContent = limit < 7 ? `Up to ${limit}, so that everyone gets ${g.choice_count} of the ${pool} Wonders to choose from.` : "Bots can fill empty seats.";
     $("#offer-limit").textContent = pool < 9 ? "Choosing from 3 needs more Wonders. Add an expansion that has some." : `${pool} Wonders are in the game.`;
     $("#game-summary").innerHTML =
-      `<b>${form.elements.capacity.value} players</b> · ${g.expansions.length === form.querySelectorAll("[name=expansions]").length ? "All expansions" : g.expansions.map((k) => expand[k]).join(", ") || "Base game"}${readForm(form).teams ? " · Teams of two" : ""}${readForm(form).variants.length ? " · " + ruleNames(readForm(form).variants) : ""} · ${paces[g.pace]}`;
+      `<b>${g.ranked ? "Ranked" : "Normal"} · ${form.elements.capacity.value} players</b> · ${g.expansions.length === form.querySelectorAll("[name=expansions]").length ? "All expansions" : g.expansions.map((k) => expand[k]).join(", ") || "Base game"}${readForm(form).teams ? " · Teams of two" : ""}${readForm(form).variants.length ? " · " + ruleNames(readForm(form).variants) : ""} · ${paces[g.pace]}`;
     for (const [k, p] of Object.entries(presets))
       $(`[data-cmd="preset:${k}"]`).classList.toggle(
         "selected",
@@ -200,13 +207,15 @@ function watchForm(op, seated = 0) {
   updateOptions();
   form.onsubmit = (e) => {
     e.preventDefault();
-    api(op, readForm(form));
+    const g = readForm(form);
+    if (op === "create") remember.set("ranked", g.ranked);
+    api(op, g);
   };
 }
 function createGame() {
   main.innerHTML =
     heading("create", "") +
-    gameForm(defaults);
+    gameForm({ ...defaults, ranked: remember.get("ranked") === true });
   watchForm("create");
 }
 function changeSettings(s) {
@@ -216,7 +225,7 @@ function changeSettings(s) {
 // What this room plays with. Everyone sees it and the host can change it.
 function roomOptions(s) {
   const chip = (symbol, text) => `<span>${icon(symbol)}${text}</span>`;
-  return `<section class="game-options"><div><b>${icon("options")}Game options</b><div class="chips">
+  return `<section class="game-options"><div><b>${icon("options")}Game options ${rankedBadge(s.ranked)}</b><small>${s.ranked ? "This game counts on the leaderboard." : "This game does not count on the leaderboard."}</small><div class="chips">
  ${chip("library", s.expansions.length > 1 ? s.expansions.slice(1).map((x) => expand[x]).join(", ") : "Base game")}
  ${s.expansions.includes("leaders") ? chip("ranks", leaderCount(s) + " Leaders") : ""}
  ${chip("dice", modes[s.mode] + (s.mode === "choice" ? " " + s.choice_count : ""))}

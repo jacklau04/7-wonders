@@ -2,7 +2,8 @@
 
 | Part | Made by | License |
 | --- | --- | --- |
-| Much of the Python code in `seven_wonders/engine/` | Patrick Godau, 2022 ([source](https://github.com/godaup/wonders)) | [MIT](seven_wonders/engine/LICENSE) |
 | Figtree font, in `web/css/font.css` | The Figtree Project Authors | [SIL Open Font License](web/css/figtree-license.txt) |
+
+The folder `seven_wonders/engine/` has its own [MIT license file](seven_wonders/engine/LICENSE).
 
 Keep this file and the licenses with every copy.

@@ -67,7 +67,9 @@ function records() {
     networks
       ? btn("Send your network", "sendNetwork", "primary")
       : page === "ranks" && hub.admin
-      ? `<div class="actions">${since ? btn("Count all games", "allRanks", "admin-only") : ""}${btn("Reset", "resetRanks", "admin-only", !hub.leaders.length)}</div>`
+      ? `<div class="actions">${btn("Create ranked game", "rankedGame", "primary")}${since ? btn("Count all games", "allRanks", "admin-only") : ""}${btn("Reset", "resetRanks", "admin-only", !hub.leaders.length)}</div>`
+      : page === "ranks"
+      ? btn("Create ranked game", "rankedGame", "primary")
       : "",
   );
   if (page === "ranks") {
@@ -75,7 +77,7 @@ function records() {
     if (ranking === "networks") return showArena();
     main.innerHTML += hub.leaders.length
       ? leaderboard(hub.leaders)
-      : '<div class="empty">Finish a game to see the rankings.</div>';
+      : '<div class="empty">Finish a ranked game to see the rankings.</div>';
     return;
   }
   if (page === "profile") {
@@ -93,7 +95,7 @@ function records() {
     (map(
       hub.records,
       (r) =>
-        `<div class="record"><b>${esc(r.title)} · Game ${r.round}</b> · ${new Date(r.ended * 1000).toLocaleDateString()}<p>${map(r.scores, (p) => esc(p.name) + " " + p.vp + (p.won ? " ★" : "") + " &nbsp; ")}</p>${teamLine(r.scores)}${savedScores(r)}${r.review ? `<div class="actions">${btn("Watch replay", "replay:" + r.code + "," + r.round)}${btn("Game log", "review:" + r.code + "," + r.round)}</div>` : ""}</div>`,
+        `<div class="record"><b>${esc(r.title)} · Game ${r.round}</b> ${r.solo ? "" : rankedBadge(r.ranked)} · ${new Date(r.ended * 1000).toLocaleDateString()}<p>${map(r.scores, (p) => esc(p.name) + " " + p.vp + (p.won ? " ★" : "") + " &nbsp; ")}</p>${teamLine(r.scores)}${savedScores(r)}${r.review ? `<div class="actions">${btn("Watch replay", "replay:" + r.code + "," + r.round)}${btn("Game log", "review:" + r.code + "," + r.round)}</div>` : ""}</div>`,
     ) || '<div class="empty">No finished games yet.</div>');
 }
 function library() {

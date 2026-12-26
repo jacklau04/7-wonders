@@ -108,7 +108,7 @@ function roomRow(r) {
     ? btn("Restore", "restoreRoom:" + r.code, "admin-only") +
       btn("Delete forever", "purgeRoom:" + r.code, "admin-only")
     : open + remove + (hub.admin && !closed && r.status !== "finished" ? btn("Close", "closeRoom:" + r.code, "admin-only") : "");
-  return `<div class="roomline"><div><h3>${r.locked ? icon("lock") : ""}${esc(r.title)}${r.turn ? ' <span class="your-turn">Your turn</span>' : ""}</h3>${esc(r.host)} · ${r.code}
+  return `<div class="roomline"><div><h3>${r.locked ? icon("lock") : ""}${esc(r.title)} ${r.solo ? "" : rankedBadge(r.ranked)}${r.turn ? ' <span class="your-turn">Your turn</span>' : ""}</h3>${esc(r.host)} · ${r.code}
  <div>${trashed ? "Deleted " + new Date(r.deleted_at * 1000).toLocaleDateString() : closed ? "Closed room" : [modes[r.mode], r.pace === "off" ? "" : paces[r.pace], r.teams && "Teams", r.variants?.length && ruleNames(r.variants), ...r.expansions.filter((x) => x !== "base").map((x) => expand[x])].filter(Boolean).join(" · ")}</div></div>
  <b>${r.count} / ${r.capacity}</b><span class="room-actions">${actions}</span></div>`;
 }

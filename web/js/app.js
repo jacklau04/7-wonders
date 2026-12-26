@@ -482,6 +482,9 @@ document.addEventListener("click", async (e) => {
       return networkPanel(+arg);
     case "watchMatch":
       return api("match", { id: +arg, about: { code: "arena", title: "Neural networks", round: +arg }, replay: true });
+    case "rankedGame":
+      remember.set("ranked", true);
+      return go("create");
     case "playNetwork":
       return playNetwork(+arg);
     case "withdrawNetwork":

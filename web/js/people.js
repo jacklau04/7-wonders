@@ -43,15 +43,22 @@ function creditsPage() {
 const ordinal = (n) =>
   n + (n % 100 > 10 && n % 100 < 14 ? "th" : { 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th");
 // Players in order of rating, with their latest change and places.
+// Both leaderboards explain their rating in the same three steps.
+const ratingGuide = (steps) => `<section class="train"><h2>How the rating works</h2>
+ <ol class="train-tiles">${map(steps, ([title, text], i) => `<li><b class="step-number">${i + 1}</b><h3>${title}</h3><p>${text}</p></li>`)}</ol></section>`;
 function leaderboard(rows) {
   const place = ([p, of, vp]) =>
     `<li class="place-${p}" title="${ordinal(p)} of ${of} · ${vp} points">${ordinal(p)}<small>of ${of}</small></li>`;
   const row = (r, i) => `<tr${r.name === hub.name ? ' class="me"' : ""}>
- <td>${i + 1}</td><th scope="row">${avatar(r.avatar)}<span>${esc(r.name)}</span>${socialLinks(r.links, r.name)}</th>
+ <td>${i + 1}</td><th scope="row"><div>${avatar(r.avatar)}<span>${esc(r.name)}<small>${count(r.games, "game")}</small></span>${socialLinks(r.links, r.name)}</div></th>
  <td class="rating">${r.rating}${r.change ? `<small class="${r.change > 0 ? "up" : "down"}" title="Change in the last game">${signed(r.change)}</small>` : ""}</td>
- <td><ol>${map(r.recent, place)}</ol></td><td>${r.wins} of ${r.games}</td><td>${r.average}</td><td>${r.best}</td></tr>`;
+ <td><ol>${map(r.recent, place)}</ol></td><td>${r.wins}</td><td>${r.average}</td><td>${r.best}</td></tr>`;
   return `<div class="scroll"><table class="ranks"><thead><tr><th>#</th><th>Player</th><th>Rating</th><th>Recent results</th><th>Wins</th><th>Average VP</th><th>Best score</th></tr></thead><tbody>${map(rows, row)}</tbody></table></div>
- <p class="ranks-note">Everyone starts at 1500. Beating a stronger player earns more. Bots keep a fixed rating: Expert 2000, Hard 1640, Medium 1450 and Easy 980. Practice games and games with house rules do not count.</p>`;
+ ${ratingGuide([
+   ["Ranked games only", `Every ranked game has the same rules: ${rankedText}. Games from before version 1.38 count as they did.`],
+   ["Who finishes ahead", "Everyone starts at 1500. Finishing ahead of a stronger player earns more."],
+   ["Bots", "Bots can take seats in a ranked game. Their ratings never change: Expert 2000, Hard 1640, Medium 1450 and Easy 980."],
+ ])}`;
 }
 function profileCard() {
   const mine = hub.records.flatMap((r) => r.scores.filter((p) => p.name === hub.name));

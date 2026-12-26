@@ -1,4 +1,6 @@
 // Points: what counts now, the final table and saved results.
+// Whether a game counts, in the same words and colors everywhere.
+const rankedBadge = (ranked) => `<span class="kind-badge ${ranked ? "ranked" : ""}">${ranked ? "Ranked" : "Normal"}</span>`;
 // Partners sit side by side: seats 0-1, 2-3 and 4-5.
 const mateOf = (s, i) => (s.teams ? i ^ 1 : null);
 // The points and coins that decide a place: a player's own, or both partners' together.
@@ -309,7 +311,7 @@ function ratingBoard(s, rows) {
 function standings(s) {
   const [rows, keys] = scoreRows(s);
   const [head, note] = resultText(s, rows);
-  return `<section class="final"><div class="bar"><div><h2>${esc(head)}</h2>${note}</div><div class="actions">${btn("Watch replay", "replayLog")}${btn("Save log", "saveLog")}${s.watching ? "" : s.me === 0 ? btn("Rematch", "rematch", "primary") : s.players[0].away ? "The host left. Create a new game to play again." : "Waiting for the host to start a rematch"}</div></div>${scoreTable(rows, keys)}${scoreGuide(rows, keys)}${s.variants?.length ? '<p class="score-note">This game had house rules, so it does not change the leaderboard.</p>' : ""}${reviewBoard(s)}${tradeBoard(s, rows)}${ratingBoard(s, rows)}</section>`;
+  return `<section class="final"><div class="bar"><div><h2>${esc(head)}</h2>${note}<p class="counts">${s.solo ? "Practice game. It does not count on the leaderboard." : `${rankedBadge(s.ranked)} ${s.ranked ? "This game counts on the leaderboard." : "This game does not count on the leaderboard."}`}</p></div><div class="actions">${btn("Watch replay", "replayLog")}${btn("Save log", "saveLog")}${s.watching ? "" : s.me === 0 ? btn("Rematch", "rematch", "primary") : s.players[0].away ? "The host left. Create a new game to play again." : "Waiting for the host to start a rematch"}</div></div>${scoreTable(rows, keys)}${scoreGuide(rows, keys)}${reviewBoard(s)}${tradeBoard(s, rows)}${ratingBoard(s, rows)}</section>`;
 }
 function savedScores(r) {
   if (!r.scores.every((p) => p.breakdown)) return "";

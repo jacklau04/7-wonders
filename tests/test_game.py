@@ -1407,6 +1407,8 @@ class FamilyRoom(unittest.TestCase):
             "create", keys[0], password="test-only", expansions=["leaders", "cities"]
         )
         self.code = host["code"]
+        path = server.DATA / (self.code + ".json")  # a room from before ranked games
+        path.write_text(json.dumps({k: v for k, v in json.loads(path.read_text()).items() if k != "ranked"}))
         self.assertIn("error", self.send("join", keys[1], password="bad"))
         self.assertTrue(self.send("sync", "bad")["signedOut"])
         for key in keys[1:]:

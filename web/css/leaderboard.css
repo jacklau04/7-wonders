@@ -74,12 +74,22 @@
   border-color: var(--accent);
   background: var(--accent-soft);
 }
-/* Neural networks */
-.networks th > div {
+/* Both leaderboards have the same rows: a portrait, a name and one small line. */
+:where(table).ranks tbody tr {
+  height: 4.25rem;
+}
+:where(table).ranks tbody th > div {
   display: flex;
   align-items: center;
 }
-.networks tbody th span small {
+/* Neural networks */
+.networks {
+  position: relative; /* holds the hidden heading of the last column */
+}
+.networks td:nth-child(6) button {
+  padding-inline: 0.5rem;
+}
+:where(table).ranks tbody th span small {
   display: block;
   color: var(--text-2);
   font: var(--regular) var(--text-sm) / 1.3 Figtree, sans-serif;
@@ -105,27 +115,6 @@
 }
 .networks :is(th, td):nth-child(6) {
   width: 1%;
-}
-:where(table).ranks tbody th button.link {
-  padding: 0;
-  min-height: 0;
-  height: auto;
-  color: inherit;
-  text-align: left;
-}
-.networks .goals {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  margin-top: 0.25rem;
-}
-.goals b {
-  padding: 0.125rem 0.5rem;
-  border-radius: var(--r-s);
-  border: 1px solid currentColor;
-  background: var(--surface);
-  color: var(--good);
-  font-weight: var(--medium);
 }
 /* Games between networks */
 .matches {
@@ -179,39 +168,52 @@
   flex: none;
   min-width: 6.5rem;
 }
-.ranks-note {
-  max-width: 70ch;
-  font:
-    var(--medium) var(--text-sm)/1.5 Figtree,
-    sans-serif;
+@media (max-width: 1100px) {
+  :where(table).ranks li:nth-child(n + 4),
+  :where(table).ranks li small,
+  .networks .meter i {
+    display: none;
+  }
+  :where(table).ranks li {
+    width: 2.75rem;
+  }
+  .networks td:nth-child(4) {
+    width: auto;
+  }
+  .networks td > div {
+    grid-template-columns: repeat(2, 5rem);
+  }
+  .networks tbody th {
+    white-space: normal;
+  }
+}
+/* The buttons matter more than the count of games. */
+@media (max-width: 900px) {
+  :where(table).ranks:not(.networks) :is(th, td):nth-child(n + 6),
+  .networks :is(th, td):nth-child(5) {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .networks td > div {
+    grid-template-columns: 5rem;
+  }
 }
 @media (max-width: 660px) {
   :where(table).ranks :is(th, td) {
     padding: 0.5625rem 0.375rem;
   }
-  :where(table).ranks :is(th, td):nth-child(n + 6) {
+  :where(table).ranks:not(.networks) :is(th, td):nth-child(5) {
     display: none;
   }
-  :where(table).ranks li {
-    padding: 0.25rem 0.3125rem;
-  }
-  :where(table).ranks li:nth-child(n + 4),
-  :where(table).ranks li small {
+  :where(table).ranks li:nth-child(n + 3) {
     display: none;
   }
-  :where(table).ranks tbody th .portrait {
+  :where(table).ranks tbody th .portrait.portrait {
     display: none;
-  }
-  /* The buttons matter more than the count of games. */
-  .networks :is(th, td):nth-child(5),
-  .networks .meter i {
-    display: none;
-  }
-  .networks :is(th, td):nth-child(6) {
-    display: table-cell;
   }
   .networks td > div {
-    grid-template-columns: 5.5rem;
+    grid-template-columns: 4.5rem;
   }
   .networks :is(th, td) {
     white-space: normal;

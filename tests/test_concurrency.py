@@ -118,6 +118,9 @@ class Crowd(unittest.TestCase):
         codes = [
             self.open_table(people[i], people[(i + 1) % 4], expansions=mix) for i, mix in enumerate(mixes)
         ]
+        for code in codes:  # rooms from before ranked games count with any expansions
+            path = server.DATA / f"{code}.json"
+            path.write_text(json.dumps({k: v for k, v in self.saved(code).items() if k != "ranked"}))
         done = threading.Event()
 
         def visitor():

@@ -90,7 +90,7 @@ async function loadArena(change) {
 const ratingSteps = () => [
   ["Random games", `Each network plays at least ${arena.target} games. Chance decides the opponents, seats, Wonders, cards and expansions. The Expert bot is at every table.`],
   ["Who finishes ahead", "Only the order at the end counts, not the points. The Expert always has 2000. A network with 2400 finishes ahead of it 10 times out of 11."],
-  ["How sure it is", "The true strength is almost always within the ±. If two networks are closer than that, treat them as equal. Select a name to see how they did against each other."],
+  ["How sure it is", "The true strength is almost always within the ±. If two networks are closer than that, treat them as equal. Select Details to see how they did against each other."],
 ];
 function showArena() {
   if (!arena) {
@@ -101,15 +101,14 @@ function showArena() {
   const people = arena.networks.filter((n) => !n.bot);
   const row = (n) => `<tr class="${n.mine ? "me" : n.bot ? "built-in" : ""}">
  <td>${n.bot || n.rating == null ? "–" : ++place}</td>
- <th scope="row"><div>${n.bot ? `<i class="portrait bot">${icon("train")}</i>` : avatar(n.avatar)}<span>${btn(esc(n.name), "network:" + n.id, "link")}<small>${n.bot ? "Built in" : esc(n.owner)}${n.expert ? " · Based on the Expert" : ""}</small>${n.champion || n.passed ? `<small class="goals">${n.champion ? "<b>Champion</b>" : ""}${n.passed ? `<b>Beats the ${n.passed}</b>` : ""}</small>` : ""}</span></div></th>
+ <th scope="row"><div>${n.bot ? `<i class="portrait bot">${icon("train")}</i>` : avatar(n.avatar)}<span>${esc(n.name)}${n.champion ? ' <b class="kind-badge ranked">Champion</b>' : ""}<small>${n.bot ? "Built in" : esc(n.owner)}${n.expert ? " · Based on the Expert" : ""}${n.passed ? ` · Beats the ${n.passed}` : ""}</small></span></div></th>
  <td class="rating">${n.rating ?? "–"}${n.margin ? ` <small>±${n.margin}</small>` : ""}</td>
  <td>${n.ahead == null ? "–" : meter(n.ahead)}</td>
  <td>${n.bot ? "–" : n.games < arena.target ? `${n.games} of ${arena.target}` : n.games}</td>
- <td>${n.bot ? "" : `<div>${btn("Play", "playNetwork:" + n.id)}${n.mine || hub.admin ? btn("Withdraw", "withdrawNetwork:" + n.id, n.mine ? "" : "admin-only") : ""}</div>`}</td></tr>`;
+ <td><div>${btn("Details", "network:" + n.id)}${n.bot ? "" : btn("Play", "playNetwork:" + n.id)}</div></td></tr>`;
   main.innerHTML += `${people.length ? "" : '<div class="empty">No one has sent a network yet. Yours can be the first.</div>'}
  <div class="scroll"><table class="ranks networks"><thead><tr><th>#</th><th>Network</th><th>Rating</th><th>Ahead of the Expert</th><th>Games</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${map(arena.networks, row)}</tbody></table></div>
- <section class="train"><h2>How the rating works</h2>
- <ol class="train-tiles">${map(ratingSteps(), ([title, text], i) => `<li><b class="step-number">${i + 1}</b><h3>${title}</h3><p>${text}</p></li>`)}</ol></section>
+ ${ratingGuide(ratingSteps())}
  ${arena.matches.length ? `<h2>Latest games</h2>${matchList(arena.matches)}` : ""}`;
 }
 const ago = (time) => {
@@ -137,11 +136,13 @@ async function networkPanel(id) {
   try {
     const { network: n, error } = await post({ op: "network", id });
     if (error) return notify(error);
+    const row = arena?.networks.find((r) => r.id === id);
     modal(`<div class="network-panel"><h2>${esc(n.name)}</h2>
  ${n.against.length ? `<h3>How often it finishes ahead</h3><dl>${map(n.against, (o) => shareRow(esc(o.name), o))}</dl>` : "<p>Its first games start soon.</p>"}
  ${Object.keys(n.kinds).length ? `<h3>Ahead of the Expert, by kind of game</h3><dl>${map(Object.entries(gameKinds).filter(([k]) => n.kinds[k]), ([k, name]) => shareRow(name, n.kinds[k]))}</dl>` : ""}
  ${n.versions.length > 1 ? versionList(n.versions) : ""}
- ${n.matches.length ? `<h3>Latest games</h3>${matchList(n.matches)}` : ""}</div>`);
+ ${n.matches.length ? `<h3>Latest games</h3>${matchList(n.matches)}` : ""}
+ ${row && !row.bot && (row.mine || hub.admin) ? `<div class="actions">${btn("Withdraw from the leaderboard", "withdrawNetwork:" + id, row.mine ? "" : "admin-only")}</div>` : ""}</div>`);
   } catch {
     notify("Connection lost. Try again.");
   }
