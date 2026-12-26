@@ -158,7 +158,7 @@ class BuildFromDiscard(Effect):
 
 @dataclass
 class CopyGuild(Effect):
-    """Olympia B: at game end, copy one guild built by a neighbour."""
+    """Olympia B: at game end, copy one guild built by a neighbor."""
 
     count: int = 1
 
@@ -187,11 +187,11 @@ class Tally(Effect):
     * ``what='colors'`` with ``colors=...`` counts matching cards.
       - Vineyard: ``Tally('colors', 'both', {BROWN}, coins_each=1)``
       - Haven:    ``Tally('colors', 'self', {BROWN}, coins_each=1, vp_each=1)``
-      - Workers Guild: ``Tally('colors', 'neighbours', {BROWN}, vp_each=1)``
+      - Workers Guild: ``Tally('colors', 'neighbors', {BROWN}, vp_each=1)``
     * ``what='wonder_stages'`` counts built wonder stages.
       - Arena: ``Tally('wonder_stages', 'self', coins_each=3, vp_each=1)``
       - Builders Guild: ``Tally('wonder_stages', 'both', vp_each=1)``
-    * ``what='defeat_tokens'`` counts military defeats (Strategists Guild, neighbours).
+    * ``what='defeat_tokens'`` counts military defeats (Strategists Guild, neighbors).
     * ``what='resource_symbols'`` counts the ``resource`` symbols on the production of cards of
       ``colors`` (Stonehenge: stone on brown cards; a choice card shows the symbol once).
     """
@@ -284,10 +284,10 @@ class Diplomacy(Effect):
 
 @dataclass
 class BuriedColorTally(Effect):
-    """Stonehenge B: at the end, points per card of the buried card's colour in the neighbours' cities.
+    """Stonehenge B: at the end, points per card of the buried card's color in the neighbors' cities.
 
     The card used to build the stage stays hidden until the end of the game, so the stage scores
-    nothing before (``Context.final``) and its summary does not name the colour.
+    nothing before (``Context.final``) and its summary does not name the color.
     """
 
     vp_each: int = 1
@@ -396,7 +396,7 @@ class ScienceSetBonus(Effect):
 
 @dataclass
 class ScienceCopy(Effect):
-    """At game end, copy one science symbol a neighbour has (Pigeonhole, Band of Spies, ...)."""
+    """At game end, copy one science symbol a neighbor has (Pigeonhole, Band of Spies, ...)."""
 
     count: int = 1
 
@@ -410,7 +410,7 @@ class BuildIncome(Effect):
 
     * Xenophon: ``BuildIncome(2, color='yellow')``
     * Vitruvius: ``BuildIncome(2, via_chain=True)``
-    * Hatshepsut: ``BuildIncome(1, after_trade=True)`` — paid per neighbour bought from
+    * Hatshepsut: ``BuildIncome(1, after_trade=True)`` — paid per neighbor bought from
     """
 
     coins: int
@@ -424,7 +424,7 @@ class BuildIncome(Effect):
         if self.via_chain and not event.via_chain:
             return 0
         if self.after_trade:
-            return self.coins * event.neighbours_traded
+            return self.coins * event.neighbors_traded
         return self.coins
 
     def counts(self) -> Optional[Dict[str, object]]:
@@ -450,7 +450,7 @@ class VictoryIncome(Effect):
 
 @dataclass
 class RedirectDefeats(Effect):
-    """The owner's defeat tokens go to the neighbour who beat them (Tomyris)."""
+    """The owner's defeat tokens go to the neighbor who beat them (Tomyris)."""
 
     def redirects_defeats(self) -> bool:
         return True
@@ -458,7 +458,7 @@ class RedirectDefeats(Effect):
 
 @dataclass
 class ResourceDiscount(Effect):
-    """Pay ``amount`` fewer resource units for ``target`` (a card colour value or ``'wonder'``).
+    """Pay ``amount`` fewer resource units for ``target`` (a card color value or ``'wonder'``).
 
     Archimedes / Leonidas / Hammurabi: 1 off green / red / blue cards; Imhotep: 1 off
     wonder stages; Architect Firm: wonder stages need no resources (a large amount).
@@ -570,14 +570,14 @@ class PlunderPer(Effect):
 
 @dataclass
 class CoinDiscount(Effect):
-    """Cards of ``colors`` cost the owner ``amount`` coins less, and neighbours ``neighbours_amount``.
+    """Cards of ``colors`` cost the owner ``amount`` coins less, and neighbors ``neighbors_amount``.
 
     Rome A recruits leaders free (use :class:`BuildFree`); Rome B: ``CoinDiscount({WHITE}, 2, 1)``.
     """
 
     colors: Iterable[Color]
     amount: int = 0
-    neighbours_amount: int = 0
+    neighbors_amount: int = 0
 
     def __post_init__(self) -> None:
         self.colors = frozenset(self.colors)
@@ -585,8 +585,8 @@ class CoinDiscount(Effect):
     def coin_discount(self, card: Card) -> int:
         return self.amount if card.color in self.colors else 0
 
-    def neighbour_coin_discount(self, card: Card) -> int:
-        return self.neighbours_amount if card.color in self.colors else 0
+    def neighbor_coin_discount(self, card: Card) -> int:
+        return self.neighbors_amount if card.color in self.colors else 0
 
 
 @dataclass
@@ -611,7 +611,7 @@ class ExtraRecruit(Effect):
 
 @dataclass
 class CopyLeader(Effect):
-    """Copy one leader recruited by a neighbour: gain its powers, now and later (Courtesans' Guild).
+    """Copy one leader recruited by a neighbor: gain its powers, now and later (Courtesans' Guild).
 
     The copy is not a leader card of the owner (it doesn't count for the Diplomats' Guild).
     """
@@ -647,7 +647,7 @@ class RepeatGuild(Effect):
 
 @dataclass
 class ColorVariety(Effect):
-    """Archives: end points per different colour of Age cards (leaders are not Age cards)."""
+    """Archives: end points per different color of Age cards (leaders are not Age cards)."""
 
     vp_each: int = 1
 
@@ -756,7 +756,7 @@ class AdvanceFleet(Effect):
 
 @dataclass
 class Boarding(Effect):
-    side: str  # the player beyond the neighbour on this side
+    side: str  # the player beyond the neighbor on this side
 
     def boards(self) -> int:
         return 2 if self.side == 'left' else -2

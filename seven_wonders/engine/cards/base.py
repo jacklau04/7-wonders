@@ -32,7 +32,7 @@ class IdentityEnum(enum.Enum):
     __hash__ = object.__hash__
 
 
-SCORE_COLUMNS = ('civilian', 'commercial', 'guilds', 'leaders', 'cities')  # where a colour's card VP are scored
+SCORE_COLUMNS = ('civilian', 'commercial', 'guilds', 'leaders', 'cities')  # where a color's card VP are scored
 _COLOR_ID = re.compile(r'[a-z][a-z0-9_-]{0,31}')
 _HEX = re.compile(r'#[0-9a-fA-F]{6}')
 
@@ -46,16 +46,16 @@ class _ColorMeta(type):
 
 
 class Color(metaclass=_ColorMeta):
-    """A card colour: the nine official ones, plus any colour an expansion defines.
+    """A card color: the nine official ones, plus any color an expansion defines.
 
     Behaves like the enum it replaced: ``Color('brown') is Color.BROWN``, members compare and hash by
-    identity, ``.value`` is the JSON id and ``list(Color)`` iterates every defined colour. Expansion
-    files declare new colours under ``"colors"`` (:meth:`define`); a colour is data, never code:
+    identity, ``.value`` is the JSON id and ``list(Color)`` iterates every defined color. Expansion
+    files declare new colors under ``"colors"`` (:meth:`define`); a color is data, never code:
 
     * ``label`` — the category name shown on cards and in the GUI.
-    * ``fill`` — the card colour (``#rrggbb``).
+    * ``fill`` — the card color (``#rrggbb``).
     * ``score`` — the :class:`~seven_wonders.engine.rules.game.ScoreBreakdown` column its cards' VP count towards.
-    * ``tradeable`` — whether neighbours may buy its cards' production (true for brown / grey).
+    * ``tradeable`` — whether neighbors may buy its cards' production (true for brown / grey).
     """
 
     __slots__ = ('value', 'name', 'label', 'fill', 'score', 'tradeable', 'official')
@@ -83,7 +83,7 @@ class Color(metaclass=_ColorMeta):
         try:
             return cls._members[value]
         except KeyError:
-            raise ValueError(f'{value!r} is not a known card colour') from None
+            raise ValueError(f'{value!r} is not a known card color') from None
 
     @classmethod
     def define(
@@ -95,24 +95,24 @@ class Color(metaclass=_ColorMeta):
         tradeable: bool = False,
         official: bool = False,
     ) -> 'Color':
-        """Define a colour (idempotent for identical attributes) and return it.
+        """Define a color (idempotent for identical attributes) and return it.
 
         Raises:
-            ValueError: a malformed id, fill or score column, or a colour already defined differently
-                (the official colours cannot be redefined).
+            ValueError: a malformed id, fill or score column, or a color already defined differently
+                (the official colors cannot be redefined).
         """
         label = label or value.replace('_', ' ').replace('-', ' ').title()
         existing = cls._members.get(value)
         if existing is not None:
             if (existing.label, existing.fill, existing.score, existing.tradeable) != (label, fill, score, tradeable):
-                raise ValueError(f'card colour {value!r} is already defined differently')
+                raise ValueError(f'card color {value!r} is already defined differently')
             return existing
         if not _COLOR_ID.fullmatch(value):
-            raise ValueError(f'bad colour id {value!r} (lowercase letters, digits, - and _)')
+            raise ValueError(f'bad color id {value!r} (lowercase letters, digits, - and _)')
         if not _HEX.fullmatch(fill):
-            raise ValueError(f'colour {value!r}: fill must look like #a1b2c3, not {fill!r}')
+            raise ValueError(f'color {value!r}: fill must look like #a1b2c3, not {fill!r}')
         if score not in SCORE_COLUMNS:
-            raise ValueError(f'colour {value!r}: score must be one of {", ".join(SCORE_COLUMNS)}, not {score!r}')
+            raise ValueError(f'color {value!r}: score must be one of {", ".join(SCORE_COLUMNS)}, not {score!r}')
         color = object.__new__(cls)
         for attr, val in zip(cls.__slots__, (value, value.upper(), label, fill, score, bool(tradeable), official)):
             object.__setattr__(color, attr, val)
@@ -120,7 +120,7 @@ class Color(metaclass=_ColorMeta):
         return color
 
     def __setattr__(self, name: str, value: Any) -> None:
-        raise AttributeError('card colours are immutable')
+        raise AttributeError('card colors are immutable')
 
     __hash__ = object.__hash__  # identity, like IdentityEnum
 
@@ -192,7 +192,7 @@ class Cost:
     """What a structure (or wonder stage) costs to build.
 
     ``coins`` are paid to the bank; ``resources`` must be produced by the player or
-    bought from a neighbour. A free build is ``Cost()``.
+    bought from a neighbor. A free build is ``Cost()``.
     """
 
     coins: int = 0

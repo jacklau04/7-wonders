@@ -31,9 +31,6 @@ body.playing main {
   padding: 0.625rem 0.75rem;
   align-self: stretch;
 }
-.cities .city strong {
-  margin: 3px 0;
-}
 .cities .res {
   line-height: 1.2;
   margin-top: 3px;
@@ -439,12 +436,7 @@ body.playing main {
 }
 .diplomacy span {
   color: white;
-  background: #992a16;
   padding: 1cqw;
-  border-radius: 50%;
-  font:
-    var(--strong) 3cqw Figtree,
-    sans-serif;
 }
 #panel:has(.review-city) {
   width: min(73.75rem, 97vw);
@@ -470,10 +462,6 @@ body.playing main {
 }
 body.playing main {
   padding-block: 0.5625rem 0.75rem;
-}
-.playing main > .hand {
-  grid-template-columns: repeat(auto-fit, minmax(min(5.9375rem, 100%), 1fr));
-  gap: 0.5rem;
 }
 .playing .cities .city {
   padding-block: 0.4375rem;
@@ -532,7 +520,6 @@ body.playing main {
   .playing main > .my-city {
     flex: none;
     flex-wrap: nowrap;
-    height: 3.5rem;
     overflow: hidden;
   }
   .playing .my-city > :is(.stats, .stage-count, span:not(.production)) {
@@ -541,7 +528,6 @@ body.playing main {
   }
   .playing .my-city > .production {
     flex: 1;
-    max-height: 3rem;
   }
   .playing main:not(:has(> .why)) > .hand {
     display: flex;
@@ -631,11 +617,7 @@ body.playing main {
   .playing main > .hand {
     order: 1;
   }
-  .playing main > .ledger {
-    order: 2;
-  }
   .playing main > .my-board {
-    order: 3;
     width: 100%;
     overflow-x: clip;
   }
@@ -653,7 +635,6 @@ body.playing main {
 .seat-strip small {
   margin-left: auto;
   order: 3;
-  letter-spacing: 0.01em;
   font-size: var(--text-xs);
 }
 .seat-strip span {
@@ -661,7 +642,6 @@ body.playing main {
   white-space: nowrap;
 }
 .cities .city .stats {
-  gap: 3px 0.4375rem;
   font-size: var(--text-sm);
 }
 .cities .stats .piece {

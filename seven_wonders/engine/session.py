@@ -199,7 +199,7 @@ class Session:
         self._step(actions)
 
     def card_info(self, name: str) -> Dict[str, Any]:
-        """Colour, Age and what the card says, line by line."""
+        """Color, Age and what the card says, line by line."""
         card = self.cards.get(name)
         if card is None:
             return {'name': name, 'title': name, 'color': 'unknown'}

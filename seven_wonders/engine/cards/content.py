@@ -236,12 +236,12 @@ def build_card(spec: dict, expansion: str) -> Card:
 
 
 def _stage_copy(spec: Optional[dict]) -> Optional[Tuple[str, Union[int, str]]]:
-    """``{"side": "left", "stage": 1}`` (or ``"stage": "last"``): the stage copies a neighbour's."""
+    """``{"side": "left", "stage": 1}`` (or ``"stage": "last"``): the stage copies a neighbor's."""
     if spec is None:
         return None
     side, which = spec['side'], spec['stage']
     if side not in ('left', 'right'):
-        raise ValueError(f'a copied stage comes from the left or right neighbour, not {side!r}')
+        raise ValueError(f'a copied stage comes from the left or right neighbor, not {side!r}')
     if which != 'last' and not (isinstance(which, int) and which >= 1):
         raise ValueError(f'a copied stage is a stage number (1, 2, ...) or "last", not {which!r}')
     return (side, which)

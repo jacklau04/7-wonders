@@ -1,4 +1,4 @@
-"""Does the leaderboard find the true order of players? Run after changing ``elo`` in seven_wonders/server.py.
+"""Does the leaderboard find the true order of players? Run after changing ``elo`` in seven_wonders/ratings.py.
 
     python3 -S tools/check_rating.py
 
@@ -12,7 +12,7 @@ from pathlib import Path
 from statistics import mean
 
 sys.path[:0] = [str(Path(__file__).parent.parent)]
-from seven_wonders import server  # noqa: E402
+from seven_wonders import ratings  # noqa: E402
 
 PLAYERS, SEATS, AFTER, SEASONS = 12, 4, (5, 10, 20, 50), 100
 
@@ -33,7 +33,7 @@ def season(seed, spread, luck):
         table = random.sample(range(PLAYERS), SEATS)
         games.append(dict(ended=ended, scores=[dict(name=str(p), uid=p, vp=round(random.gauss(skill[p], luck)), coins=0) for p in table]))
     rating, found = dict.fromkeys(skill, 1500), []
-    for k, (result, _, after, _) in enumerate(server.elo(games), 1):
+    for k, (result, _, after, _) in enumerate(ratings.elo(games), 1):
         rating.update({p["uid"]: r for p, r in zip(result["scores"], after)})
         if k * SEATS // PLAYERS in AFTER and k * SEATS % PLAYERS == 0:
             found.append(agreement(skill, rating))

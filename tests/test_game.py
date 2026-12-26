@@ -13,8 +13,8 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from deploy import azure as deploy
-from seven_wonders import server
-from seven_wonders.table import Table, load_content
+from seven_wonders import lobby, ratings, rooms, server
+from seven_wonders.table import load_content, lobby_boards, Table
 from seven_wonders.engine.cards.content import build_age_deck
 from seven_wonders.engine.rules.game import science_score
 from seven_wonders.engine.cards.base import ScienceSymbol
@@ -145,8 +145,8 @@ class Rules(unittest.TestCase):
 class FamilyRoom(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.prev = server.DATA
-        server.DATA = Path(self.tmp.name)
+        self.prev = rooms.DATA
+        rooms.DATA = Path(self.tmp.name)
         self.http = server.Server(("127.0.0.1", 0), server.Handler)
         self.url = f"http://127.0.0.1:{self.http.server_port}"
         self.thread = threading.Thread(target=self.http.serve_forever, daemon=True)
@@ -156,10 +156,10 @@ class FamilyRoom(unittest.TestCase):
         self.http.shutdown()
         self.thread.join()
         self.http.server_close()
-        server.DATA = self.prev
-        server.games.clear()
-        server.attempts.clear()
-        server.seen.clear()
+        rooms.DATA = self.prev
+        rooms.games.clear()
+        rooms.attempts.clear()
+        rooms.seen.clear()
         self.tmp.cleanup()
 
     def send(self, op, token="", **data):
@@ -181,7 +181,7 @@ class FamilyRoom(unittest.TestCase):
     def register(self, name, admin=False):
         key = self.send("register", name=name, password="test-only")["cookie"]
         if admin:
-            with server.accounts.database(server.DATA) as db:
+            with rooms.accounts.database(rooms.DATA) as db:
                 db.execute("INSERT INTO admins SELECT id FROM users WHERE name=?", (name,))
         return key
 
@@ -225,7 +225,7 @@ class FamilyRoom(unittest.TestCase):
         self.assertTrue(0 < coach["chance"] < 1)
         self.assertEqual(coach["moves"][0]["index"], view["suggestion"])
         self.assertTrue(all(0 <= m["index"] < len(view["actions"]) for m in coach["moves"]))
-        with mock.patch.object(server, "EXPERT_BOT", "none"):
+        with mock.patch.object(rooms, "EXPERT_BOT", "none"):
             self.assertNotIn("coach", self.send("back", host))
         self.assertIn("error", self.send("practice", host, capacity=9))
         table = self.send("create", host, title="Friends", capacity=3, bots=2, mode="random", sides="A")
@@ -280,9 +280,9 @@ class FamilyRoom(unittest.TestCase):
     def test_directory_poll_is_private_and_invalidates_on_writes(self):
         host, guest = self.register("Host"), self.register("Guest")
         self.code = self.send("create", host)["code"]
-        with mock.patch.object(server.time, "time", return_value=server.time.time()):
+        with mock.patch.object(rooms.time, "time", return_value=rooms.time.time()):
             version = self.send("directory", host)["directoryVersion"]
-            with mock.patch.object(server, "directory", side_effect=AssertionError):
+            with mock.patch.object(rooms, "directory", side_effect=AssertionError):
                 poll = self.send("directory", host, directoryVersion=version, wait=1)
         self.assertEqual(poll, {"unchanged": True, "online": 2, "playing": 0})
         other = self.send("directory", guest, directoryVersion=version)
@@ -295,15 +295,39 @@ class FamilyRoom(unittest.TestCase):
         self.assertEqual(self.send("chat", host, latest=True)["messages"],
                          self.send("chat", host)["messages"][-1:])
 
+    def test_the_lobby_chat_shows_what_was_said_while_you_were_online(self):
+        owner, early, late = self.register("Owner", admin=True), self.register("Early"), None
+        self.code = ""
+        said = lambda who, **more: [m["body"] for m in self.send("chat", who, **more)["messages"]]
+        self.send("chat", early, message="Before")
+        late = self.register("Late")
+        self.assertEqual((said(owner), said(early), said(late), said(late, latest=True)), (["Before"], ["Before"], [], []))
+        self.send("chat", late, message="Hello")
+        self.assertEqual((said(owner), said(early), said(late)), (["Before", "Hello"], ["Before", "Hello"], ["Hello"]))
+        with rooms.accounts.database(rooms.DATA) as db:  # Early closes the page
+            db.execute("UPDATE sessions SET seen=0 WHERE uid=(SELECT id FROM users WHERE name='Early')")
+        self.send("chat", late, message="Gone?")
+        self.assertEqual((said(owner), said(early)), (["Before", "Hello", "Gone?"], ["Before", "Hello"]))
+        # A server can name its owner. Then other admins see no more than anyone else.
+        with mock.patch.object(rooms, "OWNER", "999"):
+            self.assertFalse(self.send("chat", owner)["everything"])
+        with rooms.accounts.database(rooms.DATA) as db:  # messages from before this rule
+            db.execute("UPDATE messages SET readers=NULL")
+        self.assertEqual((said(owner), said(early)), (["Before", "Hello", "Gone?"], ["Before"]))
+        # The lobby keeps everything. A room keeps its newest 60 messages.
+        for k in range(70):
+            self.send("chat", late, message=str(k))
+        self.assertEqual((len(said(owner)), len(said(late))), (73, 60))
+
     def test_cache_headers_health_and_compression(self):
         with mock.patch.object(deploy, "SITE", self.url + "/"):
             self.assertTrue(deploy.is_live())
-            with mock.patch.object(server.os, "access", return_value=False):
+            with mock.patch.object(rooms.os, "access", return_value=False):
                 self.assertFalse(deploy.is_live())
             with mock.patch.object(deploy, "BUILD", "stale"):
                 self.assertFalse(deploy.is_live())
         with urlopen(self.url + "/healthz") as response:
-            self.assertEqual(json.load(response), {"status": "ok", "build": server.BUILD})
+            self.assertEqual(json.load(response), {"status": "ok", "build": rooms.BUILD})
             self.assertEqual(response.headers["Cache-Control"], "no-store")
         url = self.url + "/js/app.js?v=" + server.asset("js/app.js")[2]
         headers = {"Accept-Encoding": "br, gzip"}
@@ -324,7 +348,7 @@ class FamilyRoom(unittest.TestCase):
         with urlopen(Request(self.url + "/api", data=b'{"op":"directory"}', headers=headers)) as response:
             self.assertEqual(response.headers["Cache-Control"], "no-store")
             self.assertIn("rooms", json.loads(gzip.decompress(response.read())))
-        with mock.patch.object(server.os, "access", return_value=False):
+        with mock.patch.object(rooms.os, "access", return_value=False):
             with self.assertRaises(HTTPError) as failed:
                 urlopen(self.url + "/healthz")
             self.assertEqual(failed.exception.code, 503)
@@ -344,12 +368,12 @@ class FamilyRoom(unittest.TestCase):
         self.assertEqual(waiting["hand"], initial["hand"])
         self.assertEqual(picked["pick"], 0)
         self.assertEqual(picked["hand"], other["hand"])
-        with mock.patch.object(server, "MAX_TABLES", 1):
+        with mock.patch.object(rooms, "MAX_TABLES", 1):
             self.code = self.send("create", host, sides="A")["code"]
             self.send("bot", host)
             self.send("bot", host)
             self.send("start", host)
-            self.assertNotIn(first, server.games)
+            self.assertNotIn(first, rooms.games)
             self.code = first
             restored = self.send("sync", guest)
             self.assertEqual(restored["actions"], picked["actions"])
@@ -362,13 +386,13 @@ class FamilyRoom(unittest.TestCase):
         host = self.register("Tester")
         legacy = {"as": "Tester", "mode": "draft", "sides": "free"}
         self.assertTrue(self.send("create", host, **legacy)["refresh"])
-        current = dict(legacy, build=server.BUILD, expert=True, bonus=True, expansions=["cities", "leaders", "wonderpack"])
+        current = dict(legacy, build=rooms.BUILD, expert=True, bonus=True, expansions=["cities", "leaders", "wonderpack"])
         self.assertTrue(self.send("create", host, clientProtocol=1, **current)["refresh"])
         self.assertEqual(self.send("directory", host)["rooms"], [])
         with urlopen(self.url + "/js/app.js", timeout=5) as response:
             self.assertEqual(response.headers.get("Cache-Control"), "no-cache")
-            self.assertIn(f"const clientProtocol = {server.CLIENT_PROTOCOL};", response.read().decode())
-        view = self.send("create", host, clientProtocol=server.CLIENT_PROTOCOL, **current)
+            self.assertIn(f"const clientProtocol = {rooms.CLIENT_PROTOCOL};", response.read().decode())
+        view = self.send("create", host, clientProtocol=rooms.CLIENT_PROTOCOL, **current)
         self.assertIsNone(view["players"][0]["side"])
         self.assertIsNone(view["drafting"])
         self.assertEqual(len(view["wonders"]), 14)
@@ -426,10 +450,10 @@ class FamilyRoom(unittest.TestCase):
 
     def test_an_admin_can_reset_the_leaderboard(self):
         admin, guest = self.register("Admin"), self.register("Guest")
-        with server.accounts.database(server.DATA) as db:
+        with rooms.accounts.database(rooms.DATA) as db:
             db.execute("INSERT INTO admins SELECT id FROM users WHERE name='Admin'")
         self.code = self.send("create", guest, sides="A")["code"]
-        path = server.DATA / (self.code + ".json")
+        path = rooms.DATA / (self.code + ".json")
         room = json.loads(path.read_text())
         uid = room["players"][0]["uid"]
         score = dict(name="Guest", uid=uid, vp=50, won=True)
@@ -453,8 +477,8 @@ class FamilyRoom(unittest.TestCase):
             return dict(scores=scores, ended=ended)
 
         def last(*results):
-            *_, (_, order, ratings, changes) = server.elo(results)
-            return order, ratings, changes
+            *_, (_, order, after, changes) = ratings.elo(results)
+            return order, after, changes
 
         self.assertEqual(last(result(1, (1, 50, 3), (2, 50, 3), (3, 50, 3)))[1:], ([1500] * 3, [0] * 3))
         # Coins break a tie, and a clear win moves more than a close one.
@@ -468,21 +492,21 @@ class FamilyRoom(unittest.TestCase):
         weak = last(result(9, (3, 50, 0), (2, 45, 0)), *history)[2][0]
         self.assertGreater(strong, weak)
         # Bots of one level share a rating that no account has.
-        bots = [dict(name=n, uid=None) for n in server.BOT_NAMES]
-        self.assertEqual({server.rated_as(b) for b in bots}, {"bot adaptive"})
-        self.assertEqual(server.rated_as(dict(bots[0], strategy="random")), "bot random")
+        bots = [dict(name=n, uid=None) for n in ratings.BOT_NAMES]
+        self.assertEqual({ratings.rated_as(b) for b in bots}, {"bot adaptive"})
+        self.assertEqual(ratings.rated_as(dict(bots[0], strategy="random")), "bot random")
         # A bot keeps its rating. Losing to the Expert costs less than losing to the Hard bot, and beating it earns more.
         def against(level, mine):
             scores = [dict(name="1", uid=1, vp=mine, coins=0), dict(name="Athena", uid=None, strategy=level, vp=50, coins=0)]
             return last(dict(scores=scores, ended=1))
-        _, ratings, changes = against("neural", 40)
-        self.assertEqual((ratings[1], changes[1]), (2000, 0))
+        _, after, changes = against("neural", 40)
+        self.assertEqual((after[1], changes[1]), (2000, 0))
         self.assertLess(against("adaptive", 40)[2][0], changes[0])
         self.assertGreater(against("neural", 60)[2][0], against("adaptive", 60)[2][0])
 
         guest = self.register("Guest")
         self.code = self.send("create", guest, sides="A")["code"]
-        path = server.DATA / (self.code + ".json")
+        path = rooms.DATA / (self.code + ".json")
         room = json.loads(path.read_text())
 
         def result(ended, **points):
@@ -508,12 +532,12 @@ class FamilyRoom(unittest.TestCase):
         self.code = self.send("create", host, sides="A", capacity=5, seating="random")["code"]
         for _ in range(4):
             joined = order(self.send("bot", host))
-        path = server.DATA / (self.code + ".json")
+        path = rooms.DATA / (self.code + ".json")
         waiting = path.read_text()
         drawn = set()
         for _ in range(30):
             path.write_text(waiting)
-            server.games.clear()
+            rooms.games.clear()
             view = self.send("start", host)
             self.assertEqual((view["me"], sorted(order(view))), (0, sorted(joined)))
             self.assertEqual(order(view), tuple(c["name"] for c in view["cities"]))
@@ -583,7 +607,7 @@ class FamilyRoom(unittest.TestCase):
         self.assertIn("Type DELETE", self.send("delete", host, **consent)["error"])
         result = self.send("delete", host, confirm="DELETE", **consent)
         self.assertFalse(result["rooms"])
-        self.assertNotIn(self.code, server.games)
+        self.assertNotIn(self.code, rooms.games)
         self.assertEqual(result["deleted"][0]["code"], self.code)
         consent["version"] = result["deleted"][0]["manage"]["version"]
         self.assertFalse(self.send("directory", guest)["deleted"])
@@ -633,9 +657,9 @@ class FamilyRoom(unittest.TestCase):
         erased = self.send("purge", host, confirm="DELETE", **consent)
         self.assertEqual([r["code"] for r in erased["rooms"]], [keep])
         self.assertFalse(erased["deleted"])
-        self.assertFalse((server.DATA / (self.code + ".json")).exists())
-        self.assertFalse(list((server.DATA / "reviews").glob(self.code + "-*.json")))
-        with server.accounts.database(server.DATA) as db:
+        self.assertFalse((rooms.DATA / (self.code + ".json")).exists())
+        self.assertFalse(list((rooms.DATA / "reviews").glob(self.code + "-*.json")))
+        with rooms.accounts.database(rooms.DATA) as db:
             messages = db.execute("SELECT channel, body FROM messages").fetchall()
             self.assertEqual([tuple(row) for row in messages], [(keep, "Keep this")])
 
@@ -692,7 +716,7 @@ class FamilyRoom(unittest.TestCase):
         self.assertEqual(started["phase"], "playing")
         self.assertGreater(started["deadline"], started["now"])
         self.assertEqual(self.send("directory", host)["rooms"][0]["status"], "playing")
-        path = server.DATA / (self.code + ".json")
+        path = rooms.DATA / (self.code + ".json")
         r = json.loads(path.read_text())
         r["deadline"] = 1
         path.write_text(json.dumps(r))
@@ -718,12 +742,12 @@ class FamilyRoom(unittest.TestCase):
                 call(origin)
             caught.exception.close()
         self.assertIn("; Secure", call("https://table.example", "register")[1])
-        with mock.patch.object(server.accounts, "sign_in", return_value="t"):
+        with mock.patch.object(rooms.accounts, "sign_in", return_value="t"):
             for _ in range(19):
                 self.assertNotIn("error", call("https://table.example")[0])
         reply, _ = call("https://table.example")
         self.assertIn("Too many", reply["error"])
-        self.assertEqual(list(server.attempts), ["203.0.113.9"])
+        self.assertEqual(list(rooms.attempts), ["203.0.113.9"])
 
     def test_full_table_draft(self):
         players = [dict(bot=False, wonder="") for _ in range(7)]
@@ -731,12 +755,12 @@ class FamilyRoom(unittest.TestCase):
             mode="draft", expansions=["base"], deal="seed", players=players
         )
         sizes = []
-        server.start_draft(room)
+        lobby.start_draft(room)
         # Seven Wonders are too few for seven private hands, so they pick in turn.
         self.assertIsNone(room["hands"])
         for seat, player in enumerate(players):
-            self.assertEqual(server.draft_seats(room), [seat])
-            offer = server.draft_offer(room, seat)
+            self.assertEqual(lobby.draft_seats(room), [seat])
+            offer = lobby.draft_offer(room, seat)
             sizes.append(len(offer))
             player["wonder"] = offer[0]
         self.assertEqual(sizes, [3, 3, 3, 3, 3, 2, 1])
@@ -792,7 +816,7 @@ class FamilyRoom(unittest.TestCase):
         self.assertEqual(self.pick(third)["step"], 2)
         self.assertEqual(self.pick(host)["step"], 3)
         # Restoring the save keeps the record of what the bot played.
-        server.games.clear()
+        rooms.games.clear()
         covered = [e["covered"] for e in self.send("sync", guest)["journal"]]
         self.assertEqual(covered, [[0], [0], []])
 
@@ -800,7 +824,7 @@ class FamilyRoom(unittest.TestCase):
         keys, view = self.table_of_three(sides="A", pace="blitz")
         for key in keys:
             self.send("leave", key)
-        path = server.DATA / (self.code + ".json")
+        path = rooms.DATA / (self.code + ".json")
         room = json.loads(path.read_text())
         self.assertEqual((room["phase"], room["log"]), ("playing", []))
         room["deadline"] = 1
@@ -846,20 +870,20 @@ class FamilyRoom(unittest.TestCase):
         self.assertEqual(self.everyone_leaves_and_first_returns(keys), ("playing", 0))
 
     def visited_long_ago(self):
-        for k in server.seen:
-            server.seen[k] -= server.EMPTY + 1
+        for k in rooms.seen:
+            rooms.seen[k] -= rooms.EMPTY + 1
 
     def test_a_waiting_room_closes_when_everyone_is_gone(self):
         host, guest = self.register("Host"), self.register("Guest")
         self.code = self.send("create", host, mode="random")["code"]
         self.send("join", guest)
-        with mock.patch.object(server, "STARTED", 0):
+        with mock.patch.object(rooms, "STARTED", 0):
             self.visited_long_ago()
             self.send("sync", guest)
-            server.close_empty_rooms()
+            rooms.close_empty_rooms()
             self.assertEqual(self.send("sync", host)["phase"], "lobby")
             self.visited_long_ago()
-            server.close_empty_rooms()
+            rooms.close_empty_rooms()
         self.assertIn("nobody was in it", self.send("sync", host)["error"])
         self.assertEqual(self.send("directory", host)["rooms"], [])
 
@@ -867,9 +891,9 @@ class FamilyRoom(unittest.TestCase):
         keys, view = self.table_of_three(sides="A")
         other = self.register("Other")
         self.assertEqual(len(self.send("directory", other)["rooms"]), 1)
-        with mock.patch.object(server, "STARTED", 0):
+        with mock.patch.object(rooms, "STARTED", 0):
             self.visited_long_ago()
-            server.close_empty_rooms()
+            rooms.close_empty_rooms()
             self.assertEqual(self.send("directory", other)["rooms"], [])
             self.assertEqual(len(self.send("directory", keys[0])["rooms"]), 1)
         self.assertEqual(self.send("sync", keys[0])["phase"], "playing")
@@ -922,7 +946,7 @@ class FamilyRoom(unittest.TestCase):
             players=[
                 dict(name=n, bot=bool(i), wonder=w, side="A")
                 for i, (n, w) in enumerate(
-                    zip("ABC", list(server.lobby_boards(("base",))))
+                    zip("ABC", list(lobby_boards(("base",))))
                 )
             ],
             expansions=["base", "leaders", "cities"],
@@ -956,7 +980,7 @@ class FamilyRoom(unittest.TestCase):
 
     def test_a_card_promises_everything_it_gives(self):
         room = dict(
-            players=[dict(name=n, bot=False, wonder=w, side="A") for n, w in zip("ABC", list(server.lobby_boards(("base",))))],
+            players=[dict(name=n, bot=False, wonder=w, side="A") for n, w in zip("ABC", list(lobby_boards(("base",))))],
             expansions=["base", "leaders", "cities", "babel"],
             seed=5,
             log=[],
@@ -1002,9 +1026,9 @@ class FamilyRoom(unittest.TestCase):
         self.assertIn("Only an admin", close(boss)["error"])
         before = self.send("sync", keys[0])
         self.assertEqual(before["phase"], "playing")
-        with server.accounts.database(server.DATA) as db:
+        with rooms.accounts.database(rooms.DATA) as db:
             db.execute("INSERT INTO admins SELECT id FROM users WHERE name='Boss'")
-        with mock.patch.object(server, "STARTED", 0):
+        with mock.patch.object(rooms, "STARTED", 0):
             self.visited_long_ago()
             self.assertEqual(len(self.send("directory", boss)["rooms"]), 1)
         hub = close(boss)
@@ -1023,13 +1047,13 @@ class FamilyRoom(unittest.TestCase):
 
     def test_a_reopened_game_keeps_the_time_that_was_left(self):
         self.table_of_three(sides="A", pace="normal")
-        path = server.DATA / f"{self.code}.json"
-        left = json.loads(path.read_text())["deadline"] - server.time.time()
+        path = rooms.DATA / f"{self.code}.json"
+        left = json.loads(path.read_text())["deadline"] - rooms.time.time()
         admin = dict(admin=True)
-        server.close_room(dict(code=self.code), admin)
-        an_hour_later = server.time.time() + 3600
-        with mock.patch.object(server.time, "time", return_value=an_hour_later):
-            server.reopen_room(dict(code=self.code), admin)
+        rooms.close_room(dict(code=self.code), admin)
+        an_hour_later = rooms.time.time() + 3600
+        with mock.patch.object(rooms.time, "time", return_value=an_hour_later):
+            rooms.reopen_room(dict(code=self.code), admin)
         self.assertAlmostEqual(json.loads(path.read_text())["deadline"] - an_hour_later, left, delta=1)
 
     def test_change_password(self):
@@ -1048,20 +1072,20 @@ class FamilyRoom(unittest.TestCase):
     def test_a_restart_does_not_close_rooms(self):
         host = self.register("Host")
         self.code = self.send("create", host, mode="random")["code"]
-        server.seen.clear()
-        with mock.patch.object(server, "STARTED", server.time.time()):
-            server.close_empty_rooms()
+        rooms.seen.clear()
+        with mock.patch.object(rooms, "STARTED", rooms.time.time()):
+            rooms.close_empty_rooms()
         self.assertEqual(self.send("sync", host)["phase"], "lobby")
 
     def test_everyone_gets_time_to_return_to_a_quiet_game(self):
         keys, view = self.table_of_three(sides="A")
-        for k in server.seen:
-            server.seen[k] -= 9999
+        for k in rooms.seen:
+            rooms.seen[k] -= 9999
         view = self.send("sync", keys[1])
         self.assertFalse(any("away" in p for p in view["players"]))
         # Someone who stays away while another player is here is covered.
-        for k in list(server.seen)[:1]:
-            server.seen[k] -= server.AWAY + 1
+        for k in list(rooms.seen)[:1]:
+            rooms.seen[k] -= rooms.AWAY + 1
         view = self.send("sync", keys[1])
         self.assertEqual(sum("away" in p for p in view["players"]), 1)
 
@@ -1070,7 +1094,7 @@ class FamilyRoom(unittest.TestCase):
         host, guest, third = keys
         self.pick(guest)
         self.pick(third)
-        with mock.patch.object(server, "AWAY", -1):
+        with mock.patch.object(rooms, "AWAY", -1):
             view = self.send("sync", guest)
         self.assertEqual((view["step"], view["players"][0]["away"]), (1, "offline"))
         self.assertNotIn("away", view["players"][2])
@@ -1095,11 +1119,11 @@ class FamilyRoom(unittest.TestCase):
         with urlopen(self.url + "/", timeout=5) as page:
             html = page.read().decode()
             self.assertEqual(page.headers["Cache-Control"], "no-cache")
-        self.assertIn(f'data-build="{server.BUILD}"', html)
+        self.assertIn(f'data-build="{rooms.BUILD}"', html)
         self.assertIn(f'src="/js/app.js?v={server.asset("js/app.js")[2]}"', html)
         ask = {"as": "Host"}
         self.assertTrue(self.send("directory", host, **ask)["accountChanged"])
-        self.assertIn("rooms", self.send("directory", host, build=server.BUILD, **ask))
+        self.assertIn("rooms", self.send("directory", host, build=rooms.BUILD, **ask))
 
     def test_every_page_has_an_address(self):
         script = (server.WEB / "js/app.js").read_text()
@@ -1163,7 +1187,7 @@ class FamilyRoom(unittest.TestCase):
         start = time.monotonic()
         self.assertEqual(self.send("sync", guest, version=version + 1, wait=0.3), {"unchanged": True, "deadline": None})
         self.assertGreater(time.monotonic() - start, 0.25)
-        self.assertNotIn(self.code, server.waiters)
+        self.assertNotIn(self.code, rooms.waiters)
 
     def test_leave(self):
         host = self.register("Host")
@@ -1296,7 +1320,7 @@ class FamilyRoom(unittest.TestCase):
             if i:
                 self.assertEqual(game["phase"], "setup")
                 self.assertNotIn("cards", game)
-                server.games.clear()
+                rooms.games.clear()
                 self.assertIn(seat, self.send("sync", keys[i])["chosen"])
         return game
 
@@ -1435,7 +1459,7 @@ class FamilyRoom(unittest.TestCase):
             "create", keys[0], password="test-only", expansions=["leaders", "cities"]
         )
         self.code = host["code"]
-        path = server.DATA / (self.code + ".json")  # a room from before ranked games
+        path = rooms.DATA / (self.code + ".json")  # a room from before ranked games
         path.write_text(json.dumps({k: v for k, v in json.loads(path.read_text()).items() if k != "ranked"}))
         self.assertIn("error", self.send("join", keys[1], password="bad"))
         self.assertTrue(self.send("sync", "bad")["signedOut"])
@@ -1459,7 +1483,7 @@ class FamilyRoom(unittest.TestCase):
         move = dict(index=0, step=0, round=1)
         self.send("pick", keys[0], **move)
         self.assertNotIn(hidden, json.dumps(self.send("sync", keys[1])))
-        server.games.clear()
+        rooms.games.clear()
         self.assertEqual(self.send("sync", keys[0])["pick"], 0)
         self.assertIsNone(self.send("undo", keys[0], **move)["pick"])
         with ThreadPoolExecutor(max_workers=4) as pool:

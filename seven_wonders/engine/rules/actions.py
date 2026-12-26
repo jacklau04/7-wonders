@@ -21,7 +21,7 @@ class ActionKind(IdentityEnum):
 class Action:
     kind: ActionKind
     card: Card
-    # Optional (left, right) coins to pay the neighbours for resources (BUILD / WONDER). ``None``
+    # Optional (left, right) coins to pay the neighbors for resources (BUILD / WONDER). ``None``
     # pays the cheapest way. Not part of equality, so an action with a chosen split still
     # matches its legal action (and its action-space index).
     payment: Optional[Tuple[int, int]] = field(default=None, compare=False)
@@ -49,7 +49,7 @@ class Action:
         return replace(self, join=True)
 
     def paying(self, left: int, right: int) -> 'Action':
-        """This action with a chosen split of the trade between the neighbours."""
+        """This action with a chosen split of the trade between the neighbors."""
         return replace(self, payment=(left, right))
 
     def staged(self, option: int) -> 'Action':
@@ -95,7 +95,7 @@ class DecisionKind(IdentityEnum):
     DRAFT = 'draft'  # Leaders: keep one leader from the passed hand (expressed as BUILD of it)
     RECRUIT = 'recruit'  # Leaders: start of an Age, play one leader (recruit / wonder / discard)
     LEADER_BUILD = 'leader_build'  # Rome B: recruit an extra leader from hand right away (BUILD), or decline (SKIP)
-    COPY_LEADER = 'copy_leader'  # Courtesans' Guild: pick a neighbour's leader to copy (BUILD = pick)
+    COPY_LEADER = 'copy_leader'  # Courtesans' Guild: pick a neighbor's leader to copy (BUILD = pick)
     ENTOMB_LEADER = 'entomb_leader'  # Abu Simbel: pick a recruited leader to entomb (BUILD = pick)
 
 

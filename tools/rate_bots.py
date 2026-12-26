@@ -3,7 +3,7 @@
     python3 -S tools/rate_bots.py [GAMES]
 
 Bots of every level play at tables with the Expert, which has the rating 2000. The others get the
-rating with which they gain as much as they lose under ``elo`` in seven_wonders/server.py.
+rating with which they gain as much as they lose under ``elo`` in seven_wonders/ratings.py.
 """
 import random
 import sys

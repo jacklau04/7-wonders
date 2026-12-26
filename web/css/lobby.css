@@ -994,35 +994,6 @@ th {
   .setting-note {
     min-height: 2.8em;
   }
-  :root {
-    --rail: 0px;
-  }
-  #rail {
-    inset: 0 0 auto;
-    height: 3.5rem;
-    width: 100%;
-    flex-direction: row;
-    background: var(--surface);
-    padding: 0 0.25rem;
-    box-shadow: 0 1px 0 var(--line);
-  }
-  #rail :is(a, button),
-  #rail :is(a, button):first-child {
-    height: 100%;
-    width: auto;
-    flex: 1;
-    min-width: 0;
-    padding: 0;
-    border: 0;
-    margin: 0;
-    font-size: var(--text-lg);
-  }
-  #rail span {
-    display: none;
-  }
-  body:not(.auth) {
-    padding-top: 3.5rem;
-  }
   h1 {
     font-size: var(--text-2xl);
   }
@@ -1030,7 +1001,6 @@ th {
     font-size: var(--text-2xl);
   }
   .topline {
-    margin-bottom: 0.875rem;
     gap: 0.375rem;
     font-size: var(--text-md);
   }
@@ -1095,7 +1065,6 @@ th {
 .offer-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
-  gap: 0.625rem;
 }
 .offer-list .choice {
   min-height: 8.4375rem;
@@ -1181,7 +1150,6 @@ button.confirm-delete:hover:not(:disabled) {
   flex-wrap: wrap;
   color: var(--text-2);
   font-size: var(--text-md);
-  margin-top: 0.375rem;
 }
 .version-link {
   justify-content: center;
@@ -1239,22 +1207,6 @@ button.confirm-delete:hover:not(:disabled) {
 }
 .side-board .wonder-wrap {
   margin: 0.75rem 0 0;
-}
-.setup-seats {
-  font:
-    var(--text-md)/1.45 Figtree,
-    sans-serif;
-}
-.setup-seats {
-  display: flex;
-  justify-content: center;
-  gap: 0.75rem 1.375rem;
-  flex-wrap: wrap;
-}
-.setup-seats > div {
-  display: flex;
-  align-items: center;
-  gap: 0.3125rem;
 }
 @media (max-width: 700px) {
   .side-comparison {

@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from seven_wonders import server
+from seven_wonders import ratings, rooms
 from seven_wonders.table import Table
 from test_armada import CONTENT, build, game
 from test_game import FamilyRoom as Room
@@ -155,13 +155,13 @@ class Results(unittest.TestCase):
         return [dict(name=str(i), uid=i, vp=vp, coins=coins, team=i // 2) for i, (vp, coins) in enumerate(table)]
 
     def test_places(self):
-        self.assertEqual(server.places(self.scores((70, 0), (30, 0), (52, 0), (50, 0))), [2, 2, 1, 1])
-        self.assertEqual(server.places(self.scores((50, 3), (50, 0), (60, 0), (40, 2))), [1, 1, 2, 2])
-        self.assertEqual(server.places(self.scores((50, 3), (50, 0), (60, 1), (40, 2), (9, 9), (9, 9))), [1, 1, 1, 1, 3, 3])
+        self.assertEqual(ratings.places(self.scores((70, 0), (30, 0), (52, 0), (50, 0))), [2, 2, 1, 1])
+        self.assertEqual(ratings.places(self.scores((50, 3), (50, 0), (60, 0), (40, 2))), [1, 1, 2, 2])
+        self.assertEqual(ratings.places(self.scores((50, 3), (50, 0), (60, 1), (40, 2), (9, 9), (9, 9))), [1, 1, 1, 1, 3, 3])
 
     def test_partners_gain_the_same_rating(self):
         scores = self.scores((70, 0), (30, 0), (50, 0), (40, 0))
-        *_, (_, order, _, changes) = server.elo([dict(scores=scores, ended=1)])
+        *_, (_, order, _, changes) = ratings.elo([dict(scores=scores, ended=1)])
         self.assertEqual((order, changes[0], changes[2]), ([1, 1, 2, 2], changes[1], changes[3]))
         self.assertGreater(changes[0], 0)
         self.assertAlmostEqual(sum(changes), 0)
@@ -169,7 +169,7 @@ class Results(unittest.TestCase):
     def test_record(self):
         room, table = finished(7, 6)
         room["round"] = 1
-        server.record_result(room, table)
+        rooms.record_result(room, table)
         scores = room["results"][0]["scores"]
         totals = [sum(p["vp"] for p in scores[k:k + 2]) for k in (0, 2, 4)]
         self.assertEqual(totals, sorted(totals, reverse=True))
@@ -219,8 +219,8 @@ class Rooms(Room):
         self.assertEqual(self.send("chat", seats[0])["messages"], [])
         stranger = self.register("Stranger")
         self.assertIn("error", self.send("chat", stranger, team=True))
-        with server.accounts.database(server.DATA) as db:
-            server.erase_room(server.DATA / (self.code + ".json"), db)
+        with rooms.accounts.database(rooms.DATA) as db:
+            rooms.erase_room(rooms.DATA / (self.code + ".json"), db)
             self.assertEqual(db.execute("SELECT count(*) FROM messages").fetchone()[0], 0)
 
     def test_seats_move_as_teams(self):

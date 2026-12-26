@@ -8,11 +8,11 @@ from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-from seven_wonders import agents
-from seven_wonders import server
+from seven_wonders import agents, rooms
 from agent_matches import play_match
 from web import play_agent
 from test_game import FamilyRoom as Room
+from seven_wonders.table import EXPANSIONS
 
 
 class Agents(Room):
@@ -69,10 +69,10 @@ class Agents(Room):
         name = self.send("bot", host)["players"][1]["name"]
         owner = self.send("create", self.register("Owner"))  # any other account
         self.assertTrue(owner["expert_bot"])
-        with mock.patch.object(server, "EXPERT_BOT", "1"):
+        with mock.patch.object(rooms, "EXPERT_BOT", "1"):
             first = self.send("strategy", host, seat=1, name=name, strategy="neural")
             self.assertEqual((first["expert_bot"], first["players"][1]["strategy"]), (True, "neural"))
-        with mock.patch.object(server, "EXPERT_BOT", "2, 11"):
+        with mock.patch.object(rooms, "EXPERT_BOT", "2, 11"):
             self.assertFalse(self.send("sync", host)["expert_bot"])
             self.assertIn("not open to everyone", self.send("strategy", host, seat=1, name=name, strategy="neural")["error"])
             self.assertIn("not open to everyone", json.dumps(self.ask("create", dict(name="Claude", level="expert"))))
@@ -86,7 +86,7 @@ class Agents(Room):
         lobby = self.send("sync", host)["players"]
         self.assertTrue(lobby[1]["agent"] and lobby[1]["ready"] and not lobby[1]["bot"])
         self.assertNotIn("uid", lobby[1])
-        self.assertNotIn(agent["key"], (server.DATA / f"{self.code}.json").read_text())
+        self.assertNotIn(agent["key"], (rooms.DATA / f"{self.code}.json").read_text())
         started = self.send("start", host)
         # The table waits for the agent like for anyone else.
         self.assertEqual(started["step"], 0)
@@ -134,7 +134,7 @@ class Agents(Room):
         state = self.ask("state", key=agent["key"])
         self.assertEqual((state["phase"], len(state["choices"])), ("setup", 2))
         self.assertNotIn("choices", self.ask("move", dict(key=agent["key"], turn=state["turn"], choice=2)))
-        me = json.loads((server.DATA / f"{self.code}.json").read_text())["players"][1]
+        me = json.loads((rooms.DATA / f"{self.code}.json").read_text())["players"][1]
         self.assertEqual(me["side"], "B")
 
     def test_mcp(self):
@@ -170,34 +170,34 @@ class Agents(Room):
         lobby = self.send("directory", person)
         self.assertEqual((lobby["rooms"], lobby["leaders"]), ([], []))
         self.assertIn("error", self.send("join", person))
-        path = server.DATA / f"{self.code}.json"
-        server.erase_old_agent_tables()
+        path = rooms.DATA / f"{self.code}.json"
+        rooms.erase_old_agent_tables()
         self.assertTrue(path.exists())
         os.utime(path, (0, 0))
-        server.erase_old_agent_tables()
+        rooms.erase_old_agent_tables()
         self.assertFalse(path.exists())
-        self.assertEqual(list((server.DATA / "reviews").iterdir()), [])
+        self.assertEqual(list((rooms.DATA / "reviews").iterdir()), [])
 
     def test_agent_tables_wake_players_without_invalidating_the_human_lobby(self):
         person = self.register("Observer")
-        with mock.patch.object(server.time, "time", return_value=time.time()):
+        with mock.patch.object(rooms.time, "time", return_value=time.time()):
             version = self.send("directory", person)["directoryVersion"]
             first = self.ask("create", dict(name="Lyra", players=3, bots=1))
             code = first["room"]
             with ThreadPoolExecutor(1) as pool:
                 news = pool.submit(self.ask, "state", dict(key=first["key"], wait=4))
                 limit = time.monotonic() + 2
-                while code not in server.waiters and time.monotonic() < limit:
+                while code not in rooms.waiters and time.monotonic() < limit:
                     time.sleep(0.01)
-                self.assertIn(code, server.waiters)
+                self.assertIn(code, rooms.waiters)
                 self.ask("state", dict(key=first["key"], wait=0.05))
-                self.assertIn(code, server.waiters)
+                self.assertIn(code, rooms.waiters)
                 self.ask("join", dict(room=code, name="Vega"))
                 self.assertTrue(news.result(timeout=2)["your_turn"])
-            self.assertNotIn(code, server.waiters)
+            self.assertNotIn(code, rooms.waiters)
             self.assertTrue(self.send("directory", person, directoryVersion=version).get("unchanged"))
-            os.utime(server.DATA / f"{code}.json", (0, 0))
-            server.erase_old_agent_tables()
+            os.utime(rooms.DATA / f"{code}.json", (0, 0))
+            rooms.erase_old_agent_tables()
             self.assertTrue(self.send("directory", person, directoryVersion=version).get("unchanged"))
 
     def test_a_declined_build_is_told(self):
@@ -208,7 +208,7 @@ class Agents(Room):
         self.send("start", host)
         self.ask("state", key=agent["key"])
         event = dict(age=1, turn=1, moves=[dict(seat=0, kind="skip")], trades=[], conflicts=[])
-        table = server.games[self.code]
+        table = rooms.games[self.code]
         table.journal.append(event)
         table._views.clear()
         self.assertIn("Host declined", self.ask("state", key=agent["key"])["recent"][-1])
@@ -228,7 +228,7 @@ class Agents(Room):
                     self.assertEqual(state["you"]["player"], name)
                 self.ask("move", dict(key=key, turn=state["turn"], choice=1))
         # When one agent goes silent, a bot covers for it and the other plays on.
-        server.seen[self.code, agents.person(keys["Two"], "")["id"]] = 0
+        rooms.seen[self.code, agents.person(keys["Two"], "")["id"]] = 0
         state = self.ask("state", key=keys["One"])
         turn = state["turn_number"]
         self.assertEqual(self.ask("move", dict(key=keys["One"], turn=state["turn"], choice=1))["turn_number"], turn + 1)
@@ -236,10 +236,10 @@ class Agents(Room):
     def test_table_options(self):
         for wrong in (dict(players=8), dict(players="x"), dict(bots=4), dict(level="max"), dict(expansions=["chess"])):
             self.assertIn("error", self.ask("create", {"name": "Claude", **wrong}))
-        self.assertEqual(list(server.DATA.glob("*.json")), [])
+        self.assertEqual(list(rooms.DATA.glob("*.json")), [])
         # The same fields work in an address.
         self.assertIn("key", self.ask("create", name="Claude", players=5, bots=4, expansions="cities,leaders"))
-        with mock.patch.object(server, "AGENT_TABLES", 1):
+        with mock.patch.object(rooms, "AGENT_TABLES", 1):
             self.assertIn("Too many", self.ask("create", dict(name="Claude"))["error"])
 
     def test_look_up_cards(self):
@@ -281,7 +281,7 @@ class Agents(Room):
         agent = self.ask("join", dict(room=self.code, name="Claude"))
         self.send("bot", host)
         self.send("start", host)
-        path = server.DATA / f"{self.code}.json"
+        path = rooms.DATA / f"{self.code}.json"
         self.send("leave", host)
         state = self.ask("state", key=agent["key"])
         self.ask("move", dict(key=agent["key"], turn=state["turn"], choice=1))
@@ -290,8 +290,8 @@ class Agents(Room):
         self.send("sync", host)
         self.assertEqual(self.send("pick", host, index=0, round=1, step=0)["step"], 1)
         room = json.loads(path.read_text())
-        table = server.Table(room)
-        server.record_result(room, table)
+        table = rooms.Table(room)
+        rooms.record_result(room, table)
         ids = {s["name"]: s["uid"] for s in room["results"][0]["scores"]}
         self.assertIsNone(ids["Claude"])
         self.assertIsNotNone(ids["Host"])
@@ -365,17 +365,17 @@ class Agents(Room):
         with ThreadPoolExecutor(1) as pool:
             answer = pool.submit(self.ask, "state", dict(key=agent["key"], wait=4))
             limit = time.monotonic() + 2
-            while self.code not in server.waiters and time.monotonic() < limit:
+            while self.code not in rooms.waiters and time.monotonic() < limit:
                 time.sleep(0.01)
-            self.assertIn(self.code, server.waiters)
+            self.assertIn(self.code, rooms.waiters)
             self.send("start", host)
             self.assertTrue(answer.result(timeout=2)["your_turn"])
-            self.assertNotIn(self.code, server.waiters)
+            self.assertNotIn(self.code, rooms.waiters)
 
     def test_sample_agent_finishes_with_people_and_bots(self):
         host = self.register("Host")
         with mock.patch.object(agents, "WAIT", 2):
-            view = play_match(self, host, 3, list(server.EXPANSIONS), "draft", "free")
+            view = play_match(self, host, 3, list(EXPANSIONS), "draft", "free")
         self.assertIn("draft", {e["decision"] for e in view["journal"]})
         self.assertEqual({p["name"] for p in view["players"]}, {"Lyra", "Host", "Athena"})
 

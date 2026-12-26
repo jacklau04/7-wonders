@@ -12,8 +12,7 @@ from itertools import combinations
 from unittest import mock
 
 import test_game
-from test_game import server
-from seven_wonders import accounts, agents, arena, expert
+from seven_wonders import accounts, agents, arena, expert, rooms
 
 
 def network(seed=0, hidden=4):
@@ -30,13 +29,13 @@ class Arena(unittest.TestCase):
 
     def ask(self, op, token, **data):
         try:
-            return server.api(dict(op=op, **data), token.partition("=")[2])
+            return rooms.api(dict(op=op, **data), token.partition("=")[2])
         except ValueError as error:
             return dict(error=str(error))
 
     def submit(self, token, name, data):
         try:
-            return server.receive_network(token.partition("=")[2], name, data)
+            return rooms.receive_network(token.partition("=")[2], name, data)
         except ValueError as error:
             return dict(error=str(error))
 
@@ -56,7 +55,7 @@ class Arena(unittest.TestCase):
         for name in ("", "x", "a" * 25, "<b>hi</b>", "expert BOT"):
             self.assertIn("error", self.submit(ann, name, good), name)
         self.assertTrue(self.submit("cookie=wrong", "Mine", good)["signedOut"])
-        self.assertFalse((server.DATA / "networks").exists())
+        self.assertFalse((rooms.DATA / "networks").exists())
         self.assertEqual(expert.Network().first_bias, arena.load(expert.WEIGHTS).first_bias)
         self.assertEqual(arena.inspect(expert.WEIGHTS.read_bytes()), 256)
 
@@ -69,11 +68,11 @@ class Arena(unittest.TestCase):
         self.assertEqual([self.row(ann, n)["expert"] for n in ("Further", "Own", "Zeros")], [True, False, False])
 
     def test_an_older_database_gets_the_new_column(self):
-        with accounts.database(server.DATA) as db:
+        with accounts.database(rooms.DATA) as db:
             db.execute("ALTER TABLE networks DROP COLUMN expert")
             db.execute("PRAGMA user_version = 4")
         for _ in range(2):
-            with accounts.database(server.DATA) as db:
+            with accounts.database(rooms.DATA) as db:
                 self.assertEqual(db.execute("SELECT count(*), max(expert) FROM networks").fetchone()[:], (3, 0))
 
     def test_sending_and_withdrawing(self):
@@ -85,7 +84,7 @@ class Arena(unittest.TestCase):
         self.assertIn("not yours", self.ask("withdraw", ben, id=numbers[0])["error"])
         for wrong in (-1, "1", None, True, 999):
             self.assertIn("error", self.ask("withdraw", ben, id=wrong))
-        file = arena.weights(server.DATA, numbers[0])
+        file = arena.weights(rooms.DATA, numbers[0])
         self.assertTrue(file.is_file())
         names = [n["name"] for n in self.ask("withdraw", ann, id=numbers[0])["arena"]["networks"]]
         self.assertNotIn("Net 0", names)
@@ -95,7 +94,7 @@ class Arena(unittest.TestCase):
         self.assertEqual(self.submit(ann, "Again", network(0))["sent"], numbers[0])
         self.assertTrue(self.row(ann, "Again")["mine"])
         self.assertFalse(self.row(ben, "Again")["mine"])
-        with accounts.database(server.DATA) as db:
+        with accounts.database(rooms.DATA) as db:
             db.execute("UPDATE networks SET active=0 WHERE uid IS NOT NULL")
             db.execute("UPDATE networks SET uid=(SELECT uid FROM networks WHERE id=?) WHERE id>0", (numbers[0],))
         for k in range(20, 20 + arena.SENT_A_DAY - arena.EACH):
@@ -107,9 +106,9 @@ class Arena(unittest.TestCase):
         ann = self.register("Ann")
         self.submit(ann, "Chance", network(1))
         self.submit(ann, "Luck", network(2))
-        self.assertTrue(arena.waiting(server.DATA))
+        self.assertTrue(arena.waiting(rooms.DATA))
         self.assertIsNone(self.row(ann, "Chance")["rating"])
-        self.assertEqual(arena.play_batch(server.DATA, 4, seed=5), 4)
+        self.assertEqual(arena.play_batch(rooms.DATA, 4, seed=5), 4)
         rows = {n["name"]: n for n in self.ask("arena", ann)["arena"]["networks"]}
         self.assertEqual(rows["Expert bot"]["rating"], arena.ANCHOR)
         for name in ("Chance", "Luck"):
@@ -124,12 +123,12 @@ class Arena(unittest.TestCase):
         for group in (("base", "some", "all"), ("few", "many")):
             self.assertEqual(sum(about["kinds"][k]["games"] for k in group if k in about["kinds"]), rows["Chance"]["games"])
         # An older server's games are counted in the same way.
-        with accounts.database(server.DATA) as db:
+        with accounts.database(rooms.DATA) as db:
             counted = [tuple(r) for r in db.execute("SELECT * FROM network_kinds ORDER BY id, kind")]
             db.execute("DROP TABLE network_kinds")
             db.execute("PRAGMA user_version = 5")
         for _ in range(2):
-            with accounts.database(server.DATA) as db:
+            with accounts.database(rooms.DATA) as db:
                 self.assertEqual([tuple(r) for r in db.execute("SELECT * FROM network_kinds ORDER BY id, kind")], counted)
         for match in self.ask("arena", ann)["arena"]["matches"]:
             review = self.ask("match", ann, id=match["id"])["review"]
@@ -140,39 +139,39 @@ class Arena(unittest.TestCase):
         for op in ("network", "match"):
             for wrong in (999, "1", None, True):
                 self.assertIn("no longer here", self.ask(op, ann, id=wrong)["error"])
-        self.assertTrue(server.api(dict(op="match", id=1), "")["signedOut"])
-        with accounts.database(server.DATA) as db:
+        self.assertTrue(rooms.api(dict(op="match", id=1), "")["signedOut"])
+        with accounts.database(rooms.DATA) as db:
             db.execute("UPDATE networks SET games=? WHERE id>0", (arena.GAMES,))
-        self.assertFalse(arena.waiting(server.DATA))
-        self.assertEqual(arena.play_batch(server.DATA), 0)
+        self.assertFalse(arena.waiting(rooms.DATA))
+        self.assertEqual(arena.play_batch(rooms.DATA), 0)
 
     def enter(self, token, name="Astra", **data):
         return self.ask("agent", token, **(data or dict(name=name)))
 
     def ranked(self, word, moves=400):
         """An agent plays its ranked game with the first legal move."""
-        game = agents.ranked(server, {"pass": word}, "")
+        game = agents.ranked(rooms, {"pass": word}, "")
         for _ in range(moves):
             if game["phase"] == "finished":
                 break
-            game = agents.move(server, dict(key=game["key"], turn=game["turn"], choice=1, wait=0)) | dict(key=game["key"], room=game["room"])
+            game = agents.move(rooms, dict(key=game["key"], turn=game["turn"], choice=1, wait=0)) | dict(key=game["key"], room=game["room"])
         return game
 
     def test_an_agent_plays_ranked_games(self):
         ann, ben = self.register("Ann"), self.register("Ben")
         word = self.enter(ann)["pass"]
-        with accounts.database(server.DATA) as db:
+        with accounts.database(rooms.DATA) as db:
             self.assertNotIn(word, str([tuple(r) for r in db.execute("SELECT * FROM networks")]))
-        self.assertFalse(arena.waiting(server.DATA))  # the server cannot play for an agent
-        self.assertEqual(arena.play_batch(server.DATA), 0)
+        self.assertFalse(arena.waiting(rooms.DATA))  # the server cannot play for an agent
+        self.assertEqual(arena.play_batch(rooms.DATA), 0)
         with self.assertRaisesRegex(ValueError, "pass does not work"):
-            agents.ranked(server, {"pass": "wrong"}, "")
+            agents.ranked(rooms, {"pass": "wrong"}, "")
         first = self.ranked(word, moves=1)
         # The same game goes on until it is over, and it cannot be left.
-        again = agents.ranked(server, {"pass": word}, "")
+        again = agents.ranked(rooms, {"pass": word}, "")
         self.assertEqual((again["room"], again["key"]), (first["room"], first["key"]))
         with self.assertRaisesRegex(ValueError, "cannot be left"):
-            agents.leave(server, dict(key=first["key"]))
+            agents.leave(rooms, dict(key=first["key"]))
         self.assertIsNone(self.row(ben, "Astra")["rating"])
         self.assertEqual(self.ranked(word)["phase"], "finished")
         row = self.row(ann, "Astra")
@@ -181,15 +180,15 @@ class Arena(unittest.TestCase):
         self.assertIn("Expert bot", [n["name"] for n in about["against"]])
         self.assertEqual(self.ask("match", ben, id=about["matches"][0]["id"])["review"]["me"], -1)
         self.assertNotEqual(self.ranked(word, moves=0)["room"], first["room"])
-        self.assertEqual(server.directory(dict(name="Ann", admin=False, id=1), {})["leaders"], [])
+        self.assertEqual(rooms.directory(dict(name="Ann", admin=False, id=1), {})["leaders"], [])
 
     def test_an_abandoned_ranked_game_is_a_loss(self):
         ann = self.register("Ann")
         self.submit(ann, "Chance", network(1))
         game = self.ranked(self.enter(ann)["pass"], moves=3)
-        path = server.DATA / f"{game['room']}.json"
-        with mock.patch.object(server, "AGENT_TABLES_KEPT", -1):
-            server.erase_old_agent_tables()
+        path = rooms.DATA / f"{game['room']}.json"
+        with mock.patch.object(rooms, "AGENT_TABLES_KEPT", -1):
+            rooms.erase_old_agent_tables()
         self.assertFalse(path.exists())
         row = self.row(ann, "Astra")
         self.assertEqual((row["games"], row["ahead"]), (1, 0))
@@ -228,7 +227,7 @@ class Arena(unittest.TestCase):
         self.assertEqual([n["name"] for n in self.ask("arena", ann)["arena"]["networks"]], ["Expert bot", "Hard bot", "Medium bot"])
         self.enter(ann, "Lucky")
         self.enter(ann, "Steady")
-        with accounts.database(server.DATA) as db:
+        with accounts.database(rooms.DATA) as db:
             db.execute("UPDATE networks SET games=1, rating=2900 WHERE name='Lucky'")
             db.execute("UPDATE networks SET games=?, rating=1200 WHERE name='Steady'", (arena.PLACED,))
             db.executemany("INSERT INTO network_pairs VALUES (-1,?,1,0.5)", [(1,), (2,)])
@@ -240,7 +239,7 @@ class Arena(unittest.TestCase):
         ann, ben = self.register("Ann"), self.register("Ben")
         first, second = (self.submit(ann, name, network(k))["sent"] for k, name in enumerate(("First", "Second")))
         self.submit(ben, "Rival", network(5))
-        with accounts.database(server.DATA) as db:
+        with accounts.database(rooms.DATA) as db:
             db.execute("INSERT INTO network_pairs VALUES (?,?,?,?), (?,?,?,?), (?,?,?,?)",
                        (arena.EXPERT, first, 400, 250, arena.EXPERT, second, 400, 100, arena.EXPERT, second + 1, 399, 20))
             db.execute("UPDATE networks SET games=400, rating=1900 WHERE id=?", (first,))
@@ -248,7 +247,7 @@ class Arena(unittest.TestCase):
             db.execute("UPDATE networks SET games=399, rating=2500 WHERE name='Rival'")
         goals = {n: (self.row(ann, n)["champion"], self.row(ann, n)["passed"]) for n in ("First", "Second", "Rival")}
         self.assertEqual(goals, {"First": (False, "Hard bot"), "Second": (True, "Expert bot"), "Rival": (False, None)})
-        with accounts.database(server.DATA) as db:
+        with accounts.database(rooms.DATA) as db:
             db.execute("UPDATE networks SET rating=1990 WHERE id=?", (second,))
         self.assertFalse(self.row(ann, "Second")["champion"])  # the Expert is still ahead
         self.ask("withdraw", ann, id=first)
@@ -259,22 +258,22 @@ class Arena(unittest.TestCase):
 
     def test_the_program_that_the_server_starts(self):
         self.submit(self.register("Ann"), "Chance", network(1))
-        with accounts.database(server.DATA) as db:
+        with accounts.database(rooms.DATA) as db:
             db.execute("UPDATE networks SET games=? WHERE id>0", (arena.GAMES - 1,))
-        done = subprocess.run([sys.executable, "-S", "-m", "seven_wonders.arena", str(server.DATA)], cwd=server.ROOT, capture_output=True, text=True, timeout=120)
+        done = subprocess.run([sys.executable, "-S", "-m", "seven_wonders.arena", str(rooms.DATA)], cwd=rooms.ROOT, capture_output=True, text=True, timeout=120)
         self.assertEqual((done.returncode, json.loads(done.stdout)), (0, dict(played=1)), done.stderr)
-        self.assertFalse(arena.waiting(server.DATA))
+        self.assertFalse(arena.waiting(rooms.DATA))
 
     def test_only_the_newest_games_are_kept(self):
         self.submit(self.register("Ann"), "Chance", network(1))
         with mock.patch.object(arena, "KEPT", 2):
-            arena.play_batch(server.DATA, 3, seed=5)
-        with accounts.database(server.DATA) as db:
+            arena.play_batch(rooms.DATA, 3, seed=5)
+        with accounts.database(rooms.DATA) as db:
             self.assertEqual([r["id"] for r in db.execute("SELECT id FROM network_games")], [2, 3])
 
     def test_a_bot_of_your_own(self):
-        training, games = server.ROOT / "training", server.DATA / "games.jsonl"
-        done = subprocess.run([sys.executable, "-S", str(training / "match.py"), str(server.ROOT / "web/play_agent.py"), "easy", "--games", "4", "--output", str(games)], capture_output=True, text=True, timeout=120)
+        training, games = rooms.ROOT / "training", rooms.DATA / "games.jsonl"
+        done = subprocess.run([sys.executable, "-S", str(training / "match.py"), str(rooms.ROOT / "web/play_agent.py"), "easy", "--games", "4", "--output", str(games)], capture_output=True, text=True, timeout=120)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("of 4 games", done.stdout)
         self.assertIn("By kind of game", done.stdout)
@@ -346,13 +345,13 @@ class Arena(unittest.TestCase):
         number = self.submit(ann, "Chance", network(1))["sent"]
         view = self.ask("practice", ben, capacity=4, network=number)
         self.assertEqual(view["title"], "Practice against Chance")
-        table = server.games[view["code"]]
+        table = rooms.games[view["code"]]
         self.assertEqual({len(n.first_bias) for n in table.networks.values()}, {4})
         self.assertEqual(len(table.networks), 3)
         self.assertIn("no longer here", self.ask("practice", ben, network=-1)["error"])
         # Without its file the Expert takes over, also after a restart.
         self.ask("withdraw", ann, id=number)
-        server.games.clear()
+        rooms.games.clear()
         view = self.ask("sync", ben, code=view["code"])
         moved = self.ask("pick", ben, code=view["code"], step=view["step"], round=view["round"], index=0)
         self.assertGreater(moved["step"], view["step"])

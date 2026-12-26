@@ -5,9 +5,9 @@ turn for free (Rome and the Manneken Pis produce none), optional passive board p
 (Rome's leader discounts), and an ordered list of stages. Stages are built
 left-to-right — or in any order on boards with ``any_order`` (the Great Wall); each
 has a :class:`~seven_wonders.engine.cards.base.Cost` and grants effects (VP, coins, shields,
-science, production, ...). A stage may instead *copy* a stage of a neighbour's board,
+science, production, ...). A stage may instead *copy* a stage of a neighbor's board,
 cost and effects alike (the Manneken Pis); the game resolves copies once it knows the
-neighbours (``Game`` → ``Player.slots``).
+neighbors (``Game`` → ``Player.slots``).
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from typing import Optional, Tuple, Union
 from seven_wonders.engine.cards.base import Cost, Resource
 from seven_wonders.engine.effects.base import Effect
 
-# A copied stage: which neighbour ('left' / 'right') and which of its stages (1-based, or 'last').
+# A copied stage: which neighbor ('left' / 'right') and which of its stages (1-based, or 'last').
 StageCopy = Tuple[str, Union[int, str]]
 
 
@@ -26,7 +26,7 @@ StageCopy = Tuple[str, Union[int, str]]
 class WonderStage:
     cost: Cost
     effects: Tuple[Effect, ...] = ()
-    copy: Optional[StageCopy] = None  # resolved per game: this stage is a neighbour's stage
+    copy: Optional[StageCopy] = None  # resolved per game: this stage is a neighbor's stage
     choices: Tuple['WonderStage', ...] = ()  # the builder picks one of these for good (Carthage, Ur)
 
     def __post_init__(self) -> None:
@@ -59,7 +59,7 @@ class Wonder:
         return frozenset({self.starting_resource}) if self.starting_resource is not None else frozenset()
 
     def stage_variants(self, which: Union[int, str]) -> Tuple[WonderStage, ...]:
-        """The stages a neighbour's copy of stage ``which`` (1-based or ``'last'``) may be.
+        """The stages a neighbor's copy of stage ``which`` (1-based or ``'last'``) may be.
 
         One stage normally; any of them on a board whose stages are built in any order (the
         owner of the Manneken Pis chooses which Great Wall stage to copy).

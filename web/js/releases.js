@@ -2,6 +2,17 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.43.0",
+    date: "2026-12-26T10:18:52-05:00",
+    title: "A phone layout that feels like an app",
+    notes: [
+      "On a phone the menu is now a bar at the bottom, in reach of your thumb: Lobby, Create, Leaderboard, Chat and More.",
+      "During a game on a phone the whole screen is for the table. Menu, beside Guide, has the other pages and the button to end or leave the game.",
+      "Pages on a phone start higher, and rows of tabs are as wide as the page.",
+      "The lobby chat now shows only what people wrote while you were online. The owner of the server sees all of it.",
+    ],
+  },
+  {
     version: "1.42.0",
     date: "2026-12-26T09:36:37-05:00",
     title: "A review that says what to work on, and corrected cards",

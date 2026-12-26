@@ -35,6 +35,7 @@
 }
 @media (max-width: 660px), (max-height: 500px) and (pointer: coarse) {
   :root {
+    --safe-top: env(safe-area-inset-top, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
     --safe-left: env(safe-area-inset-left, 0px);
     --safe-right: env(safe-area-inset-right, 0px);
@@ -44,6 +45,17 @@
   }
   #game-form {
     grid-template-columns: minmax(0, 1fr);
+  }
+  #rail .extra {
+    display: none;
+  }
+  #rail :is(a, button):not(.extra) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #rail :is(a, button) svg {
+    margin: 0;
   }
 
   /* Windows open as a sheet from the bottom edge, near your thumb. */
@@ -162,7 +174,6 @@
     gap: 0.125rem 0.5rem;
     padding: 0.25rem 0.5rem 0.375rem;
     border-top: 1px solid var(--line);
-    font-size: var(--text-xs);
   }
   .rival > .market > div {
     display: flex;
@@ -175,8 +186,6 @@
     color: var(--label);
   }
   .rival > .market .piece {
-    width: 1.0625rem;
-    height: 1.0625rem;
     vertical-align: middle;
   }
   /* A decision that comes up between turns goes first. */
@@ -219,7 +228,6 @@
   }
   .docked > .bar .purse {
     gap: 0.5rem;
-    font-size: var(--text-sm);
   }
   .docked > .bar .purse .piece {
     width: 1.125rem;
@@ -402,20 +410,8 @@
     --gutter: 0.75rem;
   }
   body.playing main {
-    min-height: calc(100dvh - 2.75rem);
+    min-height: calc(100dvh - var(--safe-top));
     padding: 0.5rem var(--gutter) 0;
-  }
-  /* During a game the menu scrolls away with the page. */
-  .playing #rail {
-    position: absolute;
-    height: 2.75rem;
-  }
-  .playing #rail .portrait {
-    width: 1.75rem;
-    height: 1.75rem;
-  }
-  body.playing {
-    padding-top: 2.75rem;
   }
 }
 @media (max-width: 380px), (max-width: 660px) and (max-height: 600px) {
@@ -567,6 +563,121 @@
     order: 4;
   }
 }
+/* An upright phone has a tab bar at the bottom, in reach of a thumb. */
+@media (max-width: 660px) {
+  :root {
+    --rail: 0px;
+    --tabs: calc(3.5rem + var(--safe-bottom));
+  }
+  body:not(.auth, .loading) {
+    padding: var(--safe-top) 0 var(--tabs);
+  }
+  body.playing {
+    padding-bottom: 0;
+  }
+  main {
+    padding: 1rem 1rem 1.5rem;
+  }
+  #rail {
+    inset: auto 0 0;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    width: 100%;
+    height: var(--tabs);
+    padding: 0 0.25rem var(--safe-bottom);
+    background: var(--surface);
+    box-shadow: 0 -1px 0 var(--line);
+  }
+  .auth #rail,
+  .loading #rail {
+    display: none;
+  }
+  #rail :is(a, button):is(*, :first-child):not(.extra) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    width: auto;
+    height: 3.5rem;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  #rail :is(a, button) svg {
+    width: 1.375rem;
+    height: 1.375rem;
+    margin: 0;
+  }
+  #rail span {
+    display: block;
+    margin: 0;
+    font-size: var(--text-xs);
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  #rail span i {
+    display: none;
+  }
+  /* The game needs the whole screen. Menu is one of the buttons above the table. */
+  .playing #rail {
+    display: none;
+  }
+
+  .playing .tip {
+    gap: 0.25rem 0.75rem;
+    padding-block: 0.5rem;
+  }
+
+  .final .chip {
+    white-space: normal;
+  }
+
+  /* A page starts at once, and its tabs are as wide as what is below them. */
+  .topline,
+  .topline:has(+ .ranking-tabs) {
+    align-items: center;
+    min-height: 2.75rem;
+    margin-bottom: 0.75rem;
+  }
+  .topline:has(.actions) {
+    row-gap: 0.625rem;
+  }
+  .topline h1 {
+    margin: 0;
+    font-size: var(--text-3xl);
+  }
+  /* The tab bar has it already. */
+  body:has(#rail [data-cmd="nav:create"]) .topline [data-cmd="nav:create"] {
+    display: none;
+  }
+  .ranking-tabs,
+  .ranking-tabs .switch,
+  main .switch {
+    width: 100%;
+  }
+  main .switch {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  main .switch button {
+    min-width: 0;
+    padding-inline: 0.25rem;
+  }
+  main .create-actions.create-actions {
+    bottom: calc(var(--tabs) + 0.5rem);
+  }
+  #notice:not(:empty) {
+    bottom: calc(var(--tabs) + 0.75rem);
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+  }
+}
 @media (max-width: 340px) {
   .create-actions .primary svg {
     display: none;
@@ -598,10 +709,10 @@
   .score-sheet {
     table-layout: fixed;
     width: 100%;
-    min-width: calc(6rem + var(--players, 3) * 2.5rem);
+    min-width: calc(6.5rem + var(--players, 3) * 2.5rem);
   }
   .score-sheet th:first-child {
-    width: 6rem;
+    width: 6.5rem;
     padding-inline: 0.25rem;
   }
   .score-sheet :is(td, thead th + th) {

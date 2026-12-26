@@ -1,11 +1,11 @@
 """Resource-payment solver.
 
-Given a resource cost, the player's own production and both neighbours' production,
-find the cheapest way to cover the cost. Own production is free; a neighbour's
+Given a resource cost, the player's own production and both neighbors' production,
+find the cheapest way to cover the cost. Own production is free; a neighbor's
 production is bought at a per-resource price (default 2 coins, less with trade
 discounts). Production is reusable turn to turn, but within a single build each
 production slot yields at most one unit — matching the physical game, where a
-neighbour's single "1 wood" card can sell you only one wood.
+neighbor's single "1 wood" card can sell you only one wood.
 
 This is a small min-cost assignment problem (resource units -> production slots).
 Costs are tiny (a handful of units, a dozen-ish slots), so an exhaustive
@@ -14,7 +14,7 @@ best-first backtracking search with pruning is both correct and fast.
 Two Leaders/Cities extensions: ``waivers`` units of the cost may be skipped outright
 (cost discounts; the search waives whichever units are dearest), and ``bank`` extra
 slots sell any tradeable resource from the bank at ``bank_price`` (Bilkis). Coins paid
-to the bank are part of ``Payment.total`` but go to neither neighbour.
+to the bank are part of ``Payment.total`` but go to neither neighbor.
 """
 
 from __future__ import annotations
@@ -32,9 +32,9 @@ BANK_OPTIONS = frozenset(RAW_MATERIALS | MANUFACTURED_GOODS)
 class Payment:
     """A feasible way to pay a resource cost by trading."""
 
-    total: int  # coins paid for resources (neighbours + bank)
-    left: int  # of which, to the left neighbour
-    right: int  # of which, to the right neighbour
+    total: int  # coins paid for resources (neighbors + bank)
+    left: int  # of which, to the left neighbor
+    right: int  # of which, to the right neighbor
 
     # A fully discounted purchase still counts for Hatshepsut.
     free_sides: Tuple[str, ...] = ()
@@ -45,7 +45,7 @@ class Payment:
 
     @property
     def traded(self) -> int:
-        """Coins paid to neighbours (excludes bank purchases)."""
+        """Coins paid to neighbors (excludes bank purchases)."""
         return self.left + self.right
 
 
@@ -72,7 +72,7 @@ def cheapest_payment(
     """Return the minimum-coin :class:`Payment`, or ``None`` if unaffordable.
 
     ``price(side, resource)`` gives the coins to buy one ``resource`` from the
-    neighbour on ``side`` (``'left'`` / ``'right'``). ``waivers`` units need not be
+    neighbor on ``side`` (``'left'`` / ``'right'``). ``waivers`` units need not be
     paid at all; ``bank`` slots each buy one resource from the bank at ``bank_price``.
     """
     units: List[Resource] = list(required.elements())
@@ -158,9 +158,9 @@ def payment_options(
     starting_slots: Tuple[str, ...] = (),
     far: Sequence[Tuple[str, Sequence[frozenset], int]] = (),
 ) -> List[Payment]:
-    """Every distinct way to split a purchase between the neighbours (cheapest first).
+    """Every distinct way to split a purchase between the neighbors (cheapest first).
 
-    The rules let a player buy from either neighbour; :func:`cheapest_payment` only finds the
+    The rules let a player buy from either neighbor; :func:`cheapest_payment` only finds the
     cheapest. This lists one :class:`Payment` per distinct ``(left, right)`` split — the
     cheapest total for that split — so a human can choose whom to pay. Same arguments as
     :func:`cheapest_payment`; empty if the cost cannot be covered.

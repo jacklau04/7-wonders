@@ -29,7 +29,7 @@ class Watching(unittest.TestCase):
         self.assertIn("Nobody is playing", self.refused(friend))
         self.send("start", host)
         steps = 0
-        while (mine := self.send("sync", host))["phase"] == "playing":
+        while self.send("sync", host)["phase"] == "playing":
             for seat in range(3):
                 view = self.send("watch", friend, seat=seat)
                 self.assertEqual((view["me"], view["watching"], view["pick"]), (seat, True, None))

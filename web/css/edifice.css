@@ -418,7 +418,6 @@ button.my-city:hover:not(:disabled) {
   padding: 0.375rem 0.875rem 0.375rem 0.5rem;
   border: 1px solid var(--line);
   border-radius: var(--r-l);
-  background: var(--surface-2);
   box-shadow: var(--lift-1);
   color: var(--text);
   font:
@@ -427,9 +426,6 @@ button.my-city:hover:not(:disabled) {
   letter-spacing: 0;
   text-align: left;
   text-transform: none;
-}
-button.my-city:hover:not(:disabled) {
-  background: var(--surface-2);
 }
 .my-city .portrait {
   width: 2.125rem;
@@ -486,12 +482,6 @@ button.my-city:hover:not(:disabled) {
   }
 }
 @media (max-width: 660px) {
-  .playing main > .my-city {
-    order: 2;
-  }
-  .playing main > .ledger {
-    order: 3;
-  }
   button.my-city,
   button.my-city:hover:not(:disabled) {
     gap: 0.25rem 0.625rem;
@@ -561,7 +551,6 @@ button.last-turn:hover:not(:disabled) {
   padding: 3px 0.625rem;
   border: 1px solid var(--line);
   border-radius: var(--r-m);
-  background: var(--surface-2);
   box-shadow: none;
   color: var(--text);
   font:
@@ -569,9 +558,6 @@ button.last-turn:hover:not(:disabled) {
     sans-serif;
   letter-spacing: 0;
   text-transform: none;
-}
-button.last-turn:hover:not(:disabled) {
-  background: var(--surface-2);
 }
 .last-turn > b {
   color: var(--text-2);
@@ -797,10 +783,6 @@ button.clear:hover:not(:disabled) {
 }
 
 /* One cell per number: value on top, name below, a line between neighbors. */
-.stats,
-.rival-numbers {
-  row-gap: 0.3125rem;
-}
 .stat {
   display: inline-flex;
   flex-direction: row-reverse;

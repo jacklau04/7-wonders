@@ -43,7 +43,7 @@ async function messages(message) {
         map(
           s.messages,
           (m) => `<div><b>${esc(m.name)}</b> ${esc(m.body)}</div>`,
-        ) || "<p>No messages yet.</p>";
+        ) || `<p>${channel || s.everything ? "No messages yet." : "You see what people write while you are online."}</p>`;
     if (html !== stamp) {
       stamp = html;
       list.innerHTML = html;

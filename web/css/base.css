@@ -9,8 +9,6 @@
 }
 body {
   margin: 0;
-  min-height: 100dvh;
-  background: var(--page);
 }
 .bar,
 .row,
@@ -38,52 +36,27 @@ th {
 }
 main {
   max-width: 100rem;
-  margin: auto;
-  padding: 1.625rem 4% 4rem;
 }
 small {
   font-size: var(--text-xs);
-  color: var(--label);
 }
 h1,
 h2 {
-  font-family: var(--title);
-  font-weight: var(--strong);
-  letter-spacing: -0.01em;
   margin: 0.3125rem 0;
-}
-h1 {
-  font-size: var(--text-4xl);
-  margin: 0.4375rem 0 1.625rem;
-  line-height: 1.05;
-}
-h2 {
-  font-size: var(--text-2xl);
-}
-h3 {
-  font-size: var(--text-xl);
-  letter-spacing: -0.01em;
-  margin: 0.5625rem 0;
 }
 p,
 .row div div,
 .res {
-  font-size: var(--text-sm);
   line-height: 1.55;
   color: var(--text-2);
 }
 form,
 aside,
 dialog {
-  background: var(--inset);
-  border: 1px solid var(--line);
   padding: 1.5rem;
-  border-radius: var(--r-l);
-  box-shadow: 0 20px 54px #0003;
 }
 form {
   display: grid;
-  gap: 1.25rem;
 }
 button,
 input {
@@ -96,9 +69,6 @@ input {
   min-width: 0;
 }
 button {
-  cursor: pointer;
-  font-size: var(--text-sm);
-  font-weight: var(--medium);
   transition:
     background-color 0.16s,
     border-color 0.16s,
@@ -111,27 +81,9 @@ button:hover:not(:disabled),
 }
 button:disabled {
   cursor: default;
-  opacity: 0.52;
-}
-button:focus-visible,
-input:focus {
-  outline: 2px solid var(--label);
-  outline-offset: 2px;
-}
-button.primary {
-  background: var(--accent);
-  color: var(--on-accent);
-  border-color: var(--accent);
-}
-button.primary:hover:not(:disabled) {
-  filter: brightness(1.09);
 }
 .wide {
   width: 100%;
-}
-label {
-  font-size: var(--text-sm);
-  font-weight: var(--medium);
 }
 label {
   min-width: 0;
@@ -151,9 +103,6 @@ input:not([type="checkbox"]) {
   background: var(--inset);
   font-weight: var(--regular);
   font-size: var(--text-md);
-}
-input::placeholder {
-  color: var(--label);
 }
 input[type="checkbox"] {
   width: 1.0625rem;
@@ -194,7 +143,6 @@ fieldset label {
 }
 .lobbyGrid {
   display: grid;
-  grid-template-columns: 1fr minmax(18.125rem, 29%);
   gap: 1.625rem;
   align-items: start;
   margin-top: 1.875rem;
@@ -207,8 +155,6 @@ fieldset label {
 .choice,
 .city {
   background-color: #203745;
-  background-image:
-    linear-gradient(0deg, #061320 0%, #091a2a25 79%), var(--image);
   background-size: cover, cover;
   background-position:
     center,
@@ -226,7 +172,6 @@ fieldset label {
   justify-content: end;
   flex-direction: column;
   gap: 3px;
-  padding: 0.8125rem;
   background-size:
     cover,
     auto 168%;
@@ -264,7 +209,6 @@ fieldset label {
 }
 .row span {
   margin-left: auto;
-  color: var(--label);
   font-size: var(--text-sm);
 }
 .row button {
@@ -281,17 +225,14 @@ fieldset label {
 }
 .city {
   background-image: linear-gradient(0deg, #041322 20%, #07142299), var(--image);
-  padding: 0.875rem;
   font-weight: var(--regular);
   font-size: var(--text-sm);
 }
 .city strong {
   display: inline-block;
-  margin: 0.25rem 0.3125rem 0.375rem 0;
   font-size: var(--text-lg);
 }
 .stats {
-  font-size: var(--text-sm);
   line-height: 1.5;
 }
 .res {
@@ -302,13 +243,9 @@ fieldset label {
 }
 dialog {
   width: min(40rem, 95vw);
-  max-height: 90dvh;
-  color: inherit;
-  background: var(--inset);
   overflow-wrap: anywhere;
 }
 dialog::backdrop {
-  background: var(--inset);
   backdrop-filter: blur(3px);
 }
 /* It stays in the corner while a long window scrolls. */
@@ -321,8 +258,6 @@ dialog::backdrop {
   height: 2.125rem;
   margin: -0.875rem -0.8125rem -1.25rem auto;
   padding: 0;
-  font-size: var(--text-xl);
-  background: var(--surface);
 }
 article {
   padding-top: 1rem;
@@ -333,8 +268,6 @@ article .hand {
 .play {
   display: grid;
   grid-template-columns: 40% 1fr;
-  gap: 1.25rem;
-  align-items: start;
   margin-top: 0.75rem;
 }
 .play .wide {
@@ -354,7 +287,6 @@ article .hand {
 table {
   width: 100%;
   margin: 1.125rem 0;
-  border-collapse: collapse;
   text-align: right;
 }
 th,
@@ -368,7 +300,6 @@ td small {
 }
 tr:last-child,
 th {
-  color: var(--label);
   font-weight: var(--strong);
 }
 td:first-child,
@@ -383,8 +314,6 @@ th:first-child {
   bottom: 1.5rem;
   left: 50%;
   transform: translateX(-50%);
-  color: var(--text);
-  background: var(--surface-2);
   border-radius: var(--r-m);
   padding: 0.875rem 1.375rem;
   z-index: 3;

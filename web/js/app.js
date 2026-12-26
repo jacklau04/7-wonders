@@ -69,13 +69,16 @@ function unfinishedGame() {
   const open = hub.rooms?.find((r) => r.mine && !["finished", "closed"].includes(r.status) && r.deleted_at == null);
   return lastGame || open?.code || "";
 }
-// A phone has room for these with their names. The others are under More.
-const phoneMenu = ["profile", "lobby", "create", "rules"];
+// The tab bar of a phone has these, Chat and More. The other pages are under More.
+const phoneMenu = ["lobby", "create", "ranks"];
 // Pages are links, so that they also open in a new tab.
 const pageLink = (k, content, attributes = "", cmd = "nav:" + k, to = pagePaths[k]) =>
   to ? `<a href="${to}" data-cmd="${cmd}" ${attributes}>${content}</a>` : `<button type="button" data-cmd="${cmd}" ${attributes}>${content}</button>`;
 function morePages() {
-  modal(`<h2>More</h2><div class="more-list">${map(Object.entries(titles).filter(([k]) => !phoneMenu.includes(k)), ([k, n]) => pageLink(k, icon(k) + n))}</div>`);
+  // During a game the bar is hidden, so then every page is here.
+  const table = page === "playing";
+  const pages = Object.entries(titles).filter(([k]) => (table ? k !== "create" : !phoneMenu.includes(k)));
+  modal(`<h2>${table ? "Menu" : "More"}</h2><div class="more-list">${map(pages, ([k, n]) => pageLink(k, `${k === "profile" ? avatar(hub.avatar) : icon(k)}<span>${n}</span>`, k === page ? 'aria-current="page"' : ""))}</div>${table && state.phase === "playing" && !state.watching ? btn(state.solo ? "End this practice game" : "Leave this game", "leaveRoom", "wide") : ""}`);
 }
 function navigation() {
   const game = unfinishedGame();
@@ -89,7 +92,7 @@ function navigation() {
       `aria-label="${resume ? "Resume game" : n}" class="${active ? "active" : ""}${phoneMenu.includes(k) ? "" : " extra"}"${active ? ' aria-current="page"' : ""}`,
       ...(resume ? ["open:" + game, roomPath(game)] : []),
     );
-  }) + `<button type="button" class="phone-chat" data-cmd="roomChat">${icon("chat")}<span>Chat</span></button><button type="button" class="more-pages${phoneMenu.includes(page) || !titles[page] ? "" : " active"}" data-cmd="morePages" aria-haspopup="dialog">${icon("more")}<span>More</span></button>`;
+  }) + `<button type="button" class="phone-chat" data-cmd="roomChat">${icon("chat")}<span>Chat</span></button><button type="button" class="more-pages${phoneMenu.includes(page) || !titles[page] ? "" : " active"}" data-cmd="morePages" aria-haspopup="dialog" aria-label="More pages">${icon("more")}<span>More</span></button>`;
   $("#talk").hidden = false;
   $("#talk").innerHTML = icon("chat");
 }

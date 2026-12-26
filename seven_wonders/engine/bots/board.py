@@ -11,12 +11,12 @@ whole :class:`~seven_wonders.engine.rules.observation.WonderBoardView` and:
 * **plan resources** for the stages still to build: production cards that cover a
   resource the remaining stages need, but the city cannot make yet, get a bonus;
 * **choose which card to spend**: every action removes the chosen card from the hand
-  passed downstream, so the card the downstream neighbour wants most is preferred
+  passed downstream, so the card the downstream neighbor wants most is preferred
   (most visibly when burying a card under a wonder stage).
 
-:class:`BoardFocusAgent` additionally infers a colour strategy from its board (e.g.
+:class:`BoardFocusAgent` additionally infers a color strategy from its board (e.g.
 shields on the stages → military, science → green, mostly VP → civic) and favours
-those cards. Benchmarks show the colour lean does not add strength (larger ``focus``
+those cards. Benchmarks show the color lean does not add strength (larger ``focus``
 weights lose ground); at the default weight it plays as well as BoardAwareAgent while
 choosing differently, which makes it a useful, diverse self-play opponent. Like every
 agent, both read only the Observation.
@@ -42,13 +42,13 @@ BOARD_WEIGHTS: Dict[str, float] = {
     'last_card': 3.4,  # Babylon B: one extra card play per remaining Age
     'free_build_power': 2.0,  # Olympia A: one free build per remaining Age
     'discard_build': 3.2,  # Halicarnassus: best discarded card, scaled by how full the pile is
-    'guild_copy': 6.9,  # Olympia B: a neighbour guild at the end
+    'guild_copy': 6.9,  # Olympia B: a neighbor guild at the end
     'science_copy': 1.5,  # Cities masks
-    'diplomacy': 1.5,  # per stronger neighbour whose defeat token is avoided
+    'diplomacy': 1.5,  # per stronger neighbor whose defeat token is avoided
     'leader_power': 0.5,  # Rome B draws / extra recruits, Courtesans' copy (per unit)
     'plan': 5.0,  # production covering a resource the remaining stages still need
-    'deny': 0.1,  # downstream neighbour's appetite for the card this action spends
-    'focus': 0.6,  # BoardFocusAgent: bonus for cards of the board's colours
+    'deny': 0.1,  # downstream neighbor's appetite for the card this action spends
+    'focus': 0.6,  # BoardFocusAgent: bonus for cards of the board's colors
 }
 
 def _remaining_ages(obs: Observation) -> int:
@@ -88,7 +88,7 @@ class BoardAwareAgent(HeuristicAgent):
         return max(candidates, key=value)
 
     def _denial(self, obs: Observation, card: Optional[CardView]) -> float:
-        """Value of keeping ``card`` away from the neighbour who receives this hand next."""
+        """Value of keeping ``card`` away from the neighbor who receives this hand next."""
         if card is None or obs.decision != 'play':
             return 0.0
         downstream: CityView = obs.left if obs.age in (1, 3) else obs.right
@@ -107,8 +107,8 @@ class BoardAwareAgent(HeuristicAgent):
             value += w['free_build_power'] * ages * _num(e.get('free_builds_per_age'))
             pile = min(1.0, obs.discard_count / 8.0)
             value += w['discard_build'] * (0.4 + 0.6 * pile) * _num(e.get('discard_builds'))
-            neighbour_guilds = obs.left.cards_by_color.get('purple', 0) + obs.right.cards_by_color.get('purple', 0)
-            guild_odds = 1.0 if neighbour_guilds else (0.6 if obs.age < 3 else 0.3)
+            neighbor_guilds = obs.left.cards_by_color.get('purple', 0) + obs.right.cards_by_color.get('purple', 0)
+            guild_odds = 1.0 if neighbor_guilds else (0.6 if obs.age < 3 else 0.3)
             value += w['guild_copy'] * guild_odds * _num(e.get('guild_copies'))
             value += w['science_copy'] * _num(e.get('science_copies'))
             leader_units = (

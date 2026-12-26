@@ -37,7 +37,7 @@ class Player:
         self._names: set = set()  # built structure names, for chaining & duplicate checks
         self.stages_built: List[WonderStage] = []
         # Each board stage as the stages it may be (one, or several when the Manneken Pis copies a Great
-        # Wall stage); ``Game`` resolves copied stages once it knows the neighbours (``resolve_slots``).
+        # Wall stage); ``Game`` resolves copied stages once it knows the neighbors (``resolve_slots``).
         self.slots: List[Tuple[WonderStage, ...]] = [s.forms for s in wonder.stages]
         self.built_slots: List[int] = []  # board stage index of each built stage, in build order
         self.built_variants: List[int] = []  # which of the slot's stages each one is (Manneken Pis copies)
@@ -54,7 +54,7 @@ class Player:
         self.free_builds_used = 0  # free builds from hand spent this Age (reset each Age)
         self.pending_discard_builds = 0  # free builds from the discard pile still owed
         self.pending_extra_recruits = 0  # Rome B: extra leader recruits still owed
-        self.pending_leader_copies = 0  # Courtesans' Guild: neighbour leaders still to copy
+        self.pending_leader_copies = 0  # Courtesans' Guild: neighbor leaders still to copy
         self.pending_leader_swaps = 0  # Wil: opponents still to give up a leader
         self.froze = False  # Esteban: the one freeze is used
         self.tiles: List[int] = []  # Babel: tiles in hand
@@ -125,7 +125,7 @@ class Player:
         self.version += 1
 
     def resolve_slots(self, left: 'Player', right: 'Player') -> None:
-        """Turn copied stages (Manneken Pis) into the neighbours' stages they copy."""
+        """Turn copied stages (Manneken Pis) into the neighbors' stages they copy."""
         slots: List[Tuple[WonderStage, ...]] = []
         for stage in self.wonder.stages:
             if stage.copy is None:
@@ -150,14 +150,9 @@ class Player:
         """Every (board stage, stage) a WONDER action may build now, in board order."""
         return [(k, stage) for k in self.open_slots() for stage in self.slots[k]]
 
-    @property
-    def next_stage(self):
-        options = self.stage_options()
-        return options[0][1] if options else None
-
     # -- effect aggregation ------------------------------------------------
     def add_copied_leader(self, card: Card, by_name: bool = True) -> None:
-        """Courtesans' Guild: gain a neighbour leader's powers without owning the card."""
+        """Courtesans' Guild: gain a neighbor leader's powers without owning the card."""
         self.copied_leaders.append(card)
         if by_name:
             self._powers.add(card.name)
@@ -263,7 +258,7 @@ class Player:
         return slots  # type: ignore[return-value]
 
     def tradeable_slots(self) -> List[frozenset]:
-        """The production neighbours may buy: the board's resource and brown / grey cards (do not mutate).
+        """The production neighbors may buy: the board's resource and brown / grey cards (do not mutate).
 
         Resources from commercial (yellow) cards such as Forum or Caravansery, wonder stages and
         leaders are for the owner only.
@@ -321,7 +316,7 @@ class Player:
         return slots  # type: ignore[return-value]
 
     def resource_discount(self, target: str) -> int:
-        """Resource units waived when paying for ``target`` (a card colour value or 'wonder')."""
+        """Resource units waived when paying for ``target`` (a card color value or 'wonder')."""
         key = ('resource_discount', target)
         if key not in self._cache:
             self._cache[key] = sum(effect.resource_discount(target) for effect in self.iter_effects())
@@ -352,16 +347,16 @@ class Player:
         return any(effect.redirects_defeats() for effect in self.iter_effects())
 
     def coin_discount(self, card: Card) -> int:
-        key = ('coin_discount', card.color)  # discounts depend on the card's colour only
+        key = ('coin_discount', card.color)  # discounts depend on the card's color only
         if key not in self._cache:
             self._cache[key] = sum(effect.coin_discount(card) for effect in self.iter_effects())
         return self._cache[key]  # type: ignore[return-value]
 
-    def neighbour_coin_discount(self, card: Card) -> int:
-        """Coins this city knocks off its *neighbours'* cost for ``card`` (Rome B)."""
-        key = ('neighbour_coin_discount', card.color)
+    def neighbor_coin_discount(self, card: Card) -> int:
+        """Coins this city knocks off its *neighbors'* cost for ``card`` (Rome B)."""
+        key = ('neighbor_coin_discount', card.color)
         if key not in self._cache:
-            self._cache[key] = sum(effect.neighbour_coin_discount(card) for effect in self.iter_effects())
+            self._cache[key] = sum(effect.neighbor_coin_discount(card) for effect in self.iter_effects())
         return self._cache[key]  # type: ignore[return-value]
 
     def build_income(self, event: BuildEvent) -> int:
@@ -380,7 +375,7 @@ class Player:
         return self._cache[key]
 
     def buy_price(self, side: str, resource: Resource) -> int:
-        """Coins to buy one ``resource`` from the neighbour on ``side``."""
+        """Coins to buy one ``resource`` from the neighbor on ``side``."""
         key = (side, resource)
         cached = self._cache.get(key)
         if cached is not None:

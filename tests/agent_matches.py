@@ -7,9 +7,10 @@ import sys
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from seven_wonders import server
+from seven_wonders import rooms
 from web import play_agent
 from test_game import FamilyRoom
+from seven_wonders.table import EXPANSIONS, lobby_boards
 
 
 def play_match(client, host, seats, expansions, mode, sides, players=("Lyra",)):
@@ -49,8 +50,8 @@ def play_match(client, host, seats, expansions, mode, sides, players=("Lyra",)):
         finally:
             if view.get("phase") != "finished" and any(not player.done() for player in clients):
                 # Wake a blocked player if the host assertion failed.
-                with server.ROOMS.shared():
-                    server.close_room(dict(code=client.code), dict(admin=True))
+                with rooms.ROOMS.shared():
+                    rooms.close_room(dict(code=client.code), dict(admin=True))
     scores = {c["name"]: c["score_breakdown"]["total"] for c in view["cities"]}
     totals = {c["name"]: (scores[c["name"]], c["coins"]) for c in view["cities"]}
     best = max(totals.values())
@@ -59,7 +60,7 @@ def play_match(client, host, seats, expansions, mode, sides, players=("Lyra",)):
         assert result["phase"] == "finished" and result["age"] == 3
         assert result["winners"] == winners
         assert scores == {s["player"]: s["total"] for s in result["scores"]}
-    assert not server.waiters and len(server.games) <= server.MAX_TABLES
+    assert not rooms.waiters and len(rooms.games) <= rooms.MAX_TABLES
     assert not any(e["covered"] or e["timeout"] for e in view["journal"])
     return view
 
@@ -80,9 +81,9 @@ def main():
             start = time.monotonic()
             # Five seat counts and 2**n expansion sets cycle independently.
             seats = 3 + i % 5
-            expansions = [e for j, e in enumerate(server.EXPANSIONS) if not (i & (1 << j))]
+            expansions = [e for j, e in enumerate(EXPANSIONS) if not (i & (1 << j))]
             mode = ("draft", "random", "pick")[i % 3]
-            if i % 4 == 0 and 2 * seats <= len(server.lobby_boards(("base", *expansions))):
+            if i % 4 == 0 and 2 * seats <= len(lobby_boards(("base", *expansions))):
                 mode = "choice"
             players = ("Lyra", "Vega") if seats >= 4 and i % 2 else ("Lyra",)
             side = ("free", "A", "B")[(i // 3) % 3]
@@ -98,8 +99,8 @@ def main():
             print(f"Game {i + 1}/{args.games} passed · {seats} seats · {mode} · {len(view['journal'])} steps", flush=True)
             if i + 1 < args.games:
                 time.sleep(max(0, args.interval - (time.monotonic() - start)))
-        if args.games > server.MAX_TABLES:
-            assert first not in server.games
+        if args.games > rooms.MAX_TABLES:
+            assert first not in rooms.games
         client.code = first
         assert client.send("sync", host)["journal"] == journal
         print(f"Checked {len(settings)} seat and expansion combinations. First game replay matched.")

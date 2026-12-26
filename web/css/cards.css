@@ -312,16 +312,6 @@ button.printed:is(:hover, :focus-visible) {
 .price .medal .piece {
   filter: saturate(1.8);
 }
-.card-details {
-  font:
-    500 var(--text-sm)/1.4 Figtree,
-    sans-serif;
-  margin-top: 0.625rem;
-}
-.card-details strong {
-  font:
-    600 var(--text-md) Figtree, sans-serif;
-}
 .balance,
 .stats,
 .production,
@@ -332,9 +322,6 @@ button.printed:is(:hover, :focus-visible) {
   vertical-align: middle;
 }
 .stats {
-  display: flex;
-  gap: 0.25rem 0.625rem;
-  flex-wrap: wrap;
   font-weight: 700;
   font-size: var(--text-md);
 }

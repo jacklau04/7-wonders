@@ -35,7 +35,8 @@ You can put these settings in a file named `.env` beside the Compose file, or in
 | `TS_AUTHKEY=…` | Signs in with a [key](https://login.tailscale.com/admin/settings/keys) instead of the link. Keep it secret |
 | `GAME_NAME=…` | Another first part of the address |
 | `GAME_BIND=192.168.1.40` | Also opens the game on your home network, at this address of the server and port 4174 |
-| `EXPERT_BOT=1` | Keeps the [Expert bot](#choose-who-can-use-the-expert-bot) to account 1 |
+| `EXPERT_BOT=1` | Keeps the [Expert bot](#choose-who-can-use-the-expert-bot-and-the-coach) to account 1 |
+| `OWNER=1` | Shows the whole [lobby chat](#choose-who-sees-the-whole-lobby-chat) to account 1 only |
 
 ### Get new versions
 
@@ -66,15 +67,11 @@ It prints the address, such as `https://my-mac.tail1234.ts.net/`. Share your com
 
 ## On your home network
 
-With Python, run `python3 -m seven_wonders --lan`. On a Mac you can double-click **Host on Wi-Fi.command**.
-
-1. On the host Mac, double-click **Host on Wi-Fi.command** or run `python3 -m seven_wonders --lan` from this folder. Keep the Terminal window open. If macOS asks about incoming connections, allow them only when you want to host on your trusted network.
+1. Run `python3 -m seven_wonders --lan` from this folder. On a Mac you can double-click **Host on Wi-Fi.command** instead. Keep the Terminal window open. If macOS asks about incoming connections, allow them only when you want to host on your trusted network.
 2. Use the Wi-Fi address printed in Terminal, typically `http://192.168.x.x:4174/`. Everyone, including the host, should open this same address. A localhost address refers to the device opening it.
 3. Each person chooses **Sign up** once and creates a local username and a unique password of 8–128 characters. Later use **Log in**. No email, internet connection or external game account is needed. Use separate devices or separate browser profiles for different players.
-4. The host picks **Create game** and chooses a **Quick setup** (Base game, Leaders, Leaders and Cities, or All expansions) or sets the players, expansions, Wonder settings and turn timer separately. The name and room password are optional. Anyone signed in on this server can see room names and watch a game in progress, without seeing hands. A room password keeps others out.
-5. Friends click **Join** beside the name in **Lobby → Open**, or use the five-character code or invitation link. A locked room also asks for its room password. Use **My games** to resume a seat, including from another device.
-6. Guests click **Ready to play**. The host can add bots, remove players before the game, and start when there are at least three seats occupied and all guests are ready. Use the speech bubble in the lobby or **Chat** at the table. The lobby and each table have separate conversations.
-7. Press Control-C in the server window to stop. The next launch restores saved games and accounts.
+4. The host selects **Create game**, and the others select **Join** in the lobby or type the five-character code. [Playing](playing.md) explains the rest.
+5. Press Control-C in the server window to stop. The next launch restores saved games and accounts.
 
 With Docker, download [compose.yaml](../deploy/compose.yaml) and run `docker compose up -d`. In the `deploy` folder of the source code, `docker compose up -d --build` builds the game from your own files. It opens at <http://127.0.0.1:4174> on that computer. To let others in, add `GAME_BIND=192.168.1.40` to `.env`, with the computer's own address.
 
@@ -92,14 +89,16 @@ Accounts and saves are in `/home/data` on the app and survive restarts and new v
 
 `GET /healthz` checks the data folder permissions and reads the accounts database. It returns the build ID when healthy or HTTP 503 when storage is unavailable. Docker uses this check. `deploy/azure.py` checks both the health response and the homepage for the expected build. If a proxy caches assets, preserve the build query string and `Vary: Accept-Encoding`. Keep pages revalidating and API responses private. The server keeps up to 64 tables in memory and reloads older ones from their saves.
 
-Each room has its own lock, so a slow table or a slow save does not hold up the others. The comment at `ROOMS` in `seven_wonders/server.py` gives the order in which to take locks. `python3 -S tests/load.py` plays 36 tables at once for about a minute and prints response times. Add `--disk 5 --think 5` to act like a server that saves to a network drive.
+Each room has its own lock, so a slow table or a slow save does not hold up the others. The comment at `ROOMS` in `seven_wonders/rooms.py` gives the order in which to take locks. `python3 -S tests/load.py` plays 36 tables at once for about a minute and prints response times. Add `--disk 5 --think 5` to act like a server that saves to a network drive.
 
 ## Choose who can use the Expert bot and the coach
 
 The Expert bot is a trained network. The other levels follow plain rules. It also gives the advice of the coach in practice games. By default everyone on a server can use both. To keep them to yourself, set `EXPERT_BOT` to your account number, or to several with commas between them. `python3 -m seven_wonders.accounts list` shows the numbers.
 
 Others then see Easy, Medium and Hard. They can still play in a room where you added an Expert bot. AI agents cannot choose it at their own tables.
-## The leaderboard of networks
+## Choose who sees the whole lobby chat
+
+People see only the lobby messages that were sent while they were online, and their own. The owner sees all of them. Set `OWNER` to your account number, or every admin counts as the owner. The chats of rooms do not change: everyone with a seat sees the newest 60 messages.## The leaderboard of networks
 
 People can send a [network they trained](../training/README.md#send-it-to-the-leaderboard). The server then starts a second program at the lowest priority, which plays the games and stops when every network has played 400. An admin can withdraw any network. Results for each kind of game are counted from version 1.36.0, and from the games that were still kept then. The last 300 games stay in `accounts.sqlite` for people to watch.
 

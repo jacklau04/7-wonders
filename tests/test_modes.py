@@ -9,9 +9,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from seven_wonders import accounts, review, server
+from seven_wonders import ratings, review, rooms, server
 from seven_wonders.engine.rules.variants import AMBITION_POINTS, AMBITIONS, CLASHES
-from seven_wonders.table import Table
+from seven_wonders.table import EXPANSIONS, Table
 
 
 def table(variants=(), seats=4, seed=1, expansions=("base",), **more):
@@ -165,16 +165,16 @@ class Rooms(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        change = patch.object(server, "DATA", Path(folder.name))
+        change = patch.object(rooms, "DATA", Path(folder.name))
         change.start()
         self.addCleanup(change.stop)
-        server.games.clear()
-        server.seen.clear()
-        self.keys = {n: server.api(dict(op="register", name=n, password="long enough"))["_cookie"] for n in ("Ada", "Ben")}
+        rooms.games.clear()
+        rooms.seen.clear()
+        self.keys = {n: rooms.api(dict(op="register", name=n, password="long enough"))["_cookie"] for n in ("Ada", "Ben")}
 
     def send(self, op, who="Ada", **q):
         try:
-            return server.api(dict(op=op, **q), self.keys[who])
+            return rooms.api(dict(op=op, **q), self.keys[who])
         except ValueError as e:  # the web handler answers with the message
             return dict(error=str(e))
 
@@ -187,9 +187,9 @@ class Rooms(unittest.TestCase):
     def test_games_of_the_former_campaign_and_challenge_can_still_be_played(self):
         for extra in (dict(daily=dict(day="2026-12-25", seed=7)), dict(campaign=dict(chapter=1), purse=3)):
             view = self.send("practice", capacity=3)
-            path = server.DATA / f"{view['code']}.json"
+            path = rooms.DATA / f"{view['code']}.json"
             path.write_text(json.dumps(json.loads(path.read_text()) | extra))
-            server.games.clear()
+            rooms.games.clear()
             view = self.finish(self.send("sync", code=view["code"], version=None))
             self.assertEqual(view["phase"], "finished")
             again = self.send("rematch", code=view["code"])
@@ -199,12 +199,12 @@ class Rooms(unittest.TestCase):
     def test_another_try_starts_at_your_choice_and_changes_nothing_else(self):
         view = self.finish(self.send("practice", capacity=3))
         code = view["code"]
-        saved = (server.DATA / f"{code}.json").read_text()
+        saved = (rooms.DATA / f"{code}.json").read_text()
         step = 7
         again = self.send("branch", code=code, step=step)
         self.assertEqual((again["step"], again["solo"], again["phase"]), (step, True, "playing"))
         self.assertNotEqual(again["code"], code)
-        self.assertEqual((server.DATA / f"{code}.json").read_text(), saved)
+        self.assertEqual((rooms.DATA / f"{code}.json").read_text(), saved)
         self.assertIn("error", self.send("branch", "Ben", code=code, step=step))
         self.assertIn("error", self.send("branch", code=code, step=999))
         self.assertIn("error", self.send("branch", code=again["code"], step=0))
@@ -212,12 +212,12 @@ class Rooms(unittest.TestCase):
 
     def test_another_try_keeps_an_uploaded_network(self):
         code = self.finish(self.send("practice", capacity=3))["code"]
-        path = server.DATA / f"{code}.json"
+        path = rooms.DATA / f"{code}.json"
         room = json.loads(path.read_text())
         room["players"][1].update(strategy="neural", network=7)
         path.write_text(json.dumps(room))
         again = self.send("branch", code=code, step=7)["code"]
-        seats = json.loads((server.DATA / f"{again}.json").read_text())["players"]
+        seats = json.loads((rooms.DATA / f"{again}.json").read_text())["players"]
         self.assertEqual([p.get("network") for p in seats], [None, 7, None])
 
     def test_the_review_runs_beside_the_server_and_keeps_its_result(self):
@@ -225,18 +225,18 @@ class Rooms(unittest.TestCase):
         code = view["code"]
         self.assertTrue(view["reviewable"])
         self.assertFalse(self.send("costly", code=code)["costly"]["done"])
-        self.assertEqual(len(server.checking), 1)
-        path = next(iter(server.checking))
+        self.assertEqual(len(rooms.checking), 1)
+        path = next(iter(rooms.checking))
         end = time.time() + 60
         while not path.is_file() and time.time() < end:
             time.sleep(0.1)
         self.assertEqual(self.send("costly", code=code)["costly"]["total"], 18)
         self.assertIn("error", self.send("costly", "Ben", code=code))
-        server.checking[path].kill()
-        server.checking.pop(path).wait()
+        rooms.checking[path].kill()
+        rooms.checking.pop(path).wait()
         path.write_text(json.dumps(dict(done=True, turns=[])))
         self.assertEqual(self.send("costly", code=code)["costly"], dict(done=True, turns=[]))
-        self.assertFalse(server.checking)
+        self.assertFalse(rooms.checking)
         self.assertTrue(self.send("sync", code=code, version=None)["choices_started"])
 
     def test_the_review_points_at_turns_at_once_and_only_for_that_player(self):
@@ -263,7 +263,7 @@ class Rooms(unittest.TestCase):
 
     def test_the_review_follows_the_expert_setting(self):
         code = self.finish(self.send("practice", capacity=3))["code"]
-        with patch.object(server, "EXPERT_BOT", "999"):
+        with patch.object(rooms, "EXPERT_BOT", "999"):
             self.assertIn("not open to everyone", self.send("costly", code=code)["error"])
 
     def test_a_game_over_days_waits_for_its_players(self):
@@ -276,11 +276,11 @@ class Rooms(unittest.TestCase):
         self.assertTrue(turns("Ada") and turns("Ben"))
         self.send("pick", code=code, round=1, step=0, index=0)
         self.assertEqual((turns("Ada"), turns("Ben")), (False, True))
-        for key in list(server.seen):
-            server.seen[key] = time.time() - 4000
-        server.seen[code, 1] = time.time()
+        for key in list(rooms.seen):
+            rooms.seen[key] = time.time() - 4000
+        rooms.seen[code, 1] = time.time()
         self.assertFalse(any(p.get("away") for p in self.send("sync", code=code, version=None)["players"]))
-        path = server.DATA / f"{code}.json"
+        path = rooms.DATA / f"{code}.json"
         room = json.loads(path.read_text())
         room["deadline"] = time.time() - 1
         path.write_text(json.dumps(room))
@@ -298,21 +298,21 @@ class Rooms(unittest.TestCase):
 
     def test_a_siege_and_practice_have_no_rating(self):
         scores = [dict(name=n, uid=n, vp=vp, won=False) for n, vp in (("A", 40), ("B", 30))]
-        room = dict(created=1, expansions=["base", *server.EXPANSIONS], results=[dict(scores=scores, ended=5, unranked=True)])
-        self.assertEqual(server.counted(room, 0), [])
+        room = dict(created=1, expansions=["base", *EXPANSIONS], results=[dict(scores=scores, ended=5, unranked=True)])
+        self.assertEqual(ratings.counted(room, 0), [])
         scores[0]["won"] = True
-        self.assertEqual((len(server.counted(room, 0)), server.counted(room, 0, "all"), server.counted(room, 5)), (1, [], []))
-        self.assertEqual(server.counted(dict(room, solo=True), 0), [])
+        self.assertEqual((len(ratings.counted(room, 0)), ratings.counted(room, 0, "all"), ratings.counted(room, 5)), (1, [], []))
+        self.assertEqual(ratings.counted(dict(room, solo=True), 0), [])
 
     def test_every_game_counts_and_ranked_games_count_twice(self):
         wanted = dict(capacity=3, bots=2, mode="random", sides="A", expansions=["leaders"], variants=["ambitions"], seating="fixed")
         finals = {}
         for ranked in (None, "base", "all"):
             code = self.send("create", ranked=ranked, title="Mine", pace="days", **wanted)["code"]
-            path = server.DATA / f"{code}.json"
+            path = rooms.DATA / f"{code}.json"
             room = json.loads(path.read_text())
-            self.assertEqual({k: room[k] for k in server.RANKED} == server.RANKED, ranked is not None)
-            self.assertEqual(room["expansions"], server.RANKED_MODES.get(ranked, ["base", "leaders"]))
+            self.assertEqual({k: room[k] for k in ratings.RANKED} == ratings.RANKED, ranked is not None)
+            self.assertEqual(room["expansions"], ratings.RANKED_MODES.get(ranked, ["base", "leaders"]))
             self.assertEqual((room["title"], room["capacity"], room["pace"]), ("Mine", 3, "days"))
             view = self.send("sync", code=code, version=None)
             if ranked:
@@ -327,32 +327,32 @@ class Rooms(unittest.TestCase):
         self.assertEqual({r["code"]: r["ranked"] for r in self.send("directory")["records"]}, finals)
 
     def test_finished_games_keep_their_kind_when_the_room_changes(self):
-        old = dict(created=1, expansions=["base", *server.EXPANSIONS], results=[dict(scores=[dict(name=n, uid=n, vp=1, won=n == "A") for n in "AB"], ended=5, round=1)])
+        old = dict(created=1, expansions=["base", *EXPANSIONS], results=[dict(scores=[dict(name=n, uid=n, vp=1, won=n == "A") for n in "AB"], ended=5, round=1)])
         for change in (dict(ranked=False), dict(ranked=True, expansions=["base"]), dict(ranked=False, variants=["quick"])):
             room = json.loads(json.dumps(old))
-            server.keep_rules(room)
+            ratings.keep_rules(room)
             room.update(change)
-            server.keep_rules(room)
-            self.assertEqual([len(server.counted(room, 0, mode)) for mode in (None, "base", "all")], [1, 0, 1])
-            self.assertEqual((server.counted(room, 0)[0]["expansions"], server.counted(room, 0)[0]["variants"]), (list(server.EXPANSIONS), []))
+            ratings.keep_rules(room)
+            self.assertEqual([len(ratings.counted(room, 0, mode)) for mode in (None, "base", "all")], [1, 0, 1])
+            self.assertEqual((ratings.counted(room, 0)[0]["expansions"], ratings.counted(room, 0)[0]["variants"]), (list(EXPANSIONS), []))
 
     def test_scores_above_the_reference_raise_a_rating(self):
         """Two people who only play each other still find their level from their points."""
         def rated(points, **more):
             scores = [dict(name=str(i), uid=i, vp=points, coins=i, won=i == 1) for i in range(3)]
-            *_, (_, _, ratings, _) = server.elo([dict(scores=scores, ended=k, expansions=[], **more) for k in range(20)])
-            return sum(ratings) / 3
+            *_, (_, _, after, _) = ratings.elo([dict(scores=scores, ended=k, expansions=[], **more) for k in range(20)])
+            return sum(after) / 3
         self.assertGreater(rated(70), rated(50) + 50)
         self.assertGreater(rated(50), rated(30) + 50)
         self.assertAlmostEqual(rated(70, variants=["quick"]), 1500, 6)
 
     def test_reference_scores_belong_to_the_expert(self):
         saved = json.loads((server.WEB / "benchmark.json").read_text())
-        network = hashlib.sha256(server.arena.neural.WEIGHTS.read_bytes()).hexdigest()
+        network = hashlib.sha256(rooms.arena.neural.WEIGHTS.read_bytes()).hexdigest()
         self.assertEqual(saved["network"], network, "The Expert changed. Run python3 -S tools/benchmark.py.")
-        for expansions, kind in (([], "base"), (server.EXPANSIONS, "all")):
+        for expansions, kind in (([], "base"), (EXPANSIONS, "all")):
             for level, (average, *_) in saved[kind]["levels"].items():
-                self.assertLess(abs(server.expected_points(expansions, 5, server.BOT_RATINGS["bot " + level]) - average), 9)
+                self.assertLess(abs(ratings.expected_points(expansions, 5, ratings.BOT_RATINGS["bot " + level]) - average), 9)
 
     def test_an_account_says_who_plays_with_it(self):
         self.assertFalse(self.send("directory")["agent"])
@@ -362,22 +362,22 @@ class Rooms(unittest.TestCase):
 
     def test_a_ranked_room_keeps_its_rules_until_the_host_makes_it_normal(self):
         code = self.send("create", ranked=True, capacity=4)["code"]
-        room = lambda: json.loads((server.DATA / f"{code}.json").read_text())
+        room = lambda: json.loads((rooms.DATA / f"{code}.json").read_text())
         self.send("settings", code=code, ranked=True, capacity=5, expansions=[], variants=["quick"], mode="pick")
-        self.assertEqual({k: room()[k] for k in server.RANKED}, server.RANKED)
+        self.assertEqual({k: room()[k] for k in ratings.RANKED}, ratings.RANKED)
         self.assertEqual(room()["capacity"], 5)
         view = self.send("settings", code=code, capacity=5, expansions=[], variants=["quick"], mode="pick")
         self.assertEqual((view["ranked"], room()["variants"]), (None, ["quick"]))
 
     def test_older_rooms_count_as_they_did(self):
-        self.assertTrue(server.is_ranked({}))
-        self.assertFalse(server.is_ranked(dict(variants=["quick"])))
-        self.assertFalse(server.is_ranked(dict(solo=True)))
-        self.assertFalse(server.is_ranked(dict(ranked=True, solo=True)))
+        self.assertTrue(ratings.is_ranked({}))
+        self.assertFalse(ratings.is_ranked(dict(variants=["quick"])))
+        self.assertFalse(ratings.is_ranked(dict(solo=True)))
+        self.assertFalse(ratings.is_ranked(dict(ranked=True, solo=True)))
         # Then every mix of expansions was ranked. A game counts for the mode it matches.
-        for expansions, mode in ((["base"], "base"), (["base", *reversed(server.EXPANSIONS)], "all"), (["base", "leaders"], None)):
-            self.assertEqual(server.mode_of(dict(expansions=expansions), {}), mode)
-        self.assertIsNone(server.mode_of(dict(expansions=["base"]), dict(unranked=True)))
+        for expansions, mode in ((["base"], "base"), (["base", *reversed(EXPANSIONS)], "all"), (["base", "leaders"], None)):
+            self.assertEqual(ratings.mode_of(dict(expansions=expansions), {}), mode)
+        self.assertIsNone(ratings.mode_of(dict(expansions=["base"]), dict(unranked=True)))
 
     def test_house_rules_that_do_not_fit_are_refused(self):
         for wrong in (

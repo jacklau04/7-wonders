@@ -66,7 +66,7 @@ def _resources(effect) -> List[str]:
     return lines
 
 
-# Wonder powers that change the turn structure, rendered as a single labelled row.
+# Wonder powers that change the turn structure, rendered as a single labeled row.
 _POWER_LABELS = {
     PlayLastCard: 'Play the last card of each Age',
     FreeBuildPerAge: 'Once per Age: build a card for free',

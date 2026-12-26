@@ -3,7 +3,7 @@
 :class:`AdaptiveAgent` keeps :class:`~seven_wonders.engine.bots.board.BoardAwareAgent`'s value function
 (and the data-driven leader play) but replaces its fixed weights with situational rules:
 
-* **Contestable military fronts.** Each neighbour's shields are projected to every remaining
+* **Contestable military fronts.** Each neighbor's shields are projected to every remaining
   conflict from their pace so far; extra shields are worth the change in *expected* conflict
   tokens (a smooth win probability per front, later conflicts discounted because they can
   still be contested later). Hopeless and already-safe fronts get no investment.
@@ -52,16 +52,16 @@ ADAPTIVE_WEIGHTS: Dict[str, float] = {
     'combo': 0.5,  # value of what a card adds to payoff effects the city already owns
     'combo_future': 0.35,  # share of a counting card's projected future count that is credited now
     'combo_hand': 0.5,  # weight of payoffs on leaders still in hand (not recruited yet)
-    'feed': 0.15,  # cost of a card a neighbour's guild counts (their VP)
+    'feed': 0.15,  # cost of a card a neighbor's guild counts (their VP)
     'stage_odds': 0.3,  # weight of unbuilt wonder stages (their shields / science / tallies) in projections
-    'pace_prior': 0.15,  # prior cards of a colour per turn when projecting a city's collection
+    'pace_prior': 0.15,  # prior cards of a color per turn when projecting a city's collection
     # Research-backed rules (strategy guides + top-player game data, see the module docstring):
     'np_military': 1.0,  # 0..1: blend in the player-count military profile (MILITARY_BY_PLAYERS)
-    'upstream_front': 0.6,  # Age III: the upstream neighbour sees the cards first; discount that front
+    'upstream_front': 0.6,  # Age III: the upstream neighbor sees the cards first; discount that front
     'science_rules': 1.0,  # 0..1: stop committing after two sets, no fresh commitment in Age III
     'raw_soft_cap': 4.0,  # own production slots beyond which more production is worth less
     'raw_penalty': 0.3,  # value lost per slot over the cap (as a divisor term)
-    'unique_resource': 0.3,  # +/- share for a resource neither / both neighbours produce
+    'unique_resource': 0.3,  # +/- share for a resource neither / both neighbors produce
     'coin_hoard': 10.0,  # coins beyond which extra coins are worth less (spend, don't bank)
     'coin_hoard_factor': 0.6,  # value of coins beyond the hoard threshold
 }
@@ -72,7 +72,7 @@ MILITARY_BY_PLAYERS: Dict[int, float] = {3: 1.25, 4: 1.15, 5: 1.0, 6: 0.75, 7: 0
 
 @lru_cache(maxsize=16)
 def _catalog(expansions: Tuple[str, ...]) -> Dict[str, Tuple[str, Tuple[Dict[str, object], ...]]]:
-    """Public card text: name -> (colour, static effect summaries) for every card in play."""
+    """Public card text: name -> (color, static effect summaries) for every card in play."""
     content = load_content(*with_base(expansions))
     cards = {c.name: c for c in content.cards}
     cards.update((c.name, c) for c in content.leaders())
@@ -115,11 +115,11 @@ class AdaptiveAgent(BoardAwareAgent):
         floor = self.w['production_floor']
         return floor + (1.0 - floor) * (left - 1) / max(1, total - 1)
 
-    def _front_weight(self, obs: Observation, neighbour: CityView) -> float:
+    def _front_weight(self, obs: Observation, neighbor: CityView) -> float:
         w = self.w
         weight = 1.0 + w['np_military'] * (MILITARY_BY_PLAYERS.get(obs.n_players, 1.0) - 1.0)
-        upstream = obs.right if obs.pass_left else obs.left  # the neighbour who passes to us
-        if obs.age == 3 and neighbour.seat == upstream.seat:
+        upstream = obs.right if obs.pass_left else obs.left  # the neighbor who passes to us
+        if obs.age == 3 and neighbor.seat == upstream.seat:
             weight *= w['upstream_front']
         return weight
 
@@ -181,13 +181,13 @@ class AdaptiveAgent(BoardAwareAgent):
         return (plain + (coins - plain) * w['coin_hoard_factor']) * w['coin']
 
     def _production_factor(self, obs: Observation, slots: List[object]) -> float:
-        """Production slots, scaled by scarcity among the neighbours and the city's surplus."""
+        """Production slots, scaled by scarcity among the neighbors and the city's surplus."""
         w = self.w
-        neighbours = [set(r for slot in nb.trade_production for r in slot) for nb in (obs.left, obs.right)]
+        neighbors = [set(r for slot in nb.trade_production for r in slot) for nb in (obs.left, obs.right)]
         total = 0.0
         for slot in slots:
             resources = set(slot) if isinstance(slot, list) else set()
-            covered = sum(1 for have in neighbours if resources & have)
+            covered = sum(1 for have in neighbors if resources & have)
             total += 1.0 + w['unique_resource'] * (1 - covered)  # +share if neither, -share if both
         surplus = max(0.0, len(obs.production) - w['raw_soft_cap'])
         return total / (1.0 + w['raw_penalty'] * surplus)
@@ -244,7 +244,7 @@ class AdaptiveAgent(BoardAwareAgent):
         return out
 
     def _enabler_value(self, obs: Observation, card: CardView) -> float:
-        """What ``card`` adds to the city's payoffs, minus what it feeds neighbours' guilds."""
+        """What ``card`` adds to the city's payoffs, minus what it feeds neighbors' guilds."""
         w = self.w
         value = 0.0
         for spec, weight in self._own_payoffs(obs):

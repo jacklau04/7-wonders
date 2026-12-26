@@ -1,8 +1,8 @@
 """The game engine: turn resolution, military, scoring and the draft loop.
 
 Seating is a list of players in clockwise order. For player ``i`` we define the
-*left* (clockwise) neighbour as ``i+1`` and the *right* neighbour as ``i-1``.
-Military and trading treat both neighbours symmetrically, so the labelling only
+*left* (clockwise) neighbor as ``i+1`` and the *right* neighbor as ``i-1``.
+Military and trading treat both neighbors symmetrically, so the labelling only
 matters for the direction hands are passed and for side-specific trade discounts.
 """
 
@@ -58,7 +58,7 @@ def science_score(
     """Σ (per-symbol count)² + ``set_value`` × (complete sets), maximised over wilds.
 
     ``wilds`` may each become any symbol. ``copies`` lists alternative extra symbol
-    multisets (e.g. which neighbour green cards the Cities masks copy); the best one is
+    multisets (e.g. which neighbor green cards the Cities masks copy); the best one is
     used. Each wild/copy choice is maximised independently of the others' order.
     """
     best = (-1, ())
@@ -145,18 +145,18 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
         self.decision = DecisionKind.PLAY  # what the current decision point asks for
         self.discard_pile: List[Card] = []
         self._pending: List = []  # cross-player build effects queued until end of turn
-        # Memoized payments. A result depends only on the seat's and its neighbours'
+        # Memoized payments. A result depends only on the seat's and its neighbors'
         # built structures (Player.version) and the seat's coins, which form the key,
         # so entries never go stale — even if callers mutate players directly.
         self._payments: Dict[tuple, tuple] = {}
         self.leader_box: List[Card] = []  # Leaders: undealt leaders, drawn from the end (Rome B)
         self.tick = 0  # bumped on every engine-driven state change (see ObservationBuilder)
         self._totals: Optional[Tuple[int, List[Dict[str, int]]]] = None  # (tick, breakdowns) cache
-        for i, player in enumerate(players):  # copied stages (Manneken Pis) become the neighbours' stages
+        for i, player in enumerate(players):  # copied stages (Manneken Pis) become the neighbors' stages
             if any(stage.copy is not None for stage in player.wonder.stages):
                 player.resolve_slots(self.left_of(i), self.right_of(i))
 
-    # -- neighbours --------------------------------------------------------
+    # -- neighbors --------------------------------------------------------
     def left_of(self, i: int) -> Player:
         return self.players[(i + 1) % self.n]
 
@@ -347,9 +347,9 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
         return min(prices, default=0) if option is None else prices[option]
 
     def _coin_cost(self, i: int, card: Card, stage: Optional[int] = None) -> int:
-        """The card's coin cost after discounts from the seat and its neighbours (Rome B)."""
+        """The card's coin cost after discounts from the seat and its neighbors (Rome B)."""
         discount = self.players[i].coin_discount(card)
-        discount += self.left_of(i).neighbour_coin_discount(card) + self.right_of(i).neighbour_coin_discount(card)
+        discount += self.left_of(i).neighbor_coin_discount(card) + self.right_of(i).neighbor_coin_discount(card)
         price = self.age if card.color is Color.WHITE and not card.cost.coins else card.cost.coins
         if card.pays_stage:
             price = self.cash_price(i, stage)
@@ -401,7 +401,7 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
         return None
 
     def payment_options(self, i: int, action: Action) -> List[Payment]:
-        """Every affordable way to split ``action``'s trade between the neighbours (cheapest first).
+        """Every affordable way to split ``action``'s trade between the neighbors (cheapest first).
 
         Only BUILD and WONDER actions trade; chained / free builds and actions without a
         resource purchase have the single option of paying nobody. The player may pick any of
@@ -452,7 +452,7 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
 
         For a whole simultaneous turn use ``_dispatch`` per seat then
         ``_flush_pending`` once, so end-of-turn effects (Cities plunder/grant/debt on
-        neighbours) do not change a later seat's affordability mid-turn.
+        neighbors) do not change a later seat's affordability mid-turn.
         """
         self._dispatch(i, action)
         self._finish_projects()
@@ -668,7 +668,7 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
             player.pending_fleets.append(1)
         copied = player.wonder.stages[slot].copy is not None
         self._activate(i, stage.effects, COPIED_STAGE if copied else OWN_STAGE, stage=slot + 1)
-        self._income(i, BuildEvent(None, traded=pay.traded, neighbours_traded=(_sides(pay) + (len(pay.free_sides) if self.revised_effects else 0))))
+        self._income(i, BuildEvent(None, traded=pay.traded, neighbors_traded=(_sides(pay) + (len(pay.free_sides) if self.revised_effects else 0))))
 
     def _do_discard(self, i: int, card: Card, sail: bool = False) -> None:
         if sail:
@@ -771,7 +771,7 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
         shields = [p.shields() for p in self.players]
         # Cities diplomacy: a player holding a diplomacy token sits this Age out and
         # spends the token. Remaining ("active") players are adjacent around a ring
-        # with the diplomats removed, so their neighbours shift accordingly.
+        # with the diplomats removed, so their neighbors shift accordingly.
         active = [i for i in range(self.n) if self.players[i].diplomacy <= 0]
         for i in range(self.n):
             if self.players[i].diplomacy > 0:
@@ -804,7 +804,7 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
                     else:
                         self.players[i].coins += self.players[i].coins_per_victory()  # Nero
                 elif shields[i] < shields[j]:
-                    # Tomyris: the loser's defeat token goes to the neighbour who won.
+                    # Tomyris: the loser's defeat token goes to the neighbor who won.
                     loser = self.players[j] if self.players[i].redirects_defeats() else self.players[i]
                     loser.tokens += defeats * tokens
 
@@ -833,7 +833,7 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
             for effect in stage.effects:
                 b.wonders += effect.victory_points(ctx)
 
-        # Card victory points, bucketed by colour for a readable breakdown (each colour names its column).
+        # Card victory points, bucketed by color for a readable breakdown (each color names its column).
         for card in p.cards:
             vp = sum(effect.victory_points(ctx) for effect in card.effects)
             if card.color is Color.PURPLE and p.shipyard is not None:
@@ -872,7 +872,7 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
         return b
 
     def _copy_guilds(self, i: int, symbols: Counter, wilds: int) -> Tuple[int, Counter, int]:
-        """Olympia B: copy the best neighbour guild(s) as if built in this city.
+        """Olympia B: copy the best neighbor guild(s) as if built in this city.
 
         Each copy greedily takes the guild with the largest total gain — its victory
         points plus any science improvement (Scientists Guild). Returns the copied VP
@@ -971,7 +971,7 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
         return max(most, key=lambda s: self._science(i, s, wilds, settled=True)) if len(most) > 1 else most[0]
 
     def _science(self, i: int, symbols: Counter, wilds: int, explain=False, settled=False):
-        """Science points for seat ``i``, with its set bonus and neighbour-symbol copies.
+        """Science points for seat ``i``, with its set bonus and neighbor-symbol copies.
 
         ``explain`` returns the points, the counts, the copied symbols, the one Aganice
         replaced, the one Enheduanna doubled and the points without Aganice's change.
@@ -981,7 +981,7 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
             symbols = self._majorities(i, symbols, wilds)
         options: List[Tuple[ScienceSymbol, ...]] = []
         if p.science_copies():
-            # Each mask copies the symbol of a *different* green card in a neighbouring city.
+            # Each mask copies the symbol of a *different* green card in a neighboring city.
             pool = [
                 symbol
                 for nb in (self.left_of(i), self.right_of(i))
@@ -1217,7 +1217,7 @@ class Game(EdificeRules, BabelRules, ArmadaRules, VariantRules):
         """Resolve owed power decisions one seat at a time, until none are left.
 
         Halicarnassus / Solomon: build a discarded card for free. Courtesans' Guild: copy a
-        neighbour's leader. Rome B: recruit an extra leader. A power with no possible
+        neighbor's leader. Rome B: recruit an extra leader. A power with no possible
         choice fizzles. Resolving one power can grant another (e.g. copying Solomon), so
         this loops until nothing is owed.
         """
@@ -1392,7 +1392,7 @@ NO_DISCARD = Card('No discarded card', Color.WHITE)
 
 
 def _sides(pay: Payment) -> int:
-    """How many neighbours a payment bought from (Hatshepsut pays per neighbour)."""
+    """How many neighbors a payment bought from (Hatshepsut pays per neighbor)."""
     return int(pay.left > 0) + int(pay.right > 0)
 
 

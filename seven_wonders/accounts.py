@@ -2,6 +2,7 @@
 
 import argparse
 import base64
+import json
 from contextlib import closing, contextmanager
 from hashlib import sha256, scrypt
 from hmac import compare_digest
@@ -34,7 +35,7 @@ UNION ALL SELECT id, size, count(*), sum(ahead) FROM met GROUP BY id, size
 def database(folder):
     with closing(sqlite3.connect(folder / "accounts.sqlite", timeout=30)) as db, db:
         db.row_factory = sqlite3.Row
-        if db.execute("PRAGMA user_version").fetchone()[0] < 8:
+        if db.execute("PRAGMA user_version").fetchone()[0] < 9:
             db.executescript("""
             CREATE TABLE IF NOT EXISTS users (
               id INTEGER PRIMARY KEY, name TEXT, normalized TEXT UNIQUE, salt BLOB, verifier BLOB);
@@ -66,7 +67,9 @@ def database(folder):
                 db.execute(OLDER_GAMES)
             if "agent" not in [column["name"] for column in db.execute("PRAGMA table_info(users)")]:
                 db.execute("ALTER TABLE users ADD COLUMN agent INT NOT NULL DEFAULT 0")  # an AI agent plays with this account
-            db.execute("PRAGMA user_version = 8")
+            if "readers" not in [column["name"] for column in db.execute("PRAGMA table_info(messages)")]:
+                db.execute("ALTER TABLE messages ADD COLUMN readers TEXT")  # who was online when it was sent, only in the lobby
+            db.execute("PRAGMA user_version = 9")
             db.commit()
         yield db
 
@@ -280,32 +283,44 @@ def presence(db, token, playing, *, counts=True):
     )
     if not counts:
         return
-    users = db.execute(
-        "SELECT uid,max(playing) FROM sessions WHERE seen>? AND expires>? GROUP BY uid",
-        (now - 35, now),
-    ).fetchall()
-    return dict(online=len(users), playing=sum(row[1] for row in users))
+    users = online(db)
+    return dict(online=len(users), playing=sum(users.values()))
 
 
-def chat(db, user, channel, body, *, limit=60):
+def online(db):
+    """Everyone whose page was in touch within 35 seconds, and whether they are in a game."""
+    now = int(time.time())
+    return dict(db.execute("SELECT uid,max(playing) FROM sessions WHERE seen>? AND expires>? GROUP BY uid", (now - 35, now)).fetchall())
+
+
+LOBBY = ""  # the channel of the lobby chat. The others are rooms
+
+
+def chat(db, user, channel, body, *, limit=60, everything=True):
+    """Send a message if there is one, and return the newest ones.
+
+    Without ``everything`` the lobby shows only what was said while this user was online.
+    """
     if body is not None:
         text = str(body).strip()
         if not 1 <= len(text) <= 300:
             raise ValueError("Write a message of up to 300 characters.")
         db.execute(
-            "INSERT INTO messages(channel,uid,body,sent) VALUES(?,?,?,?)",
-            (channel, user["id"], text, int(time.time())),
+            "INSERT INTO messages(channel,uid,body,sent,readers) VALUES(?,?,?,?,?)",
+            (channel, user["id"], text, int(time.time()), json.dumps(sorted(online(db))) if channel == LOBBY else None),
         )
-        db.execute(
-            "DELETE FROM messages WHERE channel=? AND id NOT IN (SELECT id FROM messages WHERE channel=? ORDER BY id DESC LIMIT 60)",
-            (channel, channel),
-        )
+        if channel != LOBBY:
+            db.execute(
+                "DELETE FROM messages WHERE channel=? AND id NOT IN (SELECT id FROM messages WHERE channel=? ORDER BY id DESC LIMIT 60)",
+                (channel, channel),
+            )
     rows = db.execute(
         """SELECT COALESCE(users.name, guests.name) AS name, body, sent FROM messages
         LEFT JOIN users ON users.id=messages.uid LEFT JOIN guests ON guests.uid=messages.uid
         WHERE channel=? AND COALESCE(users.name, guests.name) IS NOT NULL
+        AND (? OR messages.uid=? OR EXISTS (SELECT 1 FROM json_each(readers) WHERE value=?))
         ORDER BY messages.id DESC LIMIT ?""",
-        (channel, limit),
+        (channel, everything or channel != LOBBY, user["id"], user["id"], limit),
     )
     return [dict(m) for m in rows][::-1]
 

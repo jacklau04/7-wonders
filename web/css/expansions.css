@@ -496,7 +496,6 @@ button.expansion-main:focus-visible {
     display: none;
   }
   .cities.many ~ .ledger .last-turn {
-    gap: 0.375rem;
     padding-inline: 0.375rem;
   }
   .cities.many ~ .ledger .did {

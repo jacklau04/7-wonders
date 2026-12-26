@@ -150,12 +150,6 @@
   width: 2.25rem;
   height: 2.25rem;
 }
-@media (max-width: 660px) {
-  #rail .portrait {
-    width: 2.125rem;
-    height: 2.125rem;
-  }
-}
 .portrait-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(3.25rem, 1fr));
@@ -700,7 +694,6 @@ summary {
   right: 0.75rem;
   display: flex;
   flex-direction: column;
-  width: min(25.25rem, calc(100vw - 1.5rem));
   height: min(45.3125rem, calc(100dvh - 1.5rem));
   background: var(--surface-2);
   color: var(--text);
@@ -1219,9 +1212,6 @@ summary {
   font:
     var(--medium) var(--text-sm)/1 Figtree,
     sans-serif;
-}
-.play-head h3 {
-  margin: 0.375rem 0;
 }
 #panel:has(.play) {
   width: min(47.5rem, 96vw);

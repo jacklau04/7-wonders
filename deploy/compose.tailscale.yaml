@@ -33,6 +33,7 @@ services:
     depends_on: [tailscale]
     environment:
       EXPERT_BOT: "${EXPERT_BOT:-everyone}"
+      OWNER: "${OWNER:-}"
     volumes:
       - game-data:/app/data/family
     init: true

@@ -95,7 +95,7 @@ class CardView:
     effects: List[Dict[str, object]]
     build_coin_cost: Optional[int]  # coins (bank + trade) to build now, if affordable
     chain_free: bool = False  # buildable for free through a chain
-    trade_coins: int = 0  # of build_coin_cost: coins paid to neighbours
+    trade_coins: int = 0  # of build_coin_cost: coins paid to neighbors
 
 
 @dataclass
@@ -119,7 +119,7 @@ class CityView:
     diplomacy: int = 0  # Cities diplomacy tokens held
     science_wilds: int = 0  # choose-any science symbols
     production: List[List[str]] = field(default_factory=list)  # public production slots (options each)
-    trade_production: List[List[str]] = field(default_factory=list)  # the slots neighbours may buy from
+    trade_production: List[List[str]] = field(default_factory=list)  # the slots neighbors may buy from
     score_breakdown: Dict[str, int] = field(default_factory=dict)  # ScoreBreakdown.as_dict()
     copied_leaders: List[str] = field(default_factory=list)  # Courtesans' Guild copies
     # Built stages in build order as [board stage index, variant] (the Great Wall builds in any order; a

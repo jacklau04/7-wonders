@@ -73,7 +73,7 @@ def fx(effects):
             put("free_colors", mask(e.colors, COLORS))
         elif kind == "CoinDiscount":
             assert [c.value for c in e.colors] == ["white"]
-            put("leader_off", e.amount), put("leader_off_near", e.neighbours_amount)
+            put("leader_off", e.amount), put("leader_off_near", e.neighbors_amount)
         elif kind == "TileRewards":
             put("tile_coins", e.coins), put("tile_points", e.vp_each)
         elif kind == "AdvanceFleet":
@@ -158,7 +158,7 @@ def main():
     out = ["/* Made by tables.py from seven_wonders/engine. Do not edit. */",
            f"enum {{ ISLES = {len(islands)}, PROJECTS = {len(edifices)}, DEALS = {len(deals)} }};",
            "enum { %s };" % ", ".join(f"C_{n.upper().replace(' ', '_')} = {names.index(n)}" for n in named),
-           f"static const Card CARD[CARDS] = {{"]
+           "static const Card CARD[CARDS] = {"]
     for k, c in enumerate(cards):
         opens = [0, 0, 0, 0]
         for n in c.chain_enables:

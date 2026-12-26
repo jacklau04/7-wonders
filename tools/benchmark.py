@@ -4,7 +4,7 @@
 
 Bots play GAMES games (8000 by default, about ten minutes) and web/benchmark.json keeps what they show:
 the points that each strength scores in each kind of game, which the ratings use as a reference
-(see ``expected_points`` in seven_wonders/server.py), and what the page Leaderboard → Scores shows.
+(see ``expected_points`` in seven_wonders/ratings.py), and what the page Leaderboard → Scores shows.
 Three games in eight are between bots of all levels and the others between Experts only.
 """
 import hashlib
@@ -43,7 +43,7 @@ def game(seed):
 
 
 def features(expansions, players, rating):
-    """What the points of one player depend on. seven_wonders/server.py multiplies the same numbers."""
+    """What the points of one player depend on. seven_wonders/ratings.py multiplies the same numbers."""
     strength = (rating - 1700) / 400
     return [1, *(int(m in expansions) for m in MODULES), players - 5, strength, strength * len(expansions) / len(MODULES)]
 

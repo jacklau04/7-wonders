@@ -7,7 +7,7 @@ accounts for:
 * victory points and per-card/guild scoring (already in the effect summaries),
 * the *marginal* science-set gain (Σn² + 7·sets is non-linear, so the value of a
   symbol depends on what you already have),
-* military: the swing in this Age's conflict tokens against each neighbour that the
+* military: the swing in this Age's conflict tokens against each neighbor that the
   shields would cause right now, plus a smaller Age-scaled value for future conflicts,
 * economy — coins, resource production, and trade discounts, and
 * wonder-stage progression (valued from the observation's next-stage view).
@@ -159,7 +159,7 @@ class HeuristicAgent(Agent):
 
     @staticmethod
     def _military_gain(obs: Observation, extra: float) -> float:
-        """Conflict-token swing (this Age's values) from ``extra`` shields, vs current neighbours."""
+        """Conflict-token swing (this Age's values) from ``extra`` shields, vs current neighbors."""
         age = max(1, min(3, obs.age))
 
         def outcome(mine: float, theirs: float) -> int:

@@ -21,25 +21,25 @@ every effect the same questions instead of switching on concrete classes:
     * ``plays_last_card()``     -> may play the 7th card of each Age (Babylon B)
     * ``free_builds_per_age()`` -> free builds from hand allowed each Age (Olympia A)
     * ``discard_builds()``      -> free builds from the discard pile, granted once on build
-    * ``guild_copies()``        -> neighbour guilds copied at scoring (Olympia B)
+    * ``guild_copies()``        -> neighbor guilds copied at scoring (Olympia B)
 
 Leaders / Cities powers:
 
     * ``science_set_bonus()``   -> extra VP per complete science set (Aristotle)
-    * ``science_copies()``      -> neighbour science symbols copied at scoring
+    * ``science_copies()``      -> neighbor science symbols copied at scoring
     * ``build_income(event)``   -> coins whenever the owner builds (Xenophon, Vitruvius, ...)
     * ``coins_per_victory()``   -> coins per military victory token won (Nero)
-    * ``redirects_defeats()``   -> own defeat tokens go to the winning neighbour (Tomyris)
+    * ``redirects_defeats()``   -> own defeat tokens go to the winning neighbor (Tomyris)
     * ``resource_discount(t)``  -> resource units waived when paying for target ``t``
     * ``builds_free(card)``     -> build ``card`` without paying anything (Ramses, Maecenas)
     * ``bank_purchases()``      -> resources buyable from the bank per build (Bilkis)
     * ``private_production(p)`` -> own-use production slots, given produced resources ``p``
-    * ``trade_reduction(...)``  -> coins off a neighbour purchase (Smugglers Cache)
+    * ``trade_reduction(...)``  -> coins off a neighbor purchase (Smugglers Cache)
     * ``coin_discount(card)``   -> coins off the owner's own card cost (Rome B: leaders)
-    * ``neighbour_coin_discount(card)`` -> coins off the *neighbours'* card cost (Rome B)
+    * ``neighbor_coin_discount(card)`` -> coins off the *neighbors'* card cost (Rome B)
     * ``leader_draws()``        -> leaders drawn from the box when built (Rome B stage 1)
     * ``extra_recruits()``      -> extra leaders the owner may recruit when built (Rome B)
-    * ``leader_copies()``       -> neighbour leaders copied when built (Courtesans' Guild)
+    * ``leader_copies()``       -> neighbor leaders copied when built (Courtesans' Guild)
 """
 
 from __future__ import annotations
@@ -56,7 +56,7 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 
 @dataclass
 class Context:
-    """A player together with their two immediate neighbours.
+    """A player together with their two immediate neighbors.
 
     Passed to effects that depend on surrounding cities (guilds, some yellow cards)
     and to immediate build-time coin effects.
@@ -70,14 +70,14 @@ class Context:
     final: bool = False  # the game is over (hidden things are revealed: Stonehenge B's buried card)
 
     @property
-    def neighbours(self) -> Tuple['Player', 'Player']:
+    def neighbors(self) -> Tuple['Player', 'Player']:
         return (self.left, self.right)
 
     @property
     def others(self) -> Tuple['Player', ...]:
-        """Every other player at the table (falls back to the neighbours without a table)."""
+        """Every other player at the table (falls back to the neighbors without a table)."""
         if not self.table:
-            return tuple(dict.fromkeys(p for p in self.neighbours if p is not self.player))
+            return tuple(dict.fromkeys(p for p in self.neighbors if p is not self.player))
         return tuple(p for p in self.table if p is not self.player)
 
 
@@ -85,15 +85,15 @@ class Context:
 class BuildEvent:
     """What the owner just built, for :meth:`Effect.build_income`."""
 
-    color: Optional[str]  # card colour value, or None for a wonder stage
+    color: Optional[str]  # card color value, or None for a wonder stage
     via_chain: bool = False  # built for free through a chain
-    traded: int = 0  # coins paid to neighbours for resources
-    neighbours_traded: int = 0  # how many neighbours (0-2) resources were bought from
+    traded: int = 0  # coins paid to neighbors for resources
+    neighbors_traded: int = 0  # how many neighbors (0-2) resources were bought from
 
 
 @dataclass(frozen=True)
 class TradeRule:
-    """Reduces the price paid to a neighbour for a category of resources.
+    """Reduces the price paid to a neighbor for a category of resources.
 
     ``side`` is ``'left'``, ``'right'`` or ``'both'``; ``category`` is ``'raw'``,
     ``'manufactured'`` or ``'both'``. Default trade price is 2 coins/unit.
@@ -138,7 +138,7 @@ class Effect:
         """Arbitrary state change at build time (e.g. impose debt, grant diplomacy).
 
         Runs in addition to ``coins_on_build``; may mutate ``ctx.player`` and its
-        neighbours. Default no-op.
+        neighbors. Default no-op.
         """
 
     def victory_points(self, ctx: Context) -> int:
@@ -169,7 +169,7 @@ class Effect:
         return 0
 
     def buried(self, card: 'Card') -> 'Effect':
-        """This effect of a wonder stage built with ``card`` (Stonehenge B remembers its colour)."""
+        """This effect of a wonder stage built with ``card`` (Stonehenge B remembers its color)."""
         return self
 
     def science_set_bonus(self) -> int:
@@ -188,7 +188,7 @@ class Effect:
         return False
 
     def resource_discount(self, target: str) -> int:
-        """Resource units waived when paying for ``target`` (a card colour value or ``'wonder'``)."""
+        """Resource units waived when paying for ``target`` (a card color value or ``'wonder'``)."""
         return 0
 
     def builds_free(self, card: 'Card') -> bool:
@@ -198,7 +198,7 @@ class Effect:
         return 0
 
     def private_production(self, produced: frozenset) -> Tuple[frozenset, ...]:
-        """Production slots only the owner may use (neighbours cannot buy them)."""
+        """Production slots only the owner may use (neighbors cannot buy them)."""
         return ()
 
     def trade_reduction(self, player: 'Player', side: str, resource: Resource) -> int:
@@ -207,7 +207,7 @@ class Effect:
     def coin_discount(self, card: 'Card') -> int:
         return 0
 
-    def neighbour_coin_discount(self, card: 'Card') -> int:
+    def neighbor_coin_discount(self, card: 'Card') -> int:
         return 0
 
     def leader_draws(self) -> int:
@@ -284,8 +284,8 @@ class Effect:
         """What this effect pays per unit, for agents valuing combos (``None`` if nothing).
 
         A JSON-able dict: ``what`` (e.g. ``'colors'``, ``'wonder_stages'``, ``'color_sets'``,
-        ``'build_income'``), ``scope`` (``'self'`` / ``'neighbours'`` / ``'both'``), ``colors``
-        (card colour values) and ``vp_each`` / ``coins_each``. Descriptive only: the engine never
+        ``'build_income'``), ``scope`` (``'self'`` / ``'neighbors'`` / ``'both'``), ``colors``
+        (card color values) and ``vp_each`` / ``coins_each``. Descriptive only: the engine never
         reads it.
         """
         return None

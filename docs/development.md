@@ -35,10 +35,10 @@ Three more to run by hand:
 | Search results and link previews | The top of `web/index.html`, `web/preview.jpg` (raise its `?v=` when it changes, because other sites keep the old picture) and `web/robots.txt` | the unit tests |
 | What a player may see | `Table.view` in `seven_wonders/table.py` | the unit tests |
 | A house rule | `seven_wonders/engine/rules/variants.py`, and `modeChips` in `web/js/modes.js`. The C rules and the trained network do not know them | `python3 -S -m unittest tests.test_modes` |
-| Room settings | `room_options` in `seven_wonders/server.py` and `gameForm` in `web/js/room.js` | `python3 -S tests/settings.py` |
+| Room settings | `room_options` in `seven_wonders/lobby.py` and `gameForm` in `web/js/room.js` | `python3 -S tests/settings.py` |
 | The look | `web/css/theme.css` | Look at every page, also on a phone |
 | What a Leader says | `web/js/voices.js` | Record it again as an MP3 with their name in `web/voices` |
-| The rating | `elo` in `seven_wonders/server.py` | `python3 -S tools/check_rating.py`. After changing a bot also `python3 -S tools/rate_bots.py`, then `python3 -S tools/benchmark.py` for the reference scores |
+| The rating | `elo` in `seven_wonders/ratings.py` | `python3 -S tools/check_rating.py`. After changing a bot also `python3 -S tools/rate_bots.py`, then `python3 -S tools/benchmark.py` for the reference scores |
 | The music of the open-source copy | `tools/compose_music.mjs` | `node tools/compose_music.mjs` (needs ffmpeg) |
 
 A saved game stores its seed and its moves, and replays them when it is opened. A rule change must therefore leave older saves alone: give new rooms a new option instead of changing what an old room does.
@@ -53,7 +53,10 @@ The files in `seven_wonders/`:
 
 | File | What it does |
 | --- | --- |
-| [server.py](../seven_wonders/server.py) | Web server, rooms, saves and the leaderboard |
+| [server.py](../seven_wonders/server.py) | The web server, the page and its files, and the command line |
+| [rooms.py](../seven_wonders/rooms.py) | Rooms, saves, and every action of a browser. `ACTIONS` has one function for each action at a table |
+| [lobby.py](../seven_wonders/lobby.py) | A waiting room: options, seats, bots, and who gets which Wonder |
+| [ratings.py](../seven_wonders/ratings.py) | Places, which games are ranked, and the Elo ratings |
 | [table.py](../seven_wonders/table.py) | One game: moves, bots, and what each seat may see |
 | [accounts.py](../seven_wonders/accounts.py) | Sign-up, sessions, who is online and chat. Also a command to reset passwords |
 | [agents.py](../seven_wonders/agents.py) | Seats for AI agents, over web requests and MCP |
@@ -101,6 +104,8 @@ Use the words of the printed rulebook in code and on screen: *military conflict*
 | `capacity` | Players |
 | `sides` A and B | Day and Night |
 | `mode` | How Wonders are dealt |
+
+Write American English, as the rulebook and the screens do. Only the card data and the short effect labels made from it say `neighbours` and `colour`, because saved games hold those labels.
 
 ## Make a release
 

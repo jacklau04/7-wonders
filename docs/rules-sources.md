@@ -1,47 +1,22 @@
 # Rules and sources
 
-Where each rule, card and picture comes from, which values are our own, and how the game was compared with the reference site.
+Where each rule, card and picture comes from, and which values are our own.
 
-## What to try first
+## Base game and Leaders
 
-Create a **Free choice** room with two bots. Start the match, compare your assigned Wonder’s two sides, and choose Day or Night. Open **Log** beside **Guide**. Leave it open while playing, switch between Ages, then return to **All**. When the game ends, open **My games → Review game log** to check the final cities, even after starting a rematch.
+The rules follow the second edition: the base rules, the chain sheet, the effects, the Leaders effects and the Cities effects. The expansions were also checked against the publisher's rulebooks for [Leaders](https://cdn.svc.asmodee.net/production-rprod/storage/downloads/games/7wonders-leaders/en/7le-en02-rules-159889321597WYA.pdf), [Cities](https://cdn.svc.asmodee.net/production-rprod/storage/downloads/games/7wonders-cities/en/7ci-en02-rules-1598902741Hvn9n.pdf) and the [Wonder Pack](https://desktopgames.com.ua/games/647/7_wonders_wonder_pack_rules_en.pdf). Where an older sheet disagrees about timing, the [publisher's FAQ](https://www.rprod.com/en/7-wonders/faq) decides, for example about who builds from the discards first with Solomon.
 
-The log shows the public result of each resolved decision. This includes the initial boards and coins, draft passes, construction and its free-build source, bank costs, transfers between players, stage numbers, discards, extra turns, effects, income, balances, debt, diplomacy, military comparisons, token changes, timed-out players and final scores. The status line shows who is still choosing.
-
-The log keeps unconfirmed moves, Leader picks, hidden discards and cards under Wonders private. A card recovered from the discard pile becomes public when built. Trade receipts identify the players and amount paid but do not itemize each resource. The log does not save clicks, chat, rejected attempts or a trace of every internal rule check. The Guide covers costs, chains, player thresholds, effects, board sides and symbols. Old score-only records cannot reconstruct a full review.
-
-## Games observed
-
-I played two complete three-seat games on the [reference site](https://play.7wonders-online.com/) with two Medium bots, second edition and no timer. I checked the results in the site's game log. The online sample covers two settings. The larger automated sweep ran locally.
-
-| Setup | Observations |
+| Case | What the game does |
 | --- | --- |
-| Random boards, Free choice, Ephesos B | Won 66–54–53. Across 18 plays I saw purchases from both neighbors, free chains, selling, conflicts and simultaneous production. Vineyard paid 8 including a neighbor’s new Brickyard. Four tablets, three gears and three compasses gave 16 + 9 + 9 + 21 = 55 science. Military −3, treasury 3, Wonder 5 and guilds 6 brought the total to 66. |
-| All pick, fixed B, Babylon, Wonder promos, Leaders, Expert and Cities | Placed second with 59 in a 62–59–58 game. Four private Leader picks passed right. I recruited Archimedes, Arsinoe and Sappho. Eight-card hands gave seven regular turns per Age. I observed Babylon’s last-card choice, a flexible science symbol, 38 science points, Raider Fort debt and Great Wall stages built out of order. |
-| Local browser, All pick, Ephesus B, two Medium bots | Finished 54–43–41. Checked the science calculation and the Arena entry showing free construction via Dispensary. Also opened a saved Cities and Leaders match, filtered its 34 decisions and checked the Guide and optional Leader sets. |
+| Building from the discards | Optional, because the [base rules](https://officialgamerules.org/wp-content/uploads/2025/03/7-Wonders-Rulebook-EN.pdf) say the player "can" do it |
+| Rome, Night side | The extra Leader is optional, because the [first edition](https://play.7wonders-online.com/assets/rules/leaders.pdf) says the player "can immediately put in play an extra Leader" |
+| Leaders in hand | They leave after the recruitment of Age III, except with the Night side of Rome. Selling or burying one is possible only while recruiting |
+| Hatshepsut | A purchase that costs nothing after a discount still counts |
+| Berenice | She adds 1 coin to income from the bank, once per turn |
+| Telesilla | Gains come before the tokens are returned |
+| Babylon | The last card of an Age has a turn of its own, after everyone's sixth card |
 
-The reference table uses a fanned hand, discard/build/stage icons, left and right trade choices, stacked city cards, opponent banners, a status and log area, and a final score chart with selectable cities. The local table keeps visible stacks, clickable cities, a separate log panel, payment details and a score breakdown. Its layout and artwork differ. No website artwork was copied in this update.
-
-## Rules checked and changes made
-
-| Area | Local behavior in new matches |
-| --- | --- |
-| Wonder sides | Free choice waits for each player to see their own board and confirm a side before the clock or hand starts. A fixed side applies to everyone. Exclusive deals reserve every Wonder offered to a player. |
-| Chains | Library unlocks Senate and Dispensary unlocks Arena. Removed the incorrect links from Courthouse and Stables. Verified examples including Scriptorium to Library, Workshop to Laboratory and Dispensary to Lodge. |
-| Building from the discards | Optional, since the [base rules](https://officialgamerules.org/wp-content/uploads/2025/03/7-Wonders-Rulebook-EN.pdf) say the player “can” do it. |
-| Leaders | Draft passes right. Unused Leaders leave after Age III recruitment except for Rome B. Its extra Leader is optional, since the [first edition rules](https://play.7wonders-online.com/assets/rules/leaders.pdf) say the player “can immediately put in play an extra Leader”. Selling or burying a Leader is only for the recruitment phase. Leaders enables Abu Simbel. Hosts can toggle 15 Expert Leaders and, with Cities, six additional Leaders. |
-| Timing | A purchase discounted to zero still counts for Hatshepsut. Berenice applies once to qualifying income. Gains precede Telesilla’s token returns. Simultaneous discard builds account for Solomon’s priority. |
-| Room controls | Easy chooses randomly, Medium favors immediate gain and Hard adapts to the position and Expert is a trained network. The host can shuffle the other seats outside Draft. |
-| Saves | Older rounds keep their recorded rules. Start a new match or rematch for the revisions. Saved reviews are available to participants. |
-
-I used the supplied base rules, chain sheet, effects, Leaders effects and Cities effects. I checked expansion rules against [Leaders](https://cdn.svc.asmodee.net/production-rprod/storage/downloads/games/7wonders-leaders/en/7le-en02-rules-159889321597WYA.pdf), [Cities](https://cdn.svc.asmodee.net/production-rprod/storage/downloads/games/7wonders-cities/en/7ci-en02-rules-1598902741Hvn9n.pdf) and the [Wonder Pack](https://desktopgames.com.ua/games/647/7_wonders_wonder_pack_rules_en.pdf). For timing conflicts with older sheets, I followed the [publisher FAQ](https://www.rprod.com/en/7-wonders/faq), including the discard priority involving Solomon.
-
-## Remaining differences and limits
-
-- The site offered 13 boards with all observed options on. The local full set has 18 including Stonehenge, Carthage, Ur, Catan and Siracusa. Where the reference paired Babylon’s final decisions, the local game keeps a separate last-card turn following the printed sequence.
-- This version supports 3–7 individual players, teams of two with [Armada](#armada), and the revised base rules. It lacks first-edition play and the site's hosted ranking, social and avatar unlock systems. Local bots use their own strategies.
-- The site showed Armada and Edifice as “Soon” during the comparison. The local rules for [Tower of Babel](#tower-of-babel) and [Armada](#armada) are below.
-- Before Armada, the Guide had 186 card entries with 183 distinct names because three names occur in two Ages. The tests covered every local name, both sides of 17 boards and the 15 Edifices. This does not establish all possible interactions, printing variations, promotional content or online settings.
+The game does not have the rules of the first edition. Its tests cover every card and both sides of every board, but not every combination of them. If something differs from your printed copy, please [report it](../CONTRIBUTING.md).
 
 ## Cities
 
@@ -106,4 +81,4 @@ The pictures of the 24 Armada cards, the 27 Islands and both sides of Siracusa a
 - The rules engine, the server, the website, the C version and the training kit are part of this project. The Python rules engine includes code under its own [MIT license file](../seven_wonders/engine/LICENSE).
 - Base deck and chains follow the supplied list. The seven base boards, costs, player thresholds, chains, guilds and effects include second-edition updates. Additional cost and board checks used [Armanvr/wonders](https://github.com/Armanvr/wonders/tree/main/packages/game-data/src). The reference sheets, rulebook examples and game pieces came from the supplied PDFs. [Figtree](../web/css/figtree-license.txt) is bundled locally.
 - Cities, Leaders, Wonder Pack, [Edifice](#edifice), [Promos](#promos), [Tower of Babel](#tower-of-babel) and [Armada](#armada) are optional. Some Edifice values are our own. Armada rooms with 4 or 6 seats can also play in teams of two. Leaders enables Abu Simbel and an optional set of 15 Expert Leaders. With both Leaders and Cities, you can also toggle six Cities Leaders.
-- Card fronts use full or partial rulebook examples where available. Cropped examples extend the scene below the printed band. Other cards use locally bundled generated paintings, including 55 Leader portraits, 42 Cities scenes, 24 Armada cards and 27 Islands. Sound effects are bundled WAV files. The Leaders' voices are made with ElevenLabs by a script, and no real voice is copied. [voices.js](../web/js/voices.js) gives the source of every line. Leaders named after modern people have none. The music of the open-source copy is original and synthesized by [compose_music.mjs](../tools/compose_music.mjs). The seven base Day boards use full illustrations from the rulebook. The Night boards, the Day boards of Petra, Byzantium, the Great Wall, Stonehenge, Manneken Pis, Carthage, Ur and Siracusa, the Edifice and Armada pictures and all Leader portraits except Amytis are paintings generated with Azure OpenAI. Abu Simbel uses its printed art on both sides. Expansion behavior has not been audited against every printing. For Telesilla, opponents choose which victory value to give up when more than one is available. Cities players pay a coin loss with coins, or select **Keep coins and take debt instead**, as the [Cities rules](https://cdn.svc.asmodee.net/production-rprod/storage/downloads/games/7wonders-cities/en/7ci-en02-rules-1598902741Hvn9n.pdf) allow. Mandatory debt and losses with no coins left resolve automatically. Bots and expired timers spend available coins first and return the lowest victory value. Science substitutions are optimized automatically.
+- Card fronts use full or partial rulebook examples where available. Cropped examples extend the scene below the printed band. Other cards use locally bundled generated paintings, including 55 Leader portraits, 42 Cities scenes, 24 Armada cards and 27 Islands. Sound effects are bundled WAV files. The Leaders' voices are made with ElevenLabs by a script, and no real voice is copied. [voices.js](../web/js/voices.js) gives the source of every line. Leaders named after modern people have none. The music of the open-source copy is original and synthesized by [compose_music.mjs](../tools/compose_music.mjs). The seven base Day boards use full illustrations from the rulebook. The Night boards, the Day boards of Petra, Byzantium, the Great Wall, Stonehenge, Manneken Pis, Carthage, Ur and Siracusa, the Edifice and Armada pictures and all Leader portraits except Amytis are paintings generated with Azure OpenAI. Abu Simbel uses its printed art on both sides. For Telesilla, opponents choose which victory value to give up when more than one is available. Cities players pay a coin loss with coins, or press a coin to take 1 debt instead, as the [Cities rules](https://cdn.svc.asmodee.net/production-rprod/storage/downloads/games/7wonders-cities/en/7ci-en02-rules-1598902741Hvn9n.pdf) allow. Mandatory debt and losses with no coins left resolve automatically. Bots and expired timers spend available coins first and return the lowest victory value. Science substitutions are optimized automatically.

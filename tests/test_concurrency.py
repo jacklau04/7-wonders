@@ -9,8 +9,8 @@ from concurrent.futures import ThreadPoolExecutor
 from unittest import mock
 
 import test_game
-from test_game import server
-from seven_wonders.table import Table
+from seven_wonders import agents, ratings, rooms
+from seven_wonders.table import EXPANSIONS, Table
 
 
 class Crowd(unittest.TestCase):
@@ -23,7 +23,7 @@ class Crowd(unittest.TestCase):
         if op == "create":
             q.setdefault("seating", "fixed")
         try:
-            return server.api(q, token.partition("=")[2])
+            return rooms.api(q, token.partition("=")[2])
         except ValueError as error:
             return dict(error=str(error))
 
@@ -44,7 +44,7 @@ class Crowd(unittest.TestCase):
     def test_a_save_that_fails_halfway_is_not_lost(self):
         host, guest = self.register("Ada"), self.register("Bo")
         code = self.open_table(host, guest)
-        path, swap = server.DATA / f"{code}.json", server.os.replace
+        path, swap = rooms.DATA / f"{code}.json", rooms.os.replace
 
         def pick(token):
             view = self.ask("sync", token, code)
@@ -60,13 +60,13 @@ class Crowd(unittest.TestCase):
                 raise PermissionError("busy")
             swap(tmp, target)
 
-        with mock.patch.object(server.os, "replace", busy), mock.patch.object(server.time, "sleep"):
+        with mock.patch.object(rooms.os, "replace", busy), mock.patch.object(rooms.time, "sleep"):
             self.assertEqual(pick(host)["pick"], 0)
         self.assertEqual((left, path.is_file()), ([0], True))
 
         # It stays busy. The move is in the new copy, so the game comes back with it.
         left[0] = 99
-        with mock.patch.object(server.os, "replace", busy), mock.patch.object(server.time, "sleep"):
+        with mock.patch.object(rooms.os, "replace", busy), mock.patch.object(rooms.time, "sleep"):
             with self.assertRaises(PermissionError):
                 pick(guest)
         self.assertFalse(path.exists())
@@ -78,14 +78,14 @@ class Crowd(unittest.TestCase):
         # A copy that was not written in full does not count as a save.
         path.unlink()
         path.with_suffix(".tmp").write_text('{"phase": "pla')
-        self.assertFalse(server.has_save(path))
+        self.assertFalse(rooms.has_save(path))
 
     def test_two_requests_can_put_a_save_back_at_once(self):
-        path = server.DATA / "ABCDE.json"
+        path = rooms.DATA / "ABCDE.json"
         for _ in range(50):
             path.unlink(missing_ok=True)
             path.with_suffix(".tmp").write_text('{"phase": "lobby"}')
-            self.assertEqual(self.together(*[lambda: server.has_save(path)] * 4), [True] * 4)
+            self.assertEqual(self.together(*[lambda: rooms.has_save(path)] * 4), [True] * 4)
 
     def open_table(self, host, guest, **options):
         code = self.ask("create", host, capacity=3, mode="random", sides="A", **options)["code"]
@@ -109,17 +109,17 @@ class Crowd(unittest.TestCase):
         return view
 
     def saved(self, code):
-        return json.loads((server.DATA / f"{code}.json").read_text())
+        return json.loads((rooms.DATA / f"{code}.json").read_text())
 
     def test_games_played_at_once_match_their_saves(self):
         people = [self.register(name) for name in ("Ann", "Ben", "Cleo", "Dan")]
-        mixes = [[], ["leaders", "cities"], list(server.EXPANSIONS), ["armada"]]
+        mixes = [[], ["leaders", "cities"], list(EXPANSIONS), ["armada"]]
         # Everyone also sits at a second table, and only two tables stay in memory.
         codes = [
             self.open_table(people[i], people[(i + 1) % 4], expansions=mix) for i, mix in enumerate(mixes)
         ]
         for code in codes:  # rooms from before ranked games count with any expansions
-            path = server.DATA / f"{code}.json"
+            path = rooms.DATA / f"{code}.json"
             path.write_text(json.dumps({k: v for k, v in self.saved(code).items() if k != "ranked"}))
         done = threading.Event()
 
@@ -140,7 +140,7 @@ class Crowd(unittest.TestCase):
             finally:
                 done.set()
 
-        with mock.patch.object(server, "MAX_TABLES", 2), ThreadPoolExecutor(1) as pool:
+        with mock.patch.object(rooms, "MAX_TABLES", 2), ThreadPoolExecutor(1) as pool:
             watching = pool.submit(visitor)
             views = play()
             watching.result(30)
@@ -152,7 +152,7 @@ class Crowd(unittest.TestCase):
         # Four games that ended at about the same time all count, once each.
         lobby = self.ask("directory", people[0])
         self.assertEqual(sum(p["games"] for p in lobby["leaders"]), 8)
-        ranked = list(server.elo([self.saved(c)["results"][0] for c in sorted(codes)]))
+        ranked = list(ratings.elo([self.saved(c)["results"][0] for c in sorted(codes)]))
         self.assertEqual(len(ranked), 4)
         self.assertEqual(
             {p["name"]: p["rating"] for p in lobby["leaders"]},
@@ -177,11 +177,11 @@ class Crowd(unittest.TestCase):
     def test_agents_cannot_open_more_tables_than_allowed(self):
         def opening():
             try:
-                return server.agents.create(server, dict(name="Bot", players=3), "")
+                return agents.create(rooms, dict(name="Bot", players=3), "")
             except ValueError:
                 return None
 
-        with mock.patch.object(server, "AGENT_TABLES", 2):
+        with mock.patch.object(rooms, "AGENT_TABLES", 2):
             answers = self.together(*[opening] * 6)
         self.assertEqual(sum(a is not None for a in answers), 2)
 
@@ -226,10 +226,10 @@ class Crowd(unittest.TestCase):
         other = self.open_table(host, guest)
         move = dict(step=0, round=1, index=0)
         self.ask("pick", guest, code, **move)
-        with mock.patch.object(server.os, "replace", side_effect=OSError), self.assertRaises(OSError):
+        with mock.patch.object(rooms.os, "replace", side_effect=OSError), self.assertRaises(OSError):
             self.ask("pick", host, code, **move)
-        self.assertNotIn(code, server.games)
-        self.assertIn(other, server.games)
+        self.assertNotIn(code, rooms.games)
+        self.assertIn(other, rooms.games)
         view = self.ask("sync", host, code)
         self.assertEqual((view["step"], view["pick"], view["locked"]), (0, None, [1]))
         self.assertEqual(self.ask("pick", host, code, **move)["step"], 1)
@@ -256,7 +256,7 @@ class Crowd(unittest.TestCase):
                 version = self.ask("sync", token, code).get("version")
                 if version is None:
                     return
-                server.wait_for_change(code, version, 1)
+                rooms.wait_for_change(code, version, 1)
 
         def names():
             for i in range(12):
@@ -274,8 +274,8 @@ class Crowd(unittest.TestCase):
 
         def housekeeping():
             while not stop.is_set():
-                server.close_empty_rooms()
-                server.erase_old_agent_tables()
+                rooms.close_empty_rooms()
+                rooms.erase_old_agent_tables()
                 self.assertIn("rooms", self.ask("directory", admin))
 
         def changes():
@@ -288,18 +288,18 @@ class Crowd(unittest.TestCase):
             changes, housekeeping, *[lambda t=t: player(t) for t in (host, guest, host, guest)],
             *[lambda c=c: waiting(host, c) for c in codes],
         )
-        self.assertEqual({p.stem for p in server.DATA.glob("*.json")}, set(kept))
-        self.assertFalse(set(gone) & set(server.games))
-        self.assertFalse(server.waiters)
-        self.assertEqual(server.ROOMS.inside, 0)
+        self.assertEqual({p.stem for p in rooms.DATA.glob("*.json")}, set(kept))
+        self.assertFalse(set(gone) & set(rooms.games))
+        self.assertFalse(rooms.waiters)
+        self.assertEqual(rooms.ROOMS.inside, 0)
         for code in kept:
             room = self.saved(code)
             self.assertEqual(room["players"][1]["name"], "Guest 11")
             view = self.ask("sync", host, code)
             self.assertEqual(view["step"], len(room["log"]))
-            server.games.pop(code)
+            rooms.games.pop(code)
             self.assertEqual(self.ask("sync", host, code)["journal"], view["journal"])
-        with server.accounts.database(server.DATA) as db:
+        with rooms.accounts.database(rooms.DATA) as db:
             left = {row[0] for row in db.execute("SELECT DISTINCT channel FROM messages")}
         self.assertLessEqual(left, set(kept))
 

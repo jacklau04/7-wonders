@@ -8,16 +8,16 @@ import sys
 import json
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from seven_wonders import server
-from seven_wonders.table import lobby_boards
+from seven_wonders import rooms
+from seven_wonders.table import EXPANSIONS, lobby_boards
 
 
 def check_room(n, modules, mode, width, side, pace, trial, expert, bonus):
     user = dict(id=1, name="Host", avatar=2)
-    code = server.new_code()
+    code = rooms.new_code()
 
     def send(op, **kwargs):
-        return server.room_action(dict(op=op, code=code, **kwargs), user)
+        return rooms.room_action(dict(op=op, code=code, **kwargs), user)
 
     v = send(
         "create",
@@ -59,11 +59,11 @@ def check_room(n, modules, mode, width, side, pace, trial, expert, bonus):
     assert v["decision"] == (
         "draft" if "leaders" in modules else "tile" if "babel" in modules else "play"
     )
-    t = server.games.pop(code)
+    t = rooms.games.pop(code)
     if "leaders" in modules:
         promos = (5 + ("babel" in modules)) * ("promos" in modules)  # Nimrod needs Babel
         assert len(t.content.leaders()) == 34 + 15 * expert + 6 * bonus + promos
-    path = server.DATA / (code + ".json")
+    path = rooms.DATA / (code + ".json")
     room = json.loads(path.read_text())
     path.unlink()
     if trial % 24 == 0:
@@ -79,10 +79,10 @@ def check_room(n, modules, mode, width, side, pace, trial, expert, bonus):
 def run(flags):
     """Every setting for one set of expansions, in its own folder."""
     count = finished = 0
-    modules = [k for k, f in zip(server.EXPANSIONS, flags) if f]
+    modules = [k for k, f in zip(EXPANSIONS, flags) if f]
     boards = len(lobby_boards(("base", *modules)))
     folder = TemporaryDirectory()
-    server.DATA = Path(folder.name)
+    rooms.DATA = Path(folder.name)
     for n in range(3, 8):
         for (mode, width), side, pace in product(
             [("random", 0), ("pick", 0), ("draft", 0), ("choice", 2), ("choice", 3)],
@@ -107,7 +107,7 @@ def run(flags):
 
 
 if __name__ == "__main__":
-    mixes = list(product([False, True], repeat=len(server.EXPANSIONS)))
+    mixes = list(product([False, True], repeat=len(EXPANSIONS)))
     with ProcessPoolExecutor(4) as pool:
         results = list(pool.map(run, mixes))
     print(

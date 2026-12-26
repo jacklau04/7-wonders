@@ -514,8 +514,8 @@ const types = {
   white: "Leader",
 };
 const automatic = (p) => p.bot || p.away;
-const controlButton = (symbol, label, cmd, name = label) =>
-  `<button type="button" data-cmd="${cmd}" aria-label="${name}">${icon(symbol)}<span>${label}</span></button>`;
+const controlButton = (symbol, label, cmd, name = label, only = "") =>
+  `<button type="button" data-cmd="${cmd}" aria-label="${name}" class="${only}">${icon(symbol)}<span>${label}</span></button>`;
 function tableControls(s) {
   const buttons = [];
   if (s.watching) {
@@ -532,8 +532,10 @@ function tableControls(s) {
   else if (s.phase === "playing") {
     if (s.shown) buttons.push(controlButton("profile", "Partner", "partner"));
     if (s.reserve.length) buttons.push(controlButton("ranks", "Leaders", "reserve"));
-    buttons.push(controlButton("logout", s.solo ? "End" : "Leave", "leaveRoom", s.solo ? "End this practice game" : "Leave"));
+    buttons.push(controlButton("logout", s.solo ? "End" : "Leave", "leaveRoom", s.solo ? "End this practice game" : "Leave", "not-phone"));
   }
+  // A phone has no menu beside the table. This one also has the button to leave.
+  buttons.push(controlButton("more", "Menu", "morePages", "Menu", "phone-only"));
   return `<div class="table-controls">${buttons.join("")}</div>`;
 }
 const nextStage = (c) => {

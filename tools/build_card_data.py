@@ -43,7 +43,7 @@ if __name__ == "__main__":
 
 
 def guide_data():
-    """Local catalogue includes public definitions only, never a live game's deal."""
+    """Local catalog includes public definitions only, never a live game's deal."""
     from seven_wonders.table import (
         load_content,
         lobby_boards,

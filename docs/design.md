@@ -44,6 +44,10 @@ Text needs a contrast of at least 4.5 to 1. Cards, boards and tokens keep the co
 
 Leave 8px between controls, 12px between cards and 20px between sections. Corners are `--r-m` on controls, `--r-l` on panels and `--r-xl` on windows. Use `--lift-1` for panels and `--lift-3` for windows.
 
+## On a phone
+
+The pages are in a tab bar at the bottom, with five tabs of the same width. Another page goes under **More**. A game has no tab bar, so its **Menu** button has everything. Windows open from the bottom edge. Keep both the notch and the home bar free with `--safe-top` and `--safe-bottom`. All of it is in `web/css/phone.css`.
+
 ## Before you add something
 
 - Does the player need it to decide something now? If not, put it in How to play or leave it out.

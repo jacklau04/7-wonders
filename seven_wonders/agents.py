@@ -80,10 +80,8 @@ def seated(app, key):
     """The room code and player behind a seat key."""
     key = str(key or "")
     code = table_of(key)
-    path = app.DATA / (code + ".json")
-    check(re.fullmatch("[A-Z2-9]{5}", code) and app.has_save(path), "Send the key you got when you joined.")
+    _, room = app.saved_room(code, "Send the key you got when you joined.")
     me = person(key, "")
-    room = json.loads(path.read_text())
     check("deleted_at" not in room, "This game was deleted.")
     for p in room["players"]:
         if p.get("uid") == me["id"]:

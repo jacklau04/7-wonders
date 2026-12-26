@@ -71,10 +71,10 @@ Or use your own method, with numpy, PyTorch, Gymnasium or PettingZoo. The [train
 ## How it fits together
 
 ```
- you, in a browser ──►  web/  ──►  seven_wonders/server.py  ──►  table.py  ──►  engine/  the rules
- an AI agent       ──►  agents.py ──────────────────────────────────┘ └──►  expert.py  Expert bot and coach
-                                                                                ▲
-                                       training/  the same rules in C, self-play ┘
+ you, in a browser ──►  web/  ──►  server.py ──► rooms.py ──► table.py ──► engine/  the rules
+ an AI agent       ──►  server.py ──► agents.py ────┘             └──► expert.py  Expert bot and coach
+                                                                           ▲
+                                 training/  the same rules in C, self-play ┘
 ```
 
 | Folder | What it holds |
