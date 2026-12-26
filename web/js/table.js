@@ -134,6 +134,8 @@ function cardActions(s, n, build) {
       ? '<div class="careful">There is no discarded card yet. This part gives you nothing unless someone discards a card this turn.</div>'
       : "");
   };
+  // Each use of a card has its own color: build it, put it under the Wonder, or discard it.
+  const useClass = (a) => ({ build: "to-build", free: "to-build", wonder: "to-wonder", discard: "to-discard" })[a.kind] || "";
   const row = (a) => {
     const notes = [
       a.kind === "penalty" && (a.loses ? `This costs you ${count(a.loses, "point")} now` : "This costs you no points now"),
@@ -143,26 +145,24 @@ function cardActions(s, n, build) {
     return pickButton(
       a,
       `<b>${actionName(s, a, build)}${a.cost ? " · " + coinCount(a.cost) : ""}</b>${a.kind === "penalty" ? "" : gives(a)}${map(notes, (l) => `<div>${l}</div>`)}${payees(s, a)}`,
-      "wide " + (a.kind === "discard" ? "" : "action"),
+      `wide ${useClass(a)} ${a.kind === "discard" ? "" : "action"}`,
     );
   };
   // A card has three uses. A fleet move or a place in the project is an extra on one of them, listed under it.
-  const extraRow = (a, k, ways) => {
-    // The same move from another seller only shows who gets the coins.
-    const before = ways[k - 1];
-    const again = before && before.sail === a.sail && before.join === a.join;
+  const extraRow = ([a, ...others]) => {
     const only = { wonder: "Stage only", discard: "Take the coins" }[a.kind] || "Build only";
     const label = a.sail
       ? `${ship(a.sail)} ${a.kind === "discard" ? `Move the ${a.sail} fleet instead` : `Also move the ${a.sail} fleet`}`
       : a.join ? `${pawn(s.age)} Also join ${esc(s.projects[s.age - 1].name)}` : only;
-    const price = a.gain ? `Take ${coinCount(a.gain)}` : a.cost ? `Costs ${coinCount(a.cost)}` : "No coins";
+    const price = (a) => `<span class="extra-price ${a.gain || (!a.cost && a.kind !== "discard") ? "gain" : ""}">${a.gain ? `Take ${coinCount(a.gain)}` : a.cost ? `Costs ${coinCount(a.cost)}` : a.kind === "discard" ? "No coins" : "Free"}</span>`;
     const notes = [
       a.sail && nextSpace(s, a.sail) + (a.kind === "discard" ? "" : ` · The space costs ${spaceCost(s, a.sail)}`),
       a.join && a.cost > a.join && `${coinCount(a.join)} of this joins the project`,
       taxNote(a),
     ].filter(Boolean);
-    if (again) return pickButton(a, `<span class="or"><i>or</i>${payees(s, a)}</span><span class="extra-price">${price}</span>`, "extra other-seller action");
-    return pickButton(a, `<b>${label}</b><span class="extra-price">${price}</span>${map(notes, (l) => `<small>${l}</small>`)}${payees(s, a)}`, "extra action");
+    const main = pickButton(a, `<b>${label}</b>${price(a)}${map(notes, (l) => `<small>${l}</small>`)}${payees(s, a)}`, `extra action ${a.sail ? "fleet-" + a.sail : a.join ? "joins" : ""}`);
+    // The same move from other sellers is not another decision, so it waits below until you ask for it.
+    return main + (others.length ? `<details class="other-sellers"${others.some(chosen) ? " open" : ""}><summary>${count(others.length, "other way")} to pay</summary>${map(others, (o) => pickButton(o, payees(s, o) + price(o), "extra action"))}</details>` : "");
   };
   // The fleet you could move with this use if you could pay for both.
   const yard = canUseCard && s.cities[s.me].shipyard;
@@ -171,8 +171,9 @@ function cardActions(s, n, build) {
     return fleetTracks.includes(track) && yard.costs[track][yard.fleets[track]] != null && track;
   };
   const useOf = (a) => [a.kind, a.stage || "", a.kind === "discard" ? "" : a.detail].join();
+  const extraOf = (a) => [a.sail, a.join].join();
   const useGroup = (first, ways, tooDear) =>
-    `<section class="ways use"><header><b>${first.kind === "build" && build === "Build" ? "Build this card" : first.kind === "discard" ? "Discard this card" : actionName(s, first, build)}</b>${gives(first)}</header>${ways.map(extraRow).join("")}${tooDear ? `<p class="too-dear">${ship(tooDear)} The next ${tooDear} space costs ${spaceCost(s, tooDear)}. You cannot pay for both this turn.</p>` : ""}</section>`;
+    `<section class="ways use ${useClass(first)}"><header><b>${first.kind === "build" && build === "Build" ? "Build this card" : first.kind === "discard" ? "Discard this card" : actionName(s, first, build)}</b>${gives(first)}</header>${map([...new Set(ways.map(extraOf))], (extra) => extraRow(ways.filter((a) => extraOf(a) === extra)))}${tooDear ? `<p class="too-dear">${ship(tooDear)} The next ${tooDear} space costs ${spaceCost(s, tooDear)}. You cannot pay for both this turn.</p>` : ""}</section>`;
   // One action can have several ways to pay. Then the player chooses the seller.
   const groups = new Map();
   for (const a of [
@@ -194,7 +195,7 @@ function cardActions(s, n, build) {
       const tooDear = yard && !ways.some((a) => a.sail) && fleetOf(first);
       if (tooDear || ways.some((a) => a.sail || a.join)) return useGroup(first, ways, tooDear);
       if (!others.length) return row(first);
-      return `<section class="ways"><header><b>${actionName(s, first, build)}</b>${gives(first)}${first.tax ? `<div>${taxNote(first)}</div>` : ""}<small>Choose who you buy from</small></header>${map(ways, (a) =>
+      return `<section class="ways ${useClass(first)}"><header><b>${actionName(s, first, build)}</b>${gives(first)}${first.tax ? `<div>${taxNote(first)}</div>` : ""}<small>Choose who you buy from</small></header>${map(ways, (a) =>
         pickButton(a, `<b>${coinCount(a.cost)}${a.cost === first.cost ? "" : `<small>+${a.cost - first.cost}</small>`}</b>${payees(s, a)}`, "way action"),
       )}</section>`;
     }) +
@@ -549,10 +550,11 @@ const turnMark = (s, i) =>
     : s.waiting.includes(i)
       ? '<span class="turn-mark" title="Still choosing">Choosing…</span>'
       : '<span class="turn-mark done" title="Has chosen">✓ Done</span>';
-// Edifice, the Tower of Babel and your shipyard in one line. Each opens a page with everything about it.
+// House rules in one line, and below it Edifice, the Tower of Babel and your shipyard, which open a page of their own.
 function expansionRow(s) {
-  const parts = [modeChips(s), projectChips(s), towerChip(s), shipyardChip(s)].join("");
-  return parts ? `<div class="expansions">${parts}</div>` : "";
+  const rules = modeChips(s),
+    parts = [projectChips(s), towerChip(s), shipyardChip(s)].join("");
+  return (rules && `<div class="expansions house-rules">${rules}</div>`) + (parts && `<div class="expansions">${parts}</div>`);
 }
 // Your own numbers belong to your city, not to the row of opponents.
 function myBar(s, c) {
@@ -631,7 +633,7 @@ function game(s, previous) {
      c,
      i,
    ]) => `<div class="city-seat ${sideOf(s, i) ? "near" : ""}" style="--near:${nearness(i)}"><button class="city" data-cmd="city:${i}" ${sceneryStyle(c.wonder)}>
- ${reaction(s, i)}<div class="seat-strip">${avatar(s.players[i].avatar ?? i)}<small>${i === mateOf(s, s.me) ? "Partner" : i === (s.me + 1) % n ? "Left" : i === (s.me + n - 1) % n ? "Right" : cityName(c.wonder)}${seatTag(s, i)}</small>
+ ${reaction(s, i)}<div class="seat-strip">${avatar(s.players[i].avatar ?? i)}<small>${i === mateOf(s, s.me) ? "Partner" : i === (s.me + 1) % n ? "Left" : i === (s.me + n - 1) % n ? "Right" : `<span class="where">${cityName(c.wonder)}</span>`}<span class="where">${seatTag(s, i)}</span></small>
  <strong>${esc(c.name)}</strong> <span>${c.score_breakdown.total} VP</span>${turnMark(s, i)}</div>${stats(c, !done)}<div class="res">${resources(c, true)}</div>${miniStacks(s, c)}</button>${previewCity(s, c)}</div>`,
  )}</div>`;
   // Around the table: the players across from you on top, your neighbors at the sides, your city below.

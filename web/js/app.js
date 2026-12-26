@@ -228,7 +228,6 @@ async function api(op, props = {}, background = false) {
       }
       return;
     }
-    if (s.costly) return reviewPanel(s.costly);
     if (s.review) {
       archivedLog = s.review;
       archivedLog.about = props.about;
@@ -551,7 +550,7 @@ document.addEventListener("click", async (e) => {
       const name = s.cities[seat]?.cards[index];
       if (name)
         modal(
-          `<div class="play">${card(name, "info", true, s)}<div class="play-info"><small>${s === state && isYou(s, seat) ? "Your city" : esc(s.cities[seat].name)}</small>${details(name, s, s === state ? countsNow(s, s.cities[seat], name) : "")}</div></div>`,
+          `<div class="play">${card(name, "info", true, s)}<div class="play-info"><small class="whose">${s === state && isYou(s, seat) ? "Your city" : esc(s.cities[seat].name)}</small>${details(name, s, s === state ? countsNow(s, s.cities[seat], name) : "")}</div></div>`,
         );
       return;
     }
@@ -654,6 +653,10 @@ document.addEventListener("click", async (e) => {
       return restartTips();
     case "morePages":
       return morePages();
+    case "reviewSeat":
+      return reviewSeat(+arg);
+    case "checkChoices":
+      return checkChoices();
     case "branch":
       return api("branch", { step: +arg });
     case "sharePicture":

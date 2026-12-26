@@ -1,0 +1,213 @@
+/* The review below the final scores. */
+.review-board {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+  padding: 1rem 1.125rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--surface);
+}
+.review-board > * {
+  min-width: 0;
+}
+.review-board > .bar {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0;
+}
+.review-board :is(h3, h4, p) {
+  margin: 0;
+}
+.review-board p {
+  color: var(--text-2);
+  font-size: var(--text-md);
+}
+.review-board p b {
+  color: var(--text);
+}
+.seat-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.seat-picker button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.75rem 0 0.375rem;
+}
+.seat-picker .portrait {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.seat-picker [aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.strengths {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  gap: 0.75rem;
+}
+.strengths > div {
+  padding: 0.75rem 1rem;
+  border-radius: var(--r-l);
+  background: var(--good-soft);
+}
+.strengths > .weak {
+  background: var(--bad-soft);
+}
+.strengths .strong h4 {
+  color: var(--good);
+}
+.strengths .weak h4 {
+  color: var(--bad);
+}
+.strengths ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.strengths li :is(b, span) {
+  display: block;
+}
+.strengths li span {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.gap-board {
+  display: grid;
+  gap: 0.375rem;
+}
+.gap-board table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.gap-board :is(th, td) {
+  padding: 0.3125rem 0.5rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--text);
+  font: var(--medium) var(--text-md)/1.4 Figtree, sans-serif;
+  letter-spacing: 0;
+  text-align: right;
+  text-transform: none;
+}
+.gap-board thead th {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+.gap-board th:first-child {
+  width: 1%;
+  padding-left: 0;
+  text-align: left;
+  white-space: nowrap;
+}
+.gap-board :is(th, td):nth-child(2) {
+  width: 38%;
+  padding-right: 1px;
+}
+.gap-board :is(th, td):nth-child(3) {
+  width: 38%;
+  padding-left: 1px;
+  text-align: left;
+}
+.gap-board thead th:nth-child(2) {
+  padding-right: 0.5rem;
+}
+.gap-board thead th:nth-child(3) {
+  padding-left: 0.5rem;
+}
+@media (max-width: 610px) {
+  /* The table of scores above has these numbers too. */
+  .gap-board :is(th, td):nth-child(n + 4) {
+    display: none;
+  }
+}
+.gap-board td > span {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.gap-board .behind > span {
+  justify-content: flex-end;
+}
+.gap-board td i {
+  width: calc((100% - 2.75rem) * var(--share));
+  height: 0.875rem;
+}
+.gap-board .behind i {
+  border-radius: 4px 0 0 4px;
+  background: var(--paid);
+}
+.gap-board .ahead i {
+  border-radius: 0 4px 4px 0;
+  background: var(--earned);
+}
+.review-board summary {
+  width: fit-content;
+  color: var(--text-2);
+  font-size: var(--text-md);
+  font-weight: var(--medium);
+  cursor: pointer;
+}
+.choices-board {
+  display: grid;
+  gap: 0.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+.choices-board .actions {
+  justify-content: flex-start;
+}
+.choices-board progress {
+  width: min(24rem, 100%);
+  accent-color: var(--accent);
+}
+.choices-board .how p {
+  max-width: 48rem;
+  margin-top: 0.375rem;
+  font-size: var(--text-sm);
+}
+.choices-board > ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(21rem, 100%), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.choices-board > ol > li {
+  display: grid;
+  align-content: start;
+  gap: 0.625rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--bad);
+  border-radius: var(--r-l);
+}
+.choices-board > ol > .good {
+  border-left-color: var(--good);
+}
+.choices-board li header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+.choices-board .cost strong {
+  color: var(--bad);
+}
+.choices-board .good strong {
+  color: var(--good);
+}
+.choices-board .versus-cards {
+  grid-template-columns: repeat(2, minmax(0, 8.5rem));
+  margin: 0;
+}

@@ -47,6 +47,9 @@ const {
   projectArt,
   navalNow,
   conflictWith,
+  gameNumbers,
+  strengths,
+  scoreRows,
 } = runInNewContext(
   [
     helpers,
@@ -66,7 +69,8 @@ const {
     read("web/js/scores.js"),
     read("web/js/log.js"),
     read("web/js/table.js"),
-    "({card,stats,stageSymbols,prints,cityView,choicesFor,standings,scienceLine,scienceSteps,priceTag,hintText,cardActions,cityScores,savedScores,lossChoice,paintedScenes,cardLines,plain,details,boardNotes,stageForms,projectFacts,projectArt,navalNow,conflictWith})",
+    read("web/js/review.js"),
+    "({card,stats,stageSymbols,prints,cityView,choicesFor,standings,scienceLine,scienceSteps,priceTag,hintText,cardActions,cityScores,savedScores,lossChoice,paintedScenes,cardLines,plain,details,boardNotes,stageForms,projectFacts,projectArt,navalNow,conflictWith,gameNumbers,strengths,scoreRows})",
   ].join("\n"),
   {
     state,
@@ -283,6 +287,20 @@ const teams = {
   me: 0,
 };
 assert.match(standings({ ...teams, players: [{}] }), /<h2>Dan and Cleo win<[^]*Won on coins · 5 to 3[^]*1\. Dan[^]*1\. Cleo[^]*2\. Ann[^]*2\. Ben[^]*>90<small>5 coins/);
+// The review counts from the public log and compares each player with the others.
+{
+  const made = (total, military) => ({ ...seat("", total, 3), tokens: military ? [3, -1] : [], board: { stages: [{ built: military }] }, score_breakdown: { military, science: total - military, total } });
+  const game = {
+    cities: [made(30, 12), made(20, 0), made(16, 0)], players: [{ name: "Ann" }, { name: "Ben" }, { name: "Cleo" }], me: 0, last_age: 1, opening: [3, 3, 3], expansions: ["base"],
+    journal: [
+      { age: 1, points: [2, 1, 1], trades: [[1, 0, 6]], changes: [{ seat: 0, income: 4 }], moves: [{ seat: 0, kind: "build", chain: "Baths" }, { seat: 1, kind: "discard" }, { seat: 2, kind: "discard", sail: "yellow" }] },
+    ],
+  };
+  const numbers = gameNumbers(game);
+  assert.deepEqual({ ...numbers[0], ages: [...numbers[0].ages] }, { ages: [29], cards: 1, chains: 1, sold: 0, income: 4, won: 1, lost: 1, stages: 1, allStages: 1, trade: 6, coins: 3 });
+  assert.deepEqual([numbers[1].sold, numbers[2].sold, numbers[1].trade], [1, 0, -6]);
+  assert.match(strengths(game, scoreRows(game)[0], numbers, 0), /Better than the others[^]*Military<\/b><span>12 points\. The others: 0 on average[^]*Behind the others/);
+}
 const art = deck
   .filter((item) => ["white", "black"].includes(item.color))
   .map((item) => paintedScenes[item.name]);

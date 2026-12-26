@@ -48,7 +48,8 @@ class Deal:
         self.decks: Dict[int, List[str]] = {}  # the shuffled cards of each Age so far
         self._observations = ObservationBuilder()
         self._obs_cache: Dict[int, Observation] = {}  # what each seat sees at the current decision
-        self._steps = self._run(random.Random(seed))
+        self.rng = random.Random(seed)  # deals what nobody has seen yet
+        self._steps = self._run(self.rng)
         self._point: Optional[DecisionPoint] = next(self._steps)
 
     @property

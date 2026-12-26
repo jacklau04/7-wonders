@@ -206,7 +206,7 @@ function gameStory(s) {
     ? `<h3>Ambitions</h3><ul class="goals">${map(s.ambitions, (a, i) => `<li class="${a.met ? "met" : ""}">${avatar(s.players[i].avatar ?? i)}<span><b>${logName(s, i)} · ${esc(a.name)}</b>${esc(a.text)}</span><strong>${a.met ? "+" + a.points : `${a.now} of ${a.target}`}</strong></li>`)}</ul>`
     : "";
   return `<section class="story" aria-label="The story of this game"><div class="story-facts">${map(story.facts, ([label, head, note]) => `<div><small>${label}</small><b>${head}</b><span>${esc(note)}</span></div>`)}</div>${goals}
- <div class="actions">${s.reviewable ? btn("Review my choices", "costly") : ""}${btn("Share a picture", "sharePicture")}</div></section>`;
+ <div class="actions">${btn("Share a picture", "sharePicture")}</div></section>`;
 }
 // Drawn from the numbers alone: everyone's points through the game and the final places.
 function storyPicture(s) {
@@ -263,14 +263,6 @@ async function sharePicture(s) {
     return navigator.share({ files: [file] }).catch(() => {}); // closing the share sheet is not an error
   download(blob, file.name);
   notify("Picture saved");
-}
-
-// -- The review ------------------------------------------------------------------------
-function reviewPanel(r) {
-  const pick = (label, m, decision) => `<div><small>${label}</small>${m.kind === "skip" ? "<b>Skip</b>" : `${card(m.name, "info", true, catalogData)}<b>${moveWord(m.kind, decision)} ${esc(m.name)}</b>`}<small>The Expert does this ${percent(m.share)} of the time</small></div>`;
-  modal(`<div class="review"><h2>Your choices</h2><p>You and the Expert agreed on <b>${r.agreed} of ${r.total}</b>.${r.choices.length ? " These are the ones where it most wanted something else. It can be wrong too." : " It had no strong objection to any of the others."}</p>
- ${map(r.choices, (c) => `<section><h3>Age ${names[c.age]} · Turn ${c.turn}</h3><div class="versus-cards">${pick("You", c.chose, c.decision)}${pick("The Expert", c.better, c.decision)}</div><details><summary>The hand you had</summary><p>${c.hand.map(esc).join(", ")}</p></details>${btn("Try again from here", "branch:" + c.step)}</section>`)}
- ${r.choices.length ? "<p>Another try is a new practice game with bots. This result stays as it is.</p>" : ""}</div>`);
 }
 
 // -- House rules at the table -------------------------------------------------------------

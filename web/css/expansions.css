@@ -73,6 +73,7 @@ button.expansion-main:focus-visible {
 }
 .expansion .project-pawns {
   flex-wrap: nowrap;
+  max-width: none;
   margin-left: auto;
   white-space: nowrap;
 }
@@ -239,10 +240,10 @@ button.expansion-main:focus-visible {
 }
 
 @media (min-width: 801px) {
-  .playing main > .expansions {
+  .playing main > .expansions:not(.house-rules) {
     height: 3.25rem;
   }
-  .playing .expansion {
+  .playing .expansion:not(.mode) {
     flex: 1 1 auto;
     overflow: hidden;
   }
@@ -360,7 +361,7 @@ button.expansion-main:focus-visible {
     margin-left: 0.125rem;
   }
 }
-@media (min-width: 801px) and (max-width: 1500px) {
+@media (min-width: 801px) and (max-width: 1599px) {
   .playing .expansion .yours {
     display: none;
   }
@@ -370,6 +371,18 @@ button.expansion-main:focus-visible {
   }
   .playing .expansion .fleets {
     gap: 0.125rem;
+  }
+  /* The Edifice has the most to show, so the other two give way, and its portraits overlap. */
+  .playing .expansion.edifice {
+    flex-shrink: 0;
+  }
+  .expansion .project-pawns .portrait + .portrait {
+    margin-left: -0.625rem;
+  }
+  .expansion .project-pawns .piece,
+  .expansion .project-deal .piece {
+    width: 1rem;
+    height: 1rem;
   }
   .playing .fleets > span {
     margin-left: 0.125rem;
@@ -385,7 +398,7 @@ button.expansion-main:focus-visible {
   .playing main > .cities .city-seat .city {
     height: 3.625rem;
   }
-  .playing main > .expansions {
+  .playing main > .expansions:not(.house-rules) {
     height: 2.875rem;
   }
 }
@@ -509,7 +522,7 @@ button.expansion-main:focus-visible {
     order: 2;
   }
 }
-@media (min-width: 801px) and (max-width: 1500px) {
+@media (min-width: 801px) and (max-width: 1599px) {
   .expansion .long,
   .expansions:has(.babel):has(.armada) .if-failed {
     display: none;
@@ -519,10 +532,6 @@ button.expansion-main:focus-visible {
   }
   .tiles:has(> :nth-child(4)) .babel-tile {
     zoom: 0.54;
-  }
-  .playing .my-city > .production .piece {
-    width: 1rem;
-    height: 1rem;
   }
 }
 @media (min-width: 801px) and (max-height: 820px) {
@@ -641,5 +650,90 @@ button.expansion-main:focus-visible {
 @media (max-width: 660px) {
   .videos {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* A tablet in portrait: names of players and cards come before the name of a Wonder. */
+@media (min-width: 801px) and (max-width: 1279px) {
+  .playing main > .cities .seat-strip .where {
+    display: none;
+  }
+  .playing main > .cities .mini-piles {
+    gap: 1px;
+  }
+  .playing main > .cities .stage-count {
+    margin-left: auto;
+    font-size: 0.6875rem;
+    letter-spacing: -0.02em;
+  }
+}
+@media (min-width: 801px) and (max-width: 1279px) and (min-height: 821px) {
+  .playing .ledger > button.last-turn,
+  .playing .ledger > button.last-turn:hover:not(:disabled) {
+    flex-wrap: wrap;
+    height: auto;
+    row-gap: 0.25rem;
+  }
+  .last-turn .chip {
+    min-width: auto;
+    overflow: visible;
+  }
+}
+/* Every symbol in your city's bar has one size, and goods that are one choice share a frame. */
+.my-city {
+  --symbol: 1.25rem;
+}
+@media (min-width: 1600px) and (min-height: 821px) {
+  .my-city {
+    --symbol: 1.4375rem;
+  }
+}
+/* A city with very many goods keeps them inside the bar. */
+@media (min-width: 801px) and (max-width: 1599px) {
+  .my-city:has(.production > :nth-child(11)) {
+    --symbol: 1rem;
+  }
+}
+.playing .my-city :is(.stats, .production) :is(.piece, .anchor) {
+  flex: none;
+  width: var(--symbol);
+  height: var(--symbol);
+}
+.my-city .stat-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.my-city .production {
+  gap: 2px 0.25rem;
+}
+.my-city .production > span {
+  background: none;
+}
+.my-city .production > .either {
+  padding-inline: 0.1875rem;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.my-city .production i {
+  font: var(--strong) var(--text-md)/1 Figtree, sans-serif;
+}
+@media (min-width: 801px) and (max-width: 1399px) {
+  .playing main > button.my-city,
+  .playing main > button.my-city:hover:not(:disabled) {
+    column-gap: 0.625rem;
+  }
+  /* The whole bar opens your points. */
+  .playing .my-city > .more {
+    display: none;
+  }
+}
+/* A city with a long name and very many goods makes the bar taller. */
+@media (min-width: 801px) {
+  .playing main > .my-city {
+    height: auto;
+    min-height: 3rem;
+  }
+  .playing .my-city > .production {
+    max-height: none;
   }
 }

@@ -119,14 +119,33 @@ class Review(unittest.TestCase):
         room, t = finished(seed=4)
         room["players"][0]["bot"] = False
         before = json.dumps(room)
-        found = review.costly_choices(room, 0)
+        told = []
+        with patch.object(review, "GAMES", dict(bots=4, network=2)):
+            found = review.study(room, 0, lambda r: told.append(json.loads(json.dumps(r))))
         self.assertEqual(json.dumps(room), before)
         self.assertEqual(found["total"], sum("0" in s["moves"] for s in room["log"]))
-        self.assertLessEqual(len(found["choices"]), 3)
-        for c in found["choices"]:
+        self.assertLessEqual(len(found["turns"]), found["of"])
+        self.assertEqual([r["checked"] for r in told], list(range(found["of"] + 1)))
+        self.assertEqual([r["done"] for r in told], [False] * found["of"] + [True])
+        for c in found["turns"]:
             self.assertIn(c["chose"]["name"], c["hand"])
-            self.assertIn(c["better"]["name"], c["hand"])
-            self.assertGreater(c["better"]["share"], c["chose"]["share"])
+            self.assertIn(c["other"]["name"], c["hand"])
+            self.assertGreaterEqual(abs(c["gain"]), review.POINTS)
+
+    def test_a_turn_counts_only_when_both_ways_of_playing_agree(self):
+        self.assertEqual(review.verdict([(6, 1), (4, 1)]), 4)
+        self.assertEqual(review.verdict([(-6, 1), (-4, 1)]), -4)
+        for results in ([(6, 1), (-4, 1)], [(6, 1), (4, 3)], [(6, 1), (1, 0)]):
+            self.assertEqual(review.verdict(results), 0)
+
+    def test_a_playout_keeps_the_past_and_deals_later_ages_anew(self):
+        room, t = finished(seed=4)
+        k = 3
+        one, two, again = (review.Playout(room, room["log"][:k], room["log"][k], "bots", seed) for seed in (1, 2, 1))
+        self.assertEqual(one.log[:k + 1], room["log"][:k + 1])
+        self.assertEqual(one.env.decks[1], t.env.decks[1])
+        self.assertNotEqual(one.env.decks[2], two.env.decks[2])
+        self.assertEqual((one.log, one.lead(0)), (again.log, again.lead(0)))
 
     def test_the_coach_names_a_card_once(self):
         for seed in range(12):
@@ -180,8 +199,6 @@ class Rooms(unittest.TestCase):
         view = self.finish(self.send("practice", capacity=3))
         code = view["code"]
         saved = (server.DATA / f"{code}.json").read_text()
-        costly = self.send("costly", code=code)["costly"]
-        self.assertEqual(costly["total"], 18)
         step = 7
         again = self.send("branch", code=code, step=step)
         self.assertEqual((again["step"], again["solo"], again["phase"]), (step, True, "playing"))
@@ -201,6 +218,25 @@ class Rooms(unittest.TestCase):
         again = self.send("branch", code=code, step=7)["code"]
         seats = json.loads((server.DATA / f"{again}.json").read_text())["players"]
         self.assertEqual([p.get("network") for p in seats], [None, 7, None])
+
+    def test_the_review_runs_beside_the_server_and_keeps_its_result(self):
+        view = self.finish(self.send("practice", capacity=3, variants=["ambitions"]))
+        code = view["code"]
+        self.assertTrue(view["reviewable"])
+        self.assertFalse(self.send("costly", code=code)["costly"]["done"])
+        self.assertEqual(len(server.checking), 1)
+        path = next(iter(server.checking))
+        end = time.time() + 60
+        while not path.is_file() and time.time() < end:
+            time.sleep(0.1)
+        self.assertEqual(self.send("costly", code=code)["costly"]["total"], 18)
+        self.assertIn("error", self.send("costly", "Ben", code=code))
+        server.checking[path].kill()
+        server.checking.pop(path).wait()
+        path.write_text(json.dumps(dict(done=True, turns=[])))
+        self.assertEqual(self.send("costly", code=code)["costly"], dict(done=True, turns=[]))
+        self.assertFalse(server.checking)
+        self.assertTrue(self.send("sync", code=code, version=None)["choices_started"])
 
     def test_the_review_follows_the_expert_setting(self):
         code = self.finish(self.send("practice", capacity=3))["code"]

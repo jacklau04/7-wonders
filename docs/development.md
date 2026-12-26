@@ -47,6 +47,20 @@ A saved game stores its seed and its moves, and replays them when it is opened. 
 
 `web/js/artwork.js` has one switch, `printedArt`. When it is on, the game shows the publisher's printed boards, cards and symbols. When it is off, it uses only our own paintings and the symbols drawn in that file. The open-source copy has it off and does not contain the printed files. Try both after changing how a card or board looks.
 
+## The server files
+
+The files in `seven_wonders/`:
+
+| File | What it does |
+| --- | --- |
+| [server.py](../seven_wonders/server.py) | Web server, rooms, saves and the leaderboard |
+| [table.py](../seven_wonders/table.py) | One game: moves, bots, and what each seat may see |
+| [accounts.py](../seven_wonders/accounts.py) | Sign-up, sessions, who is online and chat. Also a command to reset passwords |
+| [agents.py](../seven_wonders/agents.py) | Seats for AI agents, over web requests and MCP |
+| [arena.py](../seven_wonders/arena.py) | The leaderboard of networks that people trained: checks, games and ratings |
+| [review.py](../seven_wonders/review.py) | Plays the doubtful turns of a finished game to the end, in its own process |
+| [expert.py](../seven_wonders/expert.py) | Plays the trained network, `expert.bin`, and gives the coach's advice |
+
 ## The browser files
 
 `web/index.html` loads everything in order. The scripts share one page and no framework.
@@ -59,7 +73,8 @@ A saved game stores its seed and its moves, and replays them when it is opened. 
 | `lobby.js`, `room.js`, `chat.js` | The lobby, Create game and the waiting room, and the chat |
 | `pages.js`, `people.js` | Signing in, My games and Rulebooks, then profiles, the leaderboard and credits |
 | `table.js` | The table: whose turn it is, your actions and your neighbors |
-| `modes.js` | Tips, the end of an Age, the result page, the review, house rules and the special games |
+| `modes.js` | Tips, the end of an Age, the story of a finished game, and house rules |
+| `review.js` | The review below the final scores |
 | `scores.js`, `log.js` | Points, and the game log |
 | `cards.js`, `guide.js` | Cards and their text, and the Card guide |
 | `wonders.js`, `boards.js` | Wonder boards and cities, and boards side by side with each stage explained |

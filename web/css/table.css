@@ -1228,6 +1228,7 @@ summary {
   }
   .play > .printed {
     grid-row: auto;
+    position: static;
     align-self: start;
     width: 100%;
   }

@@ -2,6 +2,48 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.37.0",
+    date: "2026-12-25T19:27:00-05:00",
+    title: "Study your game",
+    notes: [
+      "Below the final scores, a review shows for every player what went better and worse than for the others, and where the points between them and the winner came from.",
+      "Check my choices plays your doubtful turns to the end many times with another card. It lists the turns that cost you points and those where you did better than the Expert. It works with house rules too, except in a siege.",
+      "The result and the leaderboard now say that games with house rules do not change the ratings.",
+    ],
+  },
+  {
+    version: "1.36.4",
+    date: "2026-12-25T19:01:00-05:00",
+    title: "Symbols of one size",
+    notes: [
+      "Coins, shields, anchors and goods in your city's bar now have the same size.",
+      "Goods you must choose between, such as glass, loom or papyrus, share one frame.",
+    ],
+  },
+  {
+    version: "1.36.3",
+    date: "2026-12-25T18:57:00-05:00",
+    title: "Choices with color",
+    notes: [
+      "In the window of a card, building it is green, your Wonder is gold and discarding it is gray. Fleets and projects have their own color too.",
+      "The cheapest way to pay stands first. Other ways to pay for the same move are folded away below it, so you see the real choices.",
+      "The card stays in view while you go through its choices, and its cost lines up with its effects.",
+      "On a tablet, the names of your opponents and of the last cards are no longer cut off.",
+    ],
+  },
+  {
+    version: "1.36.2",
+    date: "2026-12-25T18:49:00-05:00",
+    title: "Room for everyone in an Edifice",
+    notes: ["When several players join an Edifice project, their portraits no longer cover its reward above your city."],
+  },
+  {
+    version: "1.36.1",
+    date: "2026-12-25T18:38:00-05:00",
+    title: "House rules you can read",
+    notes: ["Your secret ambition, the decree and the siege have a line of their own above your city, so their text is no longer cut off, and neither are Edifice, the Tower of Babel and your shipyard."],
+  },
+  {
     version: "1.36.0",
     date: "2026-12-25T18:26:00-05:00",
     title: "See where a network is strong",

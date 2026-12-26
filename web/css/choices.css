@@ -911,27 +911,97 @@ button.ping:hover:not(:disabled) {
 .play .extra b {
   font: var(--medium) var(--text-md) / 1.3 Figtree, sans-serif;
 }
-.play .other-seller {
-  margin-top: 0.25rem;
+/* One color for each use of a card. Its name stands in a colored bar. */
+.to-build {
+  --strip: var(--good-soft);
+  --edge: var(--good);
 }
-.extra .or {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+.to-wonder {
+  --strip: var(--babel);
+  --edge: var(--babel-edge);
+}
+.to-discard {
+  --strip: var(--surface-3);
+  --edge: var(--label);
+}
+.ways:is(.to-build, .to-wonder, .to-discard) {
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--edge) 35%, var(--strip));
+}
+:is(.to-build, .to-wonder, .to-discard) > header {
+  margin: -0.75rem -0.75rem 0;
+  padding: 0.625rem 0.75rem;
+  border-left: 4px solid var(--edge);
+  background: var(--strip);
+}
+.play .wide:is(.to-build, .to-wonder, .to-discard):not(.chosen, .play-head + .action) {
+  border-color: color-mix(in srgb, var(--edge) 35%, var(--strip));
+  background: var(--strip);
+}
+/* A fleet move has the color of its fleet, and a place in a project that of the Edifice. */
+.play .extra:is(.fleet-red, .fleet-yellow, .fleet-blue, .fleet-green, .joins):not(.chosen) {
+  border-left: 4px solid var(--extra);
+}
+.fleet-red {
+  --extra: #c5332d;
+}
+.fleet-yellow {
+  --extra: #e0a81c;
+}
+.fleet-blue {
+  --extra: #2f80b8;
+}
+.fleet-green {
+  --extra: #3f8a4b;
+}
+.joins {
+  --extra: var(--edifice-edge);
+}
+.other-sellers {
+  margin: 0.25rem 0 0.25rem 0.75rem;
+}
+.other-sellers summary {
+  width: fit-content;
+  padding: 0.25rem 0;
   color: var(--text-2);
   font-size: var(--text-sm);
+  cursor: pointer;
 }
-.extra .or > i {
-  flex: none;
-  font-style: normal;
+.play .other-sellers .extra {
+  margin-top: 0.25rem;
+  padding-block: 0.375rem;
 }
-.use header .piece {
+.play .other-sellers .extra .sellers {
+  grid-column: 1;
+}
+.ways header > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+.ways header .piece {
   width: 1.5rem;
   height: 1.5rem;
 }
+.ways header .medal {
+  font-size: var(--text-3xl);
+}
+.ways header .medal .piece {
+  width: 100%;
+  height: 100%;
+}
 .extra-price {
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--r-s);
+  background: var(--surface-3);
   font-size: var(--text-sm);
+  font-weight: var(--medium);
   white-space: nowrap;
+}
+.extra-price.gain {
+  background: var(--good-soft);
+  color: var(--good);
 }
 .play .extra small {
   color: var(--text-2);

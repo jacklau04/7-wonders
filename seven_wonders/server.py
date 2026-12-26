@@ -28,7 +28,6 @@ from urllib.parse import parse_qsl
 from weakref import WeakValueDictionary
 
 from seven_wonders import accounts, agents, arena
-from seven_wonders.review import costly_choices
 from seven_wonders.engine.bots.characters import CHARACTERS
 from seven_wonders.engine.rules.variants import CLASHES, VARIANTS
 from seven_wonders.table import EXPANSIONS, Table, automatic, deserted, lobby_boards, past_points
@@ -358,7 +357,12 @@ def close_empty_rooms():
 def erase_room(path, db, *, listed=True):
     """Remove a room for good, with its reviews and chat. Call it with every room to yourself."""
     db.execute("DELETE FROM messages WHERE channel=? OR channel LIKE ?", (path.stem, path.stem + ":%"))
-    for review in (DATA / "reviews").glob(path.stem + "-*.json"):
+    with LOCK:
+        for file, process in checking.items():
+            if file.name.startswith(path.stem + "-"):
+                process.kill()
+                process.wait()
+    for review in (DATA / "reviews").glob(path.stem + "-*.json*"):
         review.unlink()
     path.unlink()
     path.with_suffix(".tmp").unlink(missing_ok=True)
@@ -678,8 +682,43 @@ def may_use_expert(user):
 
 
 def may_ask_expert(room, user):
-    """The coach and the review. The network has never seen the house rules."""
+    """The coach. The network has never seen the house rules."""
     return may_use_expert(user) and not room.get("variants")
+
+
+def may_check_choices(room, user):
+    """After a game its turns are played out under its own rules, so house rules are fine. A siege has no rival to compare with."""
+    return may_use_expert(user) and "siege" not in room.get("variants", [])
+
+
+checking = {}  # the one review that is being worked out: its file and its process
+
+
+def choices_file(code, room, seat):
+    return DATA / "reviews" / f"{code}-{room['round']}-choices-{seat}.json"
+
+
+def choices_checked(code, room, seat):
+    """What is known so far about a seat's choices. The first call starts the work, which goes on in its own process."""
+    path = choices_file(code, room, seat)
+    with LOCK:
+        for other, process in list(checking.items()):
+            if process.poll() is not None:
+                del checking[other]
+        known = json.loads(path.read_text()) if path.is_file() else None
+        if (known and known["done"]) or path in checking:
+            return known or dict(done=False)
+        if checking:
+            return dict(done=False, waiting=True)
+        path.parent.mkdir(exist_ok=True)
+        process = subprocess.Popen(
+            [sys.executable, "-S", "-m", "seven_wonders.review", str(path.resolve())],
+            cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True,
+        )
+        checking[path] = process
+    with process.stdin as pipe:
+        json.dump([room, seat], pipe)
+    return dict(done=False)
 
 
 def strategy(q, user):
@@ -1541,8 +1580,8 @@ def room_action(q, user):
     elif op == "costly":
         check(room["phase"] == "finished", "The review opens when the game is over.")
         check(may_use_expert(user), "The review uses the Expert bot, which is not open to everyone on this server.")
-        check(not room.get("variants"), "The Expert does not know the house rules, so it cannot review this game.")
-        return dict(costly=costly_choices(room, i), code=code)
+        check(may_check_choices(room, user), "A siege is played together, so there is no rival to compare your choices with.")
+        return dict(costly=choices_checked(code, room, i), code=code)
     elif op == "rematch":
         check(room["phase"] == "finished")
         room.pop("purse", None)  # coins from a campaign, which the game had for a while
@@ -1646,7 +1685,8 @@ def room_view(code, room, i, user, op):
         seating=room.get("seating", "random"),
         teams=room.get("teams", False),
         variants=room.get("variants", []),
-        reviewable=room["phase"] == "finished" and op != "watch" and may_ask_expert(room, user),
+        reviewable=room["phase"] == "finished" and op != "watch" and may_check_choices(room, user),
+        choices_started=room["phase"] == "finished" and op != "watch" and choices_file(code, room, i).is_file(),
         agents_only=bool(room.get("agents_only")),
         now=time.time(),
         reactions=[r for r in room.get("reactions", []) if r["time"] > time.time() - 4],

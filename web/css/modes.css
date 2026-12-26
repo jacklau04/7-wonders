@@ -96,10 +96,6 @@
 .goals .met strong {
   color: var(--good);
 }
-.review section {
-  padding-block: 1rem;
-  border-top: 1px solid var(--line);
-}
 .versus-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 11rem));
@@ -114,17 +110,25 @@
 .versus-cards small {
   color: var(--text-2);
 }
+/* A house rule is a sentence, so it takes a second line rather than being cut off. */
 .expansion.mode {
+  flex: 1 1 0;
   justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  cursor: default;
 }
 .expansion.mode > span:first-child {
+  display: block;
+  flex: none;
+  max-width: 100%;
+}
+.expansion.mode > .mode-note {
+  display: block;
+  flex: 0 1 auto;
   min-width: 0;
 }
 .expansion.mode :is(small, strong) {
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .expansion.mode small {
   color: var(--text-2);

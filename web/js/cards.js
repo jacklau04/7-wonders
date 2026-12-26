@@ -845,7 +845,7 @@ function stats(c, brief = false) {
   return `<span class="stats">${coinStat(c)}${shieldStat(c)}${navalStat(c)}${c.diplomacy ? stat("peace", "Diplomacy", emblem("c37"), "Diplomacy: skips the next military conflict") : ""}${brief ? debtStat(c) : pointStats(c)}</span>`;
 }
 function resources(c, tradeOnly = false) {
-  return `<span class="production" title="${tradeOnly ? "Tradeable production" : "Production"}">${map(tradeOnly ? c.trade_production || c.production : c.production, (slot) => `<span>${slot.map((r) => piece(r, { bricks: "clay", paper: "papyrus", linen: "loom" }[r] || r)).join("/")}${slot.length === 1 && c.plenty?.includes(slot[0]) ? "∞" : ""}</span>`)}</span>`;
+  return `<span class="production" title="${tradeOnly ? "Tradeable production" : "Production"}">${map(tradeOnly ? c.trade_production || c.production : c.production, (slot) => `<span${slot.length > 1 ? ' class="either" title="One of these each turn"' : ""}>${slot.map((r) => piece(r, { bricks: "clay", paper: "papyrus", linen: "loom" }[r] || r)).join("/")}${slot.length === 1 && c.plenty?.includes(slot[0]) ? "<i>∞</i>" : ""}</span>`)}</span>`;
 }
 
 // Stage descriptions are supplied as display strings by the board API.
