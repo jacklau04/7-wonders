@@ -234,7 +234,7 @@ function renderLog(s, filter, who) {
   log.innerHTML = `<div class="bar"><h3>Game log<small>Newest turn first</small></h3>${btn("Replay", "replayLog")}${btn("Save", "saveLog")}<button data-cmd="logClose" aria-label="Close log">×</button></div>
  <div class="log-tabs">${map(["all", "1", "2", "3"], (k) => btn(k === "all" ? "All" : "Age " + names[k], "logAge:" + k, k === age ? "primary" : ""))}</div>
  ${me < 0 ? "" : `<div class="log-tabs who">${map(Object.entries(logViews), ([k, label]) => btn(label, "logWho:" + k, k === view ? "primary" : ""))}</div>`}
- <div class="log-entries" tabindex="0" role="log">${html || "<p>This Age hasn’t started yet.</p>"}</div>
+ <div class="log-entries" tabindex="0" role="log">${html || `<p>${+age > s.age ? "This Age has not started yet." : "No turns yet."}</p>`}</div>
  ${s.phase === "finished" ? "" : `<div class="log-status">${waitingLine(s)}</div>`}`;
   const next = log.querySelector(".log-entries");
   next.scrollTop = below && next.scrollHeight - below;
@@ -245,6 +245,6 @@ function waitingLine(s) {
     (i) => !s.locked.includes(i) && !automatic(s.players[i]),
   );
   return open.length
-    ? "Waiting for " + open.map((i) => (i === s.me ? "you" : esc(s.players[i].name))).join(", ")
+    ? "Waiting for " + open.map((i) => (isYou(s, i) ? "you" : esc(s.players[i].name))).join(", ")
     : "Everyone has chosen";
 }

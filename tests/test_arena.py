@@ -13,7 +13,7 @@ from unittest import mock
 
 import test_game
 from test_game import server
-from seven_wonders import accounts, arena, expert
+from seven_wonders import accounts, agents, arena, expert
 
 
 def network(seed=0, hidden=4):
@@ -146,6 +146,96 @@ class Arena(unittest.TestCase):
         self.assertFalse(arena.waiting(server.DATA))
         self.assertEqual(arena.play_batch(server.DATA), 0)
 
+    def enter(self, token, name="Astra", **data):
+        return self.ask("agent", token, **(data or dict(name=name)))
+
+    def ranked(self, word, moves=400):
+        """An agent plays its ranked game with the first legal move."""
+        game = agents.ranked(server, {"pass": word}, "")
+        for _ in range(moves):
+            if game["phase"] == "finished":
+                break
+            game = agents.move(server, dict(key=game["key"], turn=game["turn"], choice=1, wait=0)) | dict(key=game["key"], room=game["room"])
+        return game
+
+    def test_an_agent_plays_ranked_games(self):
+        ann, ben = self.register("Ann"), self.register("Ben")
+        word = self.enter(ann)["pass"]
+        with accounts.database(server.DATA) as db:
+            self.assertNotIn(word, str([tuple(r) for r in db.execute("SELECT * FROM networks")]))
+        self.assertFalse(arena.waiting(server.DATA))  # the server cannot play for an agent
+        self.assertEqual(arena.play_batch(server.DATA), 0)
+        with self.assertRaisesRegex(ValueError, "pass does not work"):
+            agents.ranked(server, {"pass": "wrong"}, "")
+        first = self.ranked(word, moves=1)
+        # The same game goes on until it is over, and it cannot be left.
+        again = agents.ranked(server, {"pass": word}, "")
+        self.assertEqual((again["room"], again["key"]), (first["room"], first["key"]))
+        with self.assertRaisesRegex(ValueError, "cannot be left"):
+            agents.leave(server, dict(key=first["key"]))
+        self.assertIsNone(self.row(ben, "Astra")["rating"])
+        self.assertEqual(self.ranked(word)["phase"], "finished")
+        row = self.row(ann, "Astra")
+        self.assertEqual((row["games"], row["agent"], row["mine"], row["placed"]), (1, True, True, False))
+        about = self.ask("network", ben, id=row["id"])["network"]
+        self.assertIn("Expert bot", [n["name"] for n in about["against"]])
+        self.assertEqual(self.ask("match", ben, id=about["matches"][0]["id"])["review"]["me"], -1)
+        self.assertNotEqual(self.ranked(word, moves=0)["room"], first["room"])
+        self.assertEqual(server.directory(dict(name="Ann", admin=False, id=1), {})["leaders"], [])
+
+    def test_an_abandoned_ranked_game_is_a_loss(self):
+        ann = self.register("Ann")
+        self.submit(ann, "Chance", network(1))
+        game = self.ranked(self.enter(ann)["pass"], moves=3)
+        path = server.DATA / f"{game['room']}.json"
+        with mock.patch.object(server, "AGENT_TABLES_KEPT", -1):
+            server.erase_old_agent_tables()
+        self.assertFalse(path.exists())
+        row = self.row(ann, "Astra")
+        self.assertEqual((row["games"], row["ahead"]), (1, 0))
+        self.assertLess(row["rating"], arena.ANCHOR)
+        self.assertEqual(self.row(ann, "Expert bot")["games"], 0)  # the others did not finish a game
+
+    def test_agents_and_their_passes(self):
+        ann, ben = self.register("Ann"), self.register("Ben")
+        first = self.enter(ann)
+        number = self.row(ann, "Astra")["id"]
+        self.assertIn("has that name", self.enter(ben, "astra")["error"])
+        self.assertIn("has that name", self.submit(ben, "Astra", network())["error"])
+        for name in ("", "x", "a" * 21, "<b>", "expert BOT"):
+            self.assertIn("error", self.enter(ann, name))
+        self.assertIn("not yours", self.enter(ben, id=number)["error"])
+        for wrong in (None, "1", True, -1, 99):
+            self.assertIn("error", self.enter(ann, id=wrong))
+        self.assertIn("no longer here", self.ask("practice", ann, network=number, capacity=3, expansions=[])["error"])
+        second = self.enter(ann, id=number)["pass"]
+        with self.assertRaisesRegex(ValueError, "pass does not work"):
+            self.ranked(first["pass"])
+        self.ranked(second)
+        # Entering again after withdrawing does not wipe the results.
+        self.ask("withdraw", ann, id=number)
+        with self.assertRaisesRegex(ValueError, "pass does not work"):
+            self.ranked(second)
+        self.enter(ann, "astra")
+        self.assertEqual((self.row(ann, "astra")["id"], self.row(ann, "astra")["games"]), (number, 1))
+        for k in range(arena.EACH - 1):
+            self.enter(ann, f"More {k}")
+        self.assertIn("Withdraw one", self.enter(ann, "Too many")["error"])
+        self.assertIn("sent", self.submit(ann, "Net", network()))  # networks have their own limit
+
+    def test_new_entries_stand_below(self):
+        ann = self.register("Ann")
+        self.assertEqual([n["name"] for n in self.ask("arena", ann)["arena"]["networks"]], ["Expert bot", "Hard bot", "Medium bot"])
+        self.enter(ann, "Lucky")
+        self.enter(ann, "Steady")
+        with accounts.database(server.DATA) as db:
+            db.execute("UPDATE networks SET games=1, rating=2900 WHERE name='Lucky'")
+            db.execute("UPDATE networks SET games=?, rating=1200 WHERE name='Steady'", (arena.PLACED,))
+            db.executemany("INSERT INTO network_pairs VALUES (-1,?,1,0.5)", [(1,), (2,)])
+        rows = self.ask("arena", ann)["arena"]["networks"]
+        self.assertEqual([n["name"] for n in rows][-2:], ["Steady", "Lucky"])
+        self.assertEqual([n["placed"] for n in rows], [True] * 4 + [False])
+
     def test_goals_and_versions(self):
         ann, ben = self.register("Ann"), self.register("Ben")
         first, second = (self.submit(ann, name, network(k))["sent"] for k, name in enumerate(("First", "Second")))
@@ -158,6 +248,9 @@ class Arena(unittest.TestCase):
             db.execute("UPDATE networks SET games=399, rating=2500 WHERE name='Rival'")
         goals = {n: (self.row(ann, n)["champion"], self.row(ann, n)["passed"]) for n in ("First", "Second", "Rival")}
         self.assertEqual(goals, {"First": (False, "Hard bot"), "Second": (True, "Expert bot"), "Rival": (False, None)})
+        with accounts.database(server.DATA) as db:
+            db.execute("UPDATE networks SET rating=1990 WHERE id=?", (second,))
+        self.assertFalse(self.row(ann, "Second")["champion"])  # the Expert is still ahead
         self.ask("withdraw", ann, id=first)
         # Only Ann sees the version that she withdrew.
         for who, names in ((ann, ["First", "Second"]), (ben, ["Second"])):

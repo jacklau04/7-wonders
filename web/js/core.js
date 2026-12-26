@@ -93,6 +93,13 @@ const expand = {
   babel: "Tower of Babel",
   armada: "Armada",
 };
+// The way to learn the game: start with the base game and add one expansion at a time.
+const steps = [
+  ["Base game", []],
+  ["Leaders", ["leaders"]],
+  ["Leaders and Cities", ["leaders", "cities"]],
+  ["All expansions", Object.keys(expand).slice(1)],
+];
 // Cities and Armada each add a card to every hand.
 const handSize = (modules) => 7 + modules.includes("cities") + modules.includes("armada");
 const names = ["", "I", "II", "III"];
@@ -143,6 +150,9 @@ function modal(html, pages = [], parts = []) {
   if (same) article.style.minHeight = height + "px";
   dialog.scrollTop = 0;
 }
+// A ring shows where the keyboard is. Someone who points or taps does not need it.
+addEventListener("pointerdown", () => (document.documentElement.dataset.pointer = ""), true);
+addEventListener("keydown", () => delete document.documentElement.dataset.pointer, true);
 $("#close").onclick = () => dialog.close();
 dialog.addEventListener("close", () => $("#video")?.pause());
 // Clicking beside a dialog closes it, unless that would throw away typed changes.

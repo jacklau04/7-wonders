@@ -99,6 +99,50 @@ function countsNow(s, c, n) {
     ? factRow("Right now", `<span class="science-now">${step[1]} ${pointsGained(step[2])}</span>`)
     : "";
 }
+// What a card in your hand would give you at this moment, when the card alone does not say it:
+// it counts something, or your other cards add to it.
+function gainNow(s, n) {
+  const gain = s.outlook?.[n];
+  if (!gain) return null;
+  const effects = printFor(n, s).effects;
+  const printed = (type, key) => effects.reduce((sum, e) => sum + (e.type === type ? e[key] || 0 : 0), 0);
+  const [coins, points] = [printed("coins", "amount"), printed("victory_points", "points") + printed("gain_token", "value")];
+  const counts = effects.some((e) => ["tally", "science"].includes(e.type));
+  if (!counts && gain.coins === coins && gain.points === points) return null;
+  const tally = effects.find((e) => e.type === "tally"), sum = [];
+  const more = { coins: 0, points: 0 };
+  if (tally && gain.counts) {
+    const total = Object.values(gain.counts).reduce((a, b) => a + b, 0);
+    for (const [seat, k] of Object.entries(gain.counts)) sum.push(`${isYou(s, +seat) ? "You" : esc(s.cities[seat].name)} <b>${k}</b>`);
+    more.coins = gain.coins - coins - total * (tally.coins_each || 0);
+    more.points = gain.points - points - Math.min(tally.limit || Infinity, total * (tally.vp_each || 0));
+  }
+  const [before, after] = gain.science || [0, 0];
+  if (!tally && before !== after) {
+    more.coins = gain.coins - coins;
+    more.points = gain.points - points - (after - before);
+  }
+  return { ...gain, sum, more, tally };
+}
+const gainParts = (g) => [
+  (g.coins || g.tally?.coins_each) && coinCount(g.coins),
+  (g.points || !g.coins && !g.tally?.coins_each) && `${g.points < 0 ? "−" : ""}${count(Math.abs(g.points), "point")}`,
+].filter(Boolean);
+function gainRow(s, n) {
+  const g = gainNow(s, n);
+  if (!g) return "";
+  const [before, after] = g.science || [0, 0];
+  const each = g.tally && [g.tally.coins_each, g.tally.vp_each].filter(Boolean);
+  const times = each?.length === 1 && each[0] > 1 ? ` × ${each[0]}` : "";
+  const how = g.sum.length ? (times && g.sum.length > 1 ? `(${g.sum.join(" + ")})` : g.sum.join(" + ")) + times : before !== after ? `Science <b>${before}</b> → <b>${after}</b>` : "";
+  const more = [g.more.coins > 0 && coinCount(g.more.coins), g.more.points > 0 && count(g.more.points, "point")].filter(Boolean);
+  return `<div class="gain-now"><span><small>Right now</small>${how}</span><span class="total">${how ? "= " : ""}${gainParts(g).join(" and ")}</span>${more.length ? `<p>${more.join(" and ")} of this from your other cards</p>` : ""}${g.ends ? `<p>${esc(g.ends)} stops scoring</p>` : ""}</div>`;
+}
+// The same total on the card in your hand.
+function gainBadge(s, n) {
+  const g = gainNow(s, n);
+  return g ? `<span class="gain-badge">${map(gainParts(g), (part) => `<span>${/^−/.test(part) ? "" : "+"}${part.replace(/ points?$/, " VP")}</span>`)}</span>` : "";
+}
 const categories = {
   military: "Military",
   treasury: "Treasury",

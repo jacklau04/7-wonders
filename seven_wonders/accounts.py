@@ -34,7 +34,7 @@ UNION ALL SELECT id, size, count(*), sum(ahead) FROM met GROUP BY id, size
 def database(folder):
     with closing(sqlite3.connect(folder / "accounts.sqlite", timeout=30)) as db, db:
         db.row_factory = sqlite3.Row
-        if db.execute("PRAGMA user_version").fetchone()[0] < 6:
+        if db.execute("PRAGMA user_version").fetchone()[0] < 7:
             db.executescript("""
             CREATE TABLE IF NOT EXISTS users (
               id INTEGER PRIMARY KEY, name TEXT, normalized TEXT UNIQUE, salt BLOB, verifier BLOB);
@@ -59,10 +59,12 @@ def database(folder):
             """)
             if "expert" not in [column["name"] for column in db.execute("PRAGMA table_info(networks)")]:
                 db.execute("ALTER TABLE networks ADD COLUMN expert INT NOT NULL DEFAULT 0")  # it started from the Expert
+            if "agent" not in [column["name"] for column in db.execute("PRAGMA table_info(networks)")]:
+                db.execute("ALTER TABLE networks ADD COLUMN agent TEXT")  # the digest of its pass, only for an AI agent
             db.execute("BEGIN IMMEDIATE")
             if db.execute("PRAGMA user_version").fetchone()[0] < 6:  # nobody else was faster
                 db.execute(OLDER_GAMES)
-                db.execute("PRAGMA user_version = 6")
+            db.execute("PRAGMA user_version = 7")
             db.commit()
         yield db
 

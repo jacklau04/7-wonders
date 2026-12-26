@@ -120,8 +120,9 @@ button.stage-key:hover:not(:disabled) {
   display: grid;
   place-items: center;
   position: relative;
-  align-content: center;
-  gap: 2.4cqw;
+  align-content: start;
+  gap: clamp(0.5rem, 2.4cqw, 0.875rem);
+  padding: clamp(0.5rem, 2cqw, 0.75rem) 0.25rem;
   border: 0;
   box-shadow: none;
   background: transparent;
@@ -164,7 +165,7 @@ button.stage-key[aria-pressed="true"] {
 }
 .stage-cost {
   font-size: clamp(0.9375rem, min(5.1cqw, 18cqw / var(--n)), 1.625rem);
-  min-height: 5.4cqw;
+  height: clamp(1.25rem, 5.4cqw, 1.75rem);
 }
 .stage-cost i {
   white-space: nowrap;
@@ -201,6 +202,16 @@ button.stage-key[aria-pressed="true"] {
 }
 .stage-reward .stage-print:has(> :nth-child(2)) {
   font-size: 0.75em;
+}
+/* Every symbol of a reward has the same height, and the same space to the next one. */
+.stage-key > .stage-reward {
+  gap: 0.25em;
+}
+.stage-reward > svg {
+  flex: none;
+  width: auto;
+  height: 1.05em;
+  margin: 0;
 }
 .copy-mark {
   display: inline-flex;
@@ -814,6 +825,9 @@ button.ping:hover:not(:disabled) {
   font-size: var(--text-xs);
 }
 @media (max-width: 660px) {
+  .rival-head small {
+    white-space: normal;
+  }
   /* No room for the word beside "Left", so a symbol stands for it. */
   .rival-head small .turn-mark {
     display: inline-block;

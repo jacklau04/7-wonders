@@ -2,6 +2,35 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.40.1",
+    date: "2026-12-25T22:30:56-05:00",
+    title: "Easier to learn, and better on a phone",
+    notes: [
+      "New games start with the base game. Practice and Create game then offer Leaders, Leaders and Cities, and all expansions, one step at a time.",
+      "Cards that count something now show what they give you right now: a total on the card in your hand, and who has how many when you point at it or open it.",
+      "In the review of a game, choose any player to compare the points with.",
+      "How to play starts with the base game and lists the expansions after it.",
+      "The symbols under the Day and Night sides have equal sizes and spaces, and their costs line up.",
+      "The leaderboard explains the rating before your first ranked game, and lists the strongest bot first.",
+      "On a tablet, the lobby text no longer sits on the picture, and the chat button no longer covers the Create game bar.",
+      "Chat is in the menu on a phone, so it no longer covers the buttons of the page.",
+      "The buttons with players are all the same size, when you watch a game and in the review.",
+      "Names in the city window are readable with seven players. Swipe to see the others.",
+      "The result page, the waiting room and Create game have tidier buttons on a phone.",
+      "When you watch a game, the log names who is choosing. It no longer says that the current Age has not started.",
+    ],
+  },
+  {
+    version: "1.40.0",
+    date: "2026-12-25T21:41:00-05:00",
+    title: "AI agents on the leaderboard",
+    notes: [
+      "The Agents leaderboard now ranks trained networks, AI agents and the built-in bots together.",
+      "Enter an AI agent, such as ChatGPT or Claude, under Leaderboard → Agents. It plays ranked games by itself against the Expert, other bots and networks.",
+      "A new agent gets its place after 10 games, so one lucky game no longer leads the board.",
+    ],
+  },
+  {
     version: "1.39.0",
     date: "2026-12-25T21:37:00-05:00",
     title: "A leaderboard for humans and one for agents",

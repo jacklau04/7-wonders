@@ -1,4 +1,4 @@
-"""The arena: networks that people trained play each other, and a rating shows who finishes ahead of whom.
+"""The arena: networks that people trained, AI agents and the built-in bots play each other, and a rating shows who finishes ahead of whom.
 
 A network is a file of numbers, so nothing that someone uploads is ever run as a program. The server only
 starts this file as a program of its own, `python3 -m seven_wonders.arena FOLDER`, which plays a few games
@@ -9,6 +9,7 @@ import json
 import os
 import random
 import re
+import secrets
 import struct
 import sys
 import time
@@ -29,6 +30,8 @@ GAMES = 400  # each network plays at least this many
 BATCH = 10  # games before the program stops, so that an update of the server never waits long
 EACH = 3  # networks that one person can have here at a time
 SENT_A_DAY = 10
+AGENT_GAMES = 30  # an AI agent needs minutes for a game, so its rating stays less sure
+PLACED = 10  # games before an entry gets a place, so that one lucky game does not lead the board
 KEPT = 300  # the newest games that anyone can watch
 MOST = 200  # networks on one server
 WIDEST = 512  # a wider hidden layer would take too long for each move
@@ -113,16 +116,15 @@ def submit(db, folder, user, name, data):
     now = int(time.time())
     known = db.execute("SELECT * FROM networks WHERE digest=?", (digest,)).fetchone()
     if known and (known["active"] or known["uid"] != user["id"]):
-        raise ValueError("This agent is already here." if known["active"] else "Someone else sent this agent before.")
-    active = db.execute("SELECT uid, name FROM networks WHERE active AND id>0").fetchall()
-    if sum(n["uid"] == user["id"] for n in active) >= EACH:
-        raise ValueError(f"You have {EACH} agents here. Withdraw one first.")
+        raise ValueError("This network is already here." if known["active"] else "Someone else sent this network before.")
+    active = db.execute("SELECT uid, name, agent FROM networks WHERE active AND id>0").fetchall()
+    if sum(n["uid"] == user["id"] and not n["agent"] for n in active) >= EACH:
+        raise ValueError(f"You have {EACH} networks here. Withdraw one first.")
     if len(active) >= MOST:
         raise ValueError("The arena is full.")
-    if any(n["name"].casefold() == name.casefold() for n in active) or name.casefold() in [n.casefold() for n, _ in BOTS.values()]:
-        raise ValueError("Another agent has that name.")
-    if db.execute("SELECT count(*) FROM networks WHERE uid=? AND sent>?", (user["id"], now - 86400)).fetchone()[0] >= SENT_A_DAY:
-        raise ValueError(f"You can send {SENT_A_DAY} agents a day. Try again tomorrow.")
+    check_name(name, active)
+    if db.execute("SELECT count(*) FROM networks WHERE uid=? AND sent>? AND agent IS NULL", (user["id"], now - 86400)).fetchone()[0] >= SENT_A_DAY:
+        raise ValueError(f"You can send {SENT_A_DAY} networks a day. Try again tomorrow.")
     if known:
         number = known["id"]
         db.execute("UPDATE networks SET name=?, sent=?, active=1 WHERE id=?", (name, now, number))
@@ -136,6 +138,56 @@ def submit(db, folder, user, name, data):
     return number
 
 
+def check_name(name, active):
+    if name.casefold() in [n.casefold() for n in (*(n["name"] for n in active), *(n for n, _ in BOTS.values()))]:
+        raise ValueError("Another agent has that name.")
+
+
+def new_pass(db, number):
+    """The secret an agent plays its ranked games with. Only its digest is kept."""
+    word = secrets.token_urlsafe(18)
+    db.execute("UPDATE networks SET agent=? WHERE id=?", (hashlib.sha256(word.encode()).hexdigest(), number))
+    return word
+
+
+def enter(db, user, name):
+    """Give someone's AI agent a place on the board. Returns its pass. A withdrawn one comes back with its results."""
+    name = " ".join(str(name).split())
+    if not re.fullmatch(r"[\w .-]{2,20}", name):
+        raise ValueError("Name your agent with 2–20 letters, numbers, spaces, dots, underscores or dashes.")
+    db.execute("BEGIN IMMEDIATE")
+    active = db.execute("SELECT uid, name, agent FROM networks WHERE active AND id>0").fetchall()
+    if sum(n["uid"] == user["id"] and bool(n["agent"]) for n in active) >= EACH:
+        raise ValueError(f"You have {EACH} agents here. Withdraw one first.")
+    if len(active) >= MOST:
+        raise ValueError("The arena is full.")
+    check_name(name, active)
+    known = [r["id"] for r in db.execute("SELECT id, name FROM networks WHERE uid=? AND agent IS NOT NULL", (user["id"],)) if r["name"].casefold() == name.casefold()]
+    if known:
+        number = known[0]
+        db.execute("UPDATE networks SET active=1, name=? WHERE id=?", (name, number))
+    else:
+        number = 1 + max(0, db.execute("SELECT max(id) FROM networks").fetchone()[0])
+        db.execute("INSERT INTO networks (id,uid,name,digest,sent) VALUES (?,?,?,?,?)", (number, user["id"], name, f"agent {number}", int(time.time())))
+    return new_pass(db, number)
+
+
+def renew(db, user, number):
+    """A new pass for someone's own agent. The old one stops working."""
+    row = db.execute("SELECT uid FROM networks WHERE id=? AND active AND agent IS NOT NULL", (number,)).fetchone() if type(number) is int else None
+    if not row or row["uid"] != user["id"]:
+        raise ValueError("This agent is not yours or is no longer here.")
+    return new_pass(db, number)
+
+
+def holder(db, word):
+    """The agent that a pass belongs to."""
+    row = db.execute("SELECT id, name FROM networks WHERE active AND agent=?", (hashlib.sha256(str(word or "").encode()).hexdigest(),)).fetchone()
+    if not row:
+        raise ValueError("This pass does not work. Ask your owner for a new one from Leaderboard → Agents.")
+    return row
+
+
 def withdraw(db, folder, user, number):
     """Take a network off the board and delete its file. Its results stay, because they also rate the others."""
     row = db.execute("SELECT uid FROM networks WHERE id=? AND id>0 AND active", (number,)).fetchone() if type(number) is int else None
@@ -146,7 +198,7 @@ def withdraw(db, folder, user, number):
 
 
 def name_of(db, number):
-    row = db.execute("SELECT name FROM networks WHERE id=? AND id>0 AND active", (number,)).fetchone() if type(number) is int else None
+    row = db.execute("SELECT name FROM networks WHERE id=? AND id>0 AND active AND agent IS NULL", (number,)).fetchone() if type(number) is int else None
     if not row:
         raise ValueError("This agent is no longer here.")
     return row["name"]
@@ -157,16 +209,21 @@ def kinds(expansions, players):
     return "base" if not expansions else "all" if len(expansions) == len(neural.MODULES) else "some", "few" if players < 5 else "many"
 
 
+def target(row):
+    """How many games a rating should rest on."""
+    return AGENT_GAMES if row["agent"] else GAMES
+
+
 def passed(row, margin, bots):
-    """The strongest built-in bot that a network is surely stronger than, once it has played all its games."""
-    if row["id"] < 0 or row["games"] < GAMES:
+    """The strongest built-in bot that an entry is surely stronger than, once it has played its games."""
+    if row["id"] < 0 or row["games"] < target(row):
         return None
     below = [(rating, name) for name, rating in bots if row["rating"] - margin > rating]
     return max(below)[1] if below else None
 
 
 def standings(db, user):
-    """Everything the page shows, the highest rating first."""
+    """Everything the page shows, the highest rating first. New entries stand below until they have played enough."""
     against, pairs = {}, {(a, b): (games, ahead) for a, b, games, ahead in db.execute("SELECT a,b,games,ahead FROM network_pairs")}
     for (a, b), (games, ahead) in pairs.items():
         if EXPERT in (a, b):
@@ -175,18 +232,21 @@ def standings(db, user):
     rows = db.execute("""SELECT networks.*, users.name AS owner, COALESCE(portraits.avatar, users.id % 55) AS avatar FROM networks
         LEFT JOIN users ON users.id=networks.uid LEFT JOIN portraits ON portraits.uid=networks.uid
         WHERE active AND (networks.id<0 OR users.id IS NOT NULL) ORDER BY rating DESC, sent""").fetchall()
-    bots = [(BOTS[r["id"]][0], r["rating"] if r["games"] else BOT_RATINGS[BOTS[r["id"]][1]]) for r in rows if r["id"] in BOTS]
-    champion = next((r["id"] for r in rows if r["id"] > 0 and r["games"] >= GAMES), None)
+    shown = {r["id"]: r["rating"] if r["games"] else BOT_RATINGS[BOTS[r["id"]][1]] if r["id"] in BOTS else None for r in rows}
+    bots = [(BOTS[r["id"]][0], shown[r["id"]]) for r in rows if r["id"] in BOTS]
+    champion = next((r["id"] for r in rows if r["id"] > 0 and r["games"] >= target(r) and r["rating"] > ANCHOR), None)  # the best one, if it is above the Expert
+    rows.sort(key=lambda r: (r["id"] > 0 and r["games"] < PLACED, -(shown[r["id"]] or 0)))
     return dict(
         networks=[
             dict(id=r["id"], name=r["name"], owner=r["owner"], avatar=r["avatar"], bot=r["id"] < 0, mine=r["uid"] == user["id"], expert=bool(r["expert"]),
-                 hidden=r["hidden"], games=r["games"], rating=round(r["rating"]) if r["games"] else BOT_RATINGS[BOTS[r["id"]][1]] if r["id"] in BOTS else None,
+                 hidden=r["hidden"], games=r["games"], rating=None if shown[r["id"]] is None else round(shown[r["id"]]),
                  margin=round(margin[r["id"]]) if r["games"] and r["id"] != EXPERT else None,
                  ahead=round(against[r["id"]]) if r["id"] in against else None,
+                 agent=bool(r["agent"]), target=target(r), placed=r["id"] < 0 or r["games"] >= PLACED,
                  champion=r["id"] == champion, passed=passed(r, margin.get(r["id"], 0), bots))
             for r in rows
         ],
-        matches=matches(db, 8), target=GAMES, each=EACH, widest=WIDEST, largest=largest(),
+        matches=matches(db, 8), target=GAMES, agent_games=AGENT_GAMES, until_placed=PLACED, each=EACH, widest=WIDEST, largest=largest(),
     )
 
 
@@ -238,12 +298,12 @@ def replay(db, number):
 def waiting(folder):
     """Whether a network still has games to play."""
     with accounts.database(folder) as db:
-        return db.execute("SELECT 1 FROM networks WHERE active AND id>0 AND games<?", (GAMES,)).fetchone() is not None
+        return db.execute("SELECT 1 FROM networks WHERE active AND id>0 AND agent IS NULL AND games<?", (GAMES,)).fetchone() is not None
 
 
-def draw_table(counts, rng):
-    """The next table: the network with the fewest games, the Expert, and others by chance. ``counts`` is {number: games}."""
-    first = min((n for n in counts if n > 0), key=lambda n: (counts[n], n))
+def draw_table(counts, rng, first=None):
+    """The next table: the network with the fewest games or ``first``, the Expert, and others by chance. ``counts`` is {number: games}."""
+    first = first or min((n for n in counts if n > 0), key=lambda n: (counts[n], n))
     others = [n for n in counts if n not in (first, EXPERT)]
     seats = [first, EXPERT, *rng.sample(others, rng.randint(1, min(5, len(others))))]
     rng.shuffle(seats)
@@ -317,14 +377,35 @@ def margins(pairs, ratings):
     return {n: 1.96 * 1.6 * 400 / log(10) / sqrt(k + 0.25) for n, k in known.items()}
 
 
-def record(db, seats, results, expansions):
-    for (a, x), (b, y) in combinations(sorted(zip(seats, results)), 2):
-        db.execute("INSERT OR IGNORE INTO network_pairs VALUES (?,?,0,0)", (a, b))
-        db.execute("UPDATE network_pairs SET games=games+1, ahead=ahead+? WHERE a=? AND b=?", (1 if x > y else 0.5 if x == y else 0, a, b))
-    expert = results[seats.index(EXPERT)]
+def count_pair(db, a, b, ahead):
+    """One more game of these two. ``ahead`` is 1 when a finished ahead of b, 0 when behind and 0.5 when equal."""
+    if a > b:
+        a, b, ahead = b, a, 1 - ahead
+    db.execute("INSERT OR IGNORE INTO network_pairs VALUES (?,?,0,0)", (a, b))
+    db.execute("UPDATE network_pairs SET games=games+1, ahead=ahead+? WHERE a=? AND b=?", (ahead, a, b))
+
+
+def count_kinds(db, number, names, ahead):
     db.executemany("INSERT INTO network_kinds VALUES (?,?,1,?) ON CONFLICT (id,kind) DO UPDATE SET games=games+1, ahead=ahead+excluded.ahead",
-                   [(n, kind, 1 if mine > expert else 0.5 if mine == expert else 0) for n, mine in zip(seats, results) if n != EXPERT for kind in kinds(expansions, len(seats))])
+                   [(number, kind, ahead) for kind in names])
+
+
+def compare(x, y):
+    return 1 if x > y else 0.5 if x == y else 0
+
+
+def record(db, seats, results, expansions):
+    for (a, x), (b, y) in combinations(zip(seats, results), 2):
+        count_pair(db, a, b, compare(x, y))
+    expert = results[seats.index(EXPERT)]
+    for n, mine in zip(seats, results):
+        if n != EXPERT:
+            count_kinds(db, n, kinds(expansions, len(seats)), compare(mine, expert))
     db.executemany("UPDATE networks SET games=games+1 WHERE id=?", [(n,) for n in seats])
+    update_ratings(db)
+
+
+def update_ratings(db):
     pairs = {(a, b): (games, ahead) for a, b, games, ahead in db.execute("SELECT a,b,games,ahead FROM network_pairs")}
     ratings = dict(db.execute("SELECT id,rating FROM networks").fetchall())
     db.executemany("UPDATE networks SET rating=? WHERE id=?", [(r, n) for n, r in rate(pairs, ratings).items()])
@@ -343,12 +424,46 @@ def keep(db, seats, results, table, expansions):
     db.execute("DELETE FROM network_games WHERE id<=?", (number - KEPT,))
 
 
+def ranked_table(db, number, rng):
+    """The rivals and the expansions of an agent's next ranked game, drawn like those of a network."""
+    counts = dict(db.execute("SELECT id,games FROM networks WHERE active AND (agent IS NULL OR id=?)", (number,)).fetchall())
+    seats = draw_table(counts, rng, number)
+    return [dict(strategy=BOTS[n][1]) if n in BOTS else dict(strategy="neural", network=n) for n in seats if n != number], draw_expansions(rng)
+
+
+def numbers_at(room):
+    """Who sits at an agent's ranked table, in seat order."""
+    bots = {level: n for n, (_, level) in BOTS.items()}
+    return [p.get("network") or bots[p["strategy"]] if p["bot"] else room["entry"] for p in room["players"]]
+
+
+def count_ranked(folder, room, table):
+    """An agent finished a ranked game."""
+    seats, results = numbers_at(room), reached(table)
+    with accounts.database(folder) as db:
+        db.execute("BEGIN IMMEDIATE")
+        expansions = room["expansions"][1:]
+        record(db, seats, results, expansions)
+        keep(db, seats, results, table, expansions)
+
+
+def count_abandoned(db, room):
+    """An agent never finished a ranked game, so it finished behind everyone. Its rivals learn nothing about each other."""
+    me = room["entry"]
+    for n in numbers_at(room):
+        if n != me:
+            count_pair(db, me, n, 0)
+    count_kinds(db, me, kinds(room["expansions"][1:], len(room["players"])), 0)
+    db.execute("UPDATE networks SET games=games+1 WHERE id=?", (me,))
+    update_ratings(db)
+
+
 def play_batch(folder, games=BATCH, seed=None):
     """Play the next games and save each one. Returns how many were played."""
     rng, networks, played = random.Random(seed), {}, 0
     while played < games:
         with accounts.database(folder) as db:
-            counts = dict(db.execute("SELECT id,games FROM networks WHERE active").fetchall())
+            counts = dict(db.execute("SELECT id,games FROM networks WHERE active AND agent IS NULL").fetchall())  # agents play on their own
         if all(count >= GAMES for n, count in counts.items() if n > 0):
             break
         seats = draw_table(counts, rng)

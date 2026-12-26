@@ -42,8 +42,8 @@ function navigation() {
     const resume = k === "create" && game;
     if (resume) n = "Resume";
     const active = resume ? state?.code === game : k === page;
-    return `<button type="button" aria-label="${resume ? "Resume game" : n}" class="${active ? "active" : ""}${phoneMenu.includes(k) ? "" : " extra"}" data-cmd="${resume ? "open:" + game : "nav:" + k}">${k === "profile" ? avatar(hub.avatar) : icon(resume ? "resume" : k)}<span>${n}</span></button>`;
-  }) + `<button type="button" class="more-pages${phoneMenu.includes(page) || !titles[page] ? "" : " active"}" data-cmd="morePages" aria-haspopup="dialog">${icon("more")}<span>More</span></button>`;
+    return `<button type="button" aria-label="${resume ? "Resume game" : n}" class="${active ? "active" : ""}${phoneMenu.includes(k) ? "" : " extra"}" data-cmd="${resume ? "open:" + game : "nav:" + k}">${k === "profile" ? avatar(hub.avatar) : icon(resume ? "resume" : k)}<span>${n.replace(" game", "<i> game</i>")}</span></button>`;
+  }) + `<button type="button" class="phone-chat" data-cmd="roomChat">${icon("chat")}<span>Chat</span></button><button type="button" class="more-pages${phoneMenu.includes(page) || !titles[page] ? "" : " active"}" data-cmd="morePages" aria-haspopup="dialog">${icon("more")}<span>More</span></button>`;
   $("#talk").hidden = false;
   $("#talk").innerHTML = icon("chat");
 }
@@ -478,6 +478,10 @@ document.addEventListener("click", async (e) => {
     case "sendNetwork":
       go("train");
       return $("#send").scrollIntoView({ block: "center" });
+    case "enterAgent":
+      return enterAgent();
+    case "renewAgent":
+      return agentPass({ id: +arg });
     case "network":
       return networkPanel(+arg);
     case "watchMatch":
@@ -657,7 +661,8 @@ document.addEventListener("click", async (e) => {
     case "morePages":
       return morePages();
     case "reviewSeat":
-      return reviewSeat(+arg);
+    case "reviewRival":
+      return chooseReview(cmd, +arg);
     case "checkChoices":
       return checkChoices();
     case "branch":

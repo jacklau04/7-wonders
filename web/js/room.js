@@ -39,26 +39,15 @@ function options(name, values, descriptions, selected) {
 const tile = (type, name, value, on, title, about, extra = "") =>
   `<label class="tile"><input type="${type}" name="${name}" value="${value}" ${on ? "checked" : ""}><div><i class="tick"></i><span><b>${title}</b>${about}</span></div>${extra}</label>`;
 // The rulebook suggests Day sides and random boards for the first few games.
-const presets = {
-  first: {
-    name: "Beginner",
-    about: "Day sides, no expansions, no timer",
-    sides: "A",
-    expansions: [],
-  },
-  classic: {
-    name: "Base game",
-    about: "Choose Day or Night, no expansions",
-    sides: "free",
-    expansions: [],
-  },
-  full: {
-    name: "All expansions",
-    about: "Every card and all 18 Wonders",
-    sides: "free",
-    expansions: ["leaders", "cities", "wonderpack", "edifice", "promos", "babel", "armada"],
-  },
-};
+// The base game starts with the Day sides, as its rulebook advises.
+const presets = Object.fromEntries(
+  steps.map(([name, expansions], i) => ["step" + i, {
+    name,
+    about: ["Start here. Day sides, no expansions", "Adds people with powers", "Adds black cards, debt and diplomacy", "Every card and all 18 Wonders"][i],
+    sides: i ? "free" : "A",
+    expansions,
+  }]),
+);
 function usePreset(key) {
   const form = $("#game-form"),
     p = presets[key];
@@ -81,7 +70,7 @@ const defaults = {
   capacity: 7,
   mode: "random",
   choice_count: 2,
-  sides: "free",
+  sides: "A",
   pace: "off",
   seating: "random",
   expansions: [],

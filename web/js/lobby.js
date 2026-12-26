@@ -1,15 +1,15 @@
 // The lobby: practice games, the list of games and joining one.
 const tabs = { open: "Open", full: "Full", playing: "In progress" };
-const practiceSetup = { capacity: 3, strategy: "greedy", all: false, rule: "" };
+const practiceSetup = { capacity: 3, strategy: "greedy", step: 0, rule: "" };
 function startPractice() {
   Object.assign(practiceSetup, {
     capacity: +$("#practice-players").value,
     strategy: $("#practice-level").value,
-    all: $("#practice-cards").value === "1",
+    step: +$("#practice-cards").value,
     rule: $("#practice-rule").value,
   });
-  const { all, rule, ...setup } = practiceSetup;
-  return api("practice", { ...setup, variants: rule ? [rule] : [], expansions: all ? Object.keys(expand).slice(1) : [] });
+  const { step, rule, ...setup } = practiceSetup;
+  return api("practice", { ...setup, variants: rule ? [rule] : [], expansions: steps[step][1] });
 }
 function directory() {
   main.innerHTML =
@@ -21,11 +21,11 @@ function directory() {
     `
  <section class="lobby-play" aria-label="Play now">
  <div class="practice"><div><h2>Play against bots</h2>
- <p>No timer, not ranked${hub.expert_bot ? ", with a coach" : ""}</p>
+ <p>${hub.records.length ? `No timer, not ranked${hub.expert_bot ? ", with a coach" : ""}` : "New here? Start with the base game."}</p>
  <div class="practice-options">
  <select id="practice-players" aria-label="Players">${map([3, 4, 5, 6, 7], (n) => `<option value="${n}" ${n === practiceSetup.capacity ? "selected" : ""}>${n} players</option>`)}</select>
  <select id="practice-level" aria-label="Level of the bots">${map(Object.entries(botLevels).filter(([id]) => id !== "neural" || hub.expert_bot), ([id, label]) => `<option value="${id}" ${id === practiceSetup.strategy ? "selected" : ""}>${label} bots</option>`)}</select>
- <select id="practice-cards" aria-label="Expansions">${map(["Base game", "All expansions"], (label, all) => `<option value="${all}" ${all === +practiceSetup.all ? "selected" : ""}>${label}</option>`)}</select>
+ <select id="practice-cards" aria-label="Expansions">${map(steps, ([name], i) => `<option value="${i}" ${i === practiceSetup.step ? "selected" : ""}>${name}</option>`)}</select>
  <select id="practice-rule" aria-label="House rules"><option value="">Standard rules</option>${map(Object.entries(houseRules), ([k, [name]]) => `<option value="${k}" ${k === practiceSetup.rule ? "selected" : ""}>${name}</option>`)}</select>
  <button type="button" id="practice" class="primary"></button></div></div></div>
  <form id="quick"><label for="room-code">Join by code</label>
@@ -43,8 +43,8 @@ function directory() {
   };
   // Quick game and Siege do not work with every expansion.
   const fit = () => {
-    const all = $("#practice-cards").value === "1", rule = $("#practice-rule");
-    for (const o of rule.options) o.disabled = all && o.value in clash;
+    const [, expansions] = steps[$("#practice-cards").value], rule = $("#practice-rule");
+    for (const o of rule.options) o.disabled = !!clash[o.value]?.some((x) => expansions.includes(x));
     if (rule.selectedOptions[0].disabled) rule.value = "";
   };
   $("#practice-cards").onchange = fit;

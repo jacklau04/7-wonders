@@ -60,6 +60,11 @@ function myStanding(rows) {
       : below ? ["Your lead", count(me.rating - below.rating, "point"), `over ${esc(below.name)}`] : ["Your lead", "–", "No one else is ranked yet"],
   ]);
 }
+const humanGuide = () => ratingGuide([
+   ["Ranked games only", `Every ranked game has the same rules: ${rankedText}. Games from before version 1.38 count as they did.`],
+   ["Who finishes ahead", "Everyone starts at 1500. Finishing ahead of a stronger player earns more."],
+   ["Bots", "Bots can take seats in a ranked game. Their ratings never change: Expert 2000, Hard 1640, Medium 1450 and Easy 980."],
+ ]);
 function leaderboard(rows) {
   const place = ([p, of, vp]) =>
     `<li class="place-${p}" title="${ordinal(p)} of ${of} · ${vp} points">${ordinal(p)}<small>of ${of}</small></li>`;
@@ -68,11 +73,7 @@ function leaderboard(rows) {
  <td class="rating">${r.rating}${r.change ? `<small class="${r.change > 0 ? "up" : "down"}" title="Change in the last game">${signed(r.change)}</small>` : ""}</td>
  <td><ol>${map(r.recent, place)}</ol></td><td>${r.wins}</td><td>${r.average}</td><td>${r.best}</td></tr>`;
   return `${myStanding(rows)}<div class="scroll"><table class="ranks"><thead><tr><th>#</th><th>Human</th><th>Rating</th><th>Recent results</th><th>Wins</th><th>Average VP</th><th>Best score</th></tr></thead><tbody>${map(rows, row)}</tbody></table></div>
- ${ratingGuide([
-   ["Ranked games only", `Every ranked game has the same rules: ${rankedText}. Games from before version 1.38 count as they did.`],
-   ["Who finishes ahead", "Everyone starts at 1500. Finishing ahead of a stronger player earns more."],
-   ["Bots", "Bots can take seats in a ranked game. Their ratings never change: Expert 2000, Hard 1640, Medium 1450 and Easy 980."],
- ])}`;
+ ${humanGuide()}`;
 }
 function profileCard() {
   const mine = hub.records.flatMap((r) => r.scores.filter((p) => p.name === hub.name));

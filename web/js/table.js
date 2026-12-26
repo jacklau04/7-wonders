@@ -86,7 +86,10 @@ function stageRewards(s, stage, detail) {
   // Some stages offer several effects. The move says which one it takes.
   const form =
     stageForms(st).find((f) => f.effects.join(", ") === detail) || st;
-  return map(form.effects, (l) => effectLine(l));
+  // Stonehenge counts the stone on your brown cards.
+  const stones = form.effects.some((l) => /per stone on your brown cards/.test(l)) &&
+    s.cities[s.me].cards.filter((n) => s.cards[n].color === "brown").flatMap((n) => s.cards[n].text.filter((l) => /\bStone\b/.test(l) && isResource(l))).length;
+  return map(form.effects, (l) => effectLine(l)) + (stones === false ? "" : `<div class="stones">You have ${stones} stone now</div>`);
 }
 function blockedAction(label, hint, reward = "") {
   let reason = hintText(hint) || "Unavailable this turn";
@@ -550,6 +553,9 @@ const turnMark = (s, i) =>
     : s.waiting.includes(i)
       ? '<span class="turn-mark" title="Still choosing">Choosing…</span>'
       : '<span class="turn-mark done" title="Has chosen">✓ Done</span>';
+// One button for each player, all of the same size. The note is a second, smaller line.
+const seatPicker = (s, seats, cmd, chosen, note) =>
+  `<div class="seat-picker" role="group" aria-label="Player">${map(seats, (i) => `<button type="button" data-cmd="${cmd}:${i}" aria-pressed="${i === chosen}">${avatar(s.players[i].avatar ?? i)}<span>${logName(s, i)}${note ? `<small>${note(i)}</small>` : ""}</span></button>`)}</div>`;
 // House rules in one line, and below it Edifice, the Tower of Babel and your shipyard, which open a page of their own.
 function expansionRow(s) {
   const rules = modeChips(s),
@@ -606,7 +612,7 @@ function game(s, previous) {
     const left = (i - s.me + n) % n;
     return left <= n / 2 ? Math.max(0, 2 * left - 1) : 2 * (n - left);
   };
-  const watched = `<section class="watching"><b>Watching</b>${map(s.players, (p, i) => `<button type="button" data-cmd="watchSeat:${i}" aria-pressed="${i === s.me}">${avatar(p.avatar ?? i)}${esc(p.name)}${turnMark(s, i)}</button>`)}<p>Hands stay secret until cards are played.</p></section>`;
+  const watched = `<section class="watching"><b>Watching</b>${seatPicker(s, s.cities.map((_, i) => i), "watchSeat", s.me, (i) => turnMark(s, i) || seatTag(s, i).replace(" · ", "") || "Playing")}<p>Hands stay secret until cards are played.</p></section>`;
   // A one-off decision goes above your city, where it is seen without scrolling.
   const yourTurn = `<div class="bar"><h3>${picked ? (["loss", "victory", "choice", "tile"].includes(s.decision) || picked.tokens ? "Decision" : esc(picked.name)) + " chosen" : s.extra_card ? "Choose the first card · You’ll play the other next" : s.decision === "loss" && s.actions.length ? `You lose ${coinCount(s.actions[0].value + s.actions[0].debt)}` : s.actions.length ? promptText[s.decision] : "Nothing to choose this time"}</h3>${turnStatus(s)}${s.waiting.includes(s.me) ? "" : waitingFor(s)}
  ${freezeButton(s)}${picked ? btn("Undo choice", "undo") : `<span class="purse">${s.hand.length ? nextStage(me) : ""}</span>`}</div>
@@ -724,6 +730,6 @@ function playPage(i, suggestion) {
     <span id="card-position"><span class="sr">${esc(n)}. </span>Card ${i + 1} of ${s.hand.length}</span>
     <button data-cmd="browse:1" aria-label="Next card" aria-describedby="card-position">→</button></nav>` : "";
   const hint = suggestion ? `<div class="practice-hint"><b>${s.coach ? "Coach" : "Bot’s pick"}</b> ${practiceHint(s, suggestion)}${reasonList(s, suggestion)}</div>` : "";
-  return `${browse}<div class="play">${card(n, "info")}<div class="play-info">${details(n)}${hint}</div><div class="play-actions"><div class="play-head"><h3>${s.pick == null ? "Choose action" : s.actions[s.pick].name === n ? "Your choice" : "Choose this instead"}</h3><span>You have ${coinCount(s.cities[s.me].coins)}</span></div>
+  return `${browse}<div class="play">${card(n, "info")}<div class="play-info">${details(n, s, "", "", gainRow(s, n))}${hint}</div><div class="play-actions"><div class="play-head"><h3>${s.pick == null ? "Choose action" : s.actions[s.pick].name === n ? "Your choice" : "Choose this instead"}</h3><span>You have ${coinCount(s.cities[s.me].coins)}</span></div>
  ${cardActions(s, n, build)}${skipButton(s)}</div></div>`;
 }

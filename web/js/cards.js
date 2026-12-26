@@ -729,7 +729,7 @@ function effectRows(n, view) {
     return effectRow(effectSymbol(e, l, n, d), when, esc(words[0].toUpperCase() + words.slice(1)));
   });
 }
-function details(n, view = state, extra = "", source = "") {
+function details(n, view = state, extra = "", source = "", now = "") {
   const d = printFor(n, view),
     color = view.cards[n].color;
   const cost = view.cards[n].text.find((l) => l.startsWith("Cost"))?.slice(6);
@@ -742,7 +742,7 @@ function details(n, view = state, extra = "", source = "") {
           ? stageSymbols(cost) + (/,/.test(cost) ? `<i>${esc(cost.toLowerCase())}</i>` : "")
           : `${stageSymbols(cost || "")}<i>${esc((cost || "").toLowerCase())}</i>`;
   return `<div class="card-details"><header><small class="kind ${color}">${types[color] || `Level ${view.cards[n].level || catalogData.islands[n].level} island`}</small>${source && `<small class="source">${esc(source)}</small>`}<strong>${esc(n)}</strong></header>
- ${effectRows(n, view)}<div class="facts">${cost ? factRow("Cost", price) : ""}${d.requires ? factRow("Chain", `Free if you have ${esc(d.requires)}`) : ""}${d.chains ? factRow("Later", `Makes ${esc(d.chains.join(" and "))} free`) : ""}</div>${extra}</div>`;
+ ${effectRows(n, view)}${now}<div class="facts">${cost ? factRow("Cost", price) : ""}${d.requires ? factRow("Chain", `Free if you have ${esc(d.requires)}`) : ""}${d.chains ? factRow("Later", `Makes ${esc(d.chains.join(" and "))} free`) : ""}</div>${extra}</div>`;
 }
 // Two copies of a structure have the same legal actions. Keep the original
 // server indices so a saved, locked choice still refers to the same move.
@@ -772,7 +772,7 @@ function card(n, cmd, playable = true, view = state, chosen = false) {
   );
   // The printed name is tiny at hand size, so repeat it over the illustration.
   const caption = cmd.startsWith("card:")
-    ? `<span class="card-name">${esc(n)}</span>`
+    ? `${typeof gainBadge === "function" ? gainBadge(view, n) : ""}<span class="card-name">${esc(n)}</span>`
     : "";
   const content = `<span class="front" aria-hidden="true">${cardFront(n, view)}${caption}</span>`;
   if (cmd === "info")

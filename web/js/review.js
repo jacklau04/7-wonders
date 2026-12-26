@@ -1,5 +1,5 @@
 // The review of a finished game: what separated the players, each one's strengths, and your own turns worth another look.
-const study = { seat: null, choices: null, of: "", timer: 0 };
+const study = { seat: null, rival: null, choices: null, of: "", timer: 0 };
 const average = (list) => list.reduce((sum, n) => sum + n, 0) / (list.length || 1);
 const minus = (n) => String(n).replace("-", "−");
 const oneDecimal = (n) => minus(Math.round(n * 10) / 10);
@@ -37,10 +37,13 @@ function gameNumbers(s) {
   return numbers;
 }
 
-// The points of one player next to those of the winner, or of the second when they won, one kind at a time.
-function gapBoard(s, rows, seat) {
+// The points of one player next to those of another, one kind at a time.
+// Until you choose, that is the winner, or the second when this player won.
+function gapBoard(s, rows, seat, rival) {
   const mine = rows.find((r) => r.seat === seat);
-  const other = rows.find((r) => r.seat !== seat && (!s.teams || r.team !== mine.team));
+  const others = rows.filter((r) => r.seat !== seat);
+  const other = others.find((r) => r.seat === rival) || others.find((r) => !s.teams || r.team !== mine.team);
+  const points = (i) => count(minus(rows.find((r) => r.seat === i).breakdown.total), "point");
   const split = (r) => (rows.some((c) => c.debt) ? splitDebt(r, r.breakdown) : r.breakdown);
   const [a, b] = [split(mine), split(other)];
   const gaps = Object.keys(a)
@@ -51,6 +54,7 @@ function gapBoard(s, rows, seat) {
   const total = a.total - b.total;
   const bar = (gap) => `<i style="--share:${Math.abs(gap) / most}"></i>`;
   return `<section class="gap-board"><h4>${logName(s, seat)} against ${logName(s, other.seat)}</h4>
+ ${seatPicker(s, others.map((r) => r.seat), "reviewRival", other.seat, points)}
  <p>${total ? `<b>${count(Math.abs(total), "point")} ${total > 0 ? "ahead" : "behind"}</b>. ` : "<b>Equal points</b>. "}The bars show where the difference came from.</p>
  <div class="scroll"><table><thead><tr><th>Points from</th><th>Behind</th><th>Ahead</th><th>${logName(s, seat)}</th><th>${logName(s, other.seat)}</th></tr></thead><tbody>${map(gaps, (g) => `<tr><th scope="row">${categoryLabel(g.k)}</th><td class="behind">${g.gap < 0 ? `<span><b>${signed(g.gap)}</b>${bar(g.gap)}</span>` : ""}</td><td class="ahead">${g.gap > 0 ? `<span>${bar(g.gap)}<b>${signed(g.gap)}</b></span>` : ""}</td><td>${minus(g.mine)}</td><td>${minus(g.other)}</td></tr>`)}</tbody></table></div></section>`;
 }
@@ -112,9 +116,9 @@ function reviewBoard(s) {
   const [rows] = scoreRows(s), numbers = gameNumbers(s);
   const me = mySeat(s);
   const seat = study.of === gameOf(s) && study.seat != null ? study.seat : me >= 0 ? me : rows[0].seat;
-  return `<section class="review-board"><div class="bar"><h3>Review of this game</h3><div class="seat-picker" role="group" aria-label="Player">${map(rows, (r) => `<button type="button" data-cmd="reviewSeat:${r.seat}" aria-pressed="${r.seat === seat}">${avatar(s.players[r.seat].avatar ?? r.seat)}<span>${logName(s, r.seat)}</span></button>`)}</div></div>
+  return `<section class="review-board"><div class="bar"><h3>Review of this game</h3>${seatPicker(s, rows.map((r) => r.seat), "reviewSeat", seat)}</div>
  ${strengths(s, rows, numbers, seat)}
- ${gapBoard(s, rows, seat)}
+ ${gapBoard(s, rows, seat, study.of === gameOf(s) ? study.rival : null)}
  ${numbersTable(s, rows, numbers)}
  ${seat === me ? choicesBoard(s) : ""}</section>`;
 }
@@ -126,11 +130,12 @@ function drawReview() {
   const now = $(".review-board").querySelectorAll("details");
   if (now.length === open.length) now.forEach((d, i) => (d.open = open[i]));
 }
-function reviewSeat(seat) {
-  if (study.of !== gameOf(state)) study.choices = null;
-  Object.assign(study, { seat, of: gameOf(state) });
+// Choose whose review it is (seat), or who that player is compared with (rival).
+function chooseReview(cmd, seat) {
+  if (study.of !== gameOf(state)) Object.assign(study, { seat: null, rival: null, choices: null, of: gameOf(state) });
+  study[cmd === "reviewSeat" ? "seat" : "rival"] = seat;
   drawReview();
-  $(`.seat-picker [data-cmd="reviewSeat:${seat}"]`)?.focus({ preventScroll: true });
+  $(`.seat-picker [data-cmd="${cmd}:${seat}"]`)?.focus({ preventScroll: true });
 }
 // Ask again until everything is checked, for as long as this result is on the screen.
 async function checkChoices() {

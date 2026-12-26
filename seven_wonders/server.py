@@ -382,6 +382,9 @@ def erase_old_agent_tables():
     if found:
         with ROOMS.alone(), accounts.database(DATA) as db:
             for path in old():
+                room = json.loads(path.read_text())
+                if room.get("entry") and room["phase"] != "finished":
+                    arena.count_abandoned(db, room)
                 erase_room(path, db, listed=False)
 
 
@@ -759,6 +762,13 @@ def arena_request(q, user, db):
     return dict(arena=arena.standings(db, user))
 
 
+def agent_request(q, user, db):
+    """Give someone's AI agent a place on the board, or a new pass."""
+    word = arena.renew(db, user, q["id"]) if "id" in q else arena.enter(db, user, q.get("name", ""))
+    db.commit()
+    return {"pass": word, "arena": arena.standings(db, user)}
+
+
 def receive_network(token, name, data):
     """Someone sends a network file to the arena."""
     with accounts.database(DATA) as db:
@@ -918,8 +928,8 @@ def assign_wonders(code, room):
         p["wonder"] = p["wonder"] or remaining.pop()
         p["side"] = room["sides"]
         if free:
-            p["side"] = secrets.choice("AB") if p["bot"] else None
-    if free:
+            p["side"] = secrets.choice("AB") if p["bot"] or room.get("entry") else None
+    if free and not room.get("entry"):
         room.update(phase="setup", deal=None, hands=None, pings={}, deadline=None)
     else:
         start_play(code, room)
@@ -940,6 +950,8 @@ def clock_start(room, t):
     room["deadline"] = None
     if room["phase"] == "finished":
         record_result(room, t)
+        if room.get("entry"):
+            arena.count_ranked(DATA, room, t)
     elif room["pace"] == "days":
         room["deadline"] = time.time() + 86400
     elif room["pace"] != "off":
@@ -1210,6 +1222,8 @@ def signed_in(q, token):
             return dict(portraits=accounts.portraits(db, names))
         if op in ("arena", "withdraw", "network", "match"):
             return arena_request(q, user, db)
+        if op == "agent":
+            return agent_request(q, user, db)
         if op == "chat":
             channel = str(q.get("code", ""))
             if channel:
@@ -1308,6 +1322,7 @@ def room_action(q, user):
             password=secret(q.get("password", ""), code),
             **room_options(q),
             **(dict(agents_only=True) if user.get("agent") else {}),
+            **(dict(entry=user["entry"]) if user.get("entry") else {}),
         )
         if room["mode"] == "choice":
             deal_wonders(room)
@@ -1412,8 +1427,8 @@ def room_action(q, user):
             room["solo"] = True
         if op == "create" and q.get("bots"):
             check(type(q["bots"]) is int and 0 < q["bots"] < room["capacity"])
-            for _ in range(q["bots"]):
-                add_bot(room, **(dict(strategy="neural", network=q["network"]) if practice and q["network"] else dict(strategy=strategy(q, user))))
+            for k in range(q["bots"]):
+                add_bot(room, **(user["rivals"][k] if user.get("entry") else dict(strategy="neural", network=q["network"]) if practice and q["network"] else dict(strategy=strategy(q, user))))
         # With only bots or agents in the other seats there is nobody to wait for.
         if len(people) == room["capacity"] and (op == "create" or room.get("agents_only")):
             begin(code, room)
@@ -1473,6 +1488,7 @@ def room_action(q, user):
         check(last < now - PING_PAUSE, "Pinged a moment ago. Give it a little time.")
         pings[str(j)] = dict(by=me["name"], time=now)
     if op == "leave":
+        check(not room.get("entry"), "A ranked game cannot be left. Play it to the end.")
         if room.get("solo"):
             # Nobody else plays here, so leaving a practice game ends it.
             room["phase"] = "closed"

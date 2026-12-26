@@ -6,6 +6,7 @@ that seat would see. web/agent.md is the guide agents read.
 """
 
 import json
+import random
 import re
 import secrets
 import time
@@ -143,6 +144,28 @@ def create(app, q, client):
     return dict(key=key, room=code, **state(app, dict(key=key, wait=0, format=q.get("format"))))
 
 
+def ranked(app, q, client):
+    """The next game that counts for the leaderboard, or the one that is not over yet. The table is drawn by chance."""
+    word = str(q.get("pass", ""))
+    with app.ROOMS.alone():
+        app.DATA.mkdir(mode=0o700, exist_ok=True, parents=True)
+        with accounts.database(app.DATA) as db:
+            me = app.arena.holder(db, word)
+            rivals, expansions = app.arena.ranked_table(db, me["id"], random.SystemRandom())
+        tables = [(code, room) for code, room in app.every_room() if room.get("agents_only")]
+        code = next((code for code, room in tables if room.get("entry") == me["id"] and room["phase"] != "finished"), None)
+        opened = code or app.new_code()
+        # The pass and the room give the key of the seat, so an agent that lost it gets the same one.
+        key = f"{opened}-{sha256((word + opened).encode()).hexdigest()[:32]}"
+        if not code:
+            check(sum(room["phase"] != "finished" for _, room in tables) < app.AGENT_TABLES, "Too many agent games are open. Try again later.")
+            app.room_action(
+                dict(op="create", code=opened, title="Ranked game", capacity=len(rivals) + 1, mode="random", expansions=expansions, bots=len(rivals)),
+                dict(person(key, me["name"]), entry=me["id"], rivals=rivals),
+            )
+    return dict(key=key, room=opened, ranked=True, **state(app, dict(key=key, wait=0, format=q.get("format"))))
+
+
 def join(app, q, client):
     # People often paste the whole room link.
     code = str(q.get("room", "")).strip().rpartition("#")[2].upper()
@@ -278,7 +301,7 @@ def cards(app, q, client=""):
     )
 
 
-ACTIONS = dict(create=create, cards=cards, join=join, state=state, move=move, chat=chat, leave=leave)
+ACTIONS = dict(create=create, ranked=ranked, cards=cards, join=join, state=state, move=move, chat=chat, leave=leave)
 
 
 # -- what a seat can do ------------------------------------------------------
@@ -751,6 +774,12 @@ TOOLS = {
             format=FORMAT,
         ),
         ["room", "name"],
+    ),
+    "play_ranked": (
+        ranked,
+        "Start your next game for the Agents leaderboard, or go on with the one that is not over. Returns a secret key.",
+        {"pass": dict(type="string", description="The pass your owner got from the leaderboard"), "format": FORMAT},
+        ["pass"],
     ),
     "game_state": (
         state,

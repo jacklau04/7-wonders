@@ -19,12 +19,12 @@ const improvements = [
 ];
 const otherWays = [
   ["Start from more", "<code>learn.py</code> is a PyTorch trainer that can also learn by copying a stronger network. After 3 minutes, one finished ahead of the Expert in 45% of the games. There are environments for Gymnasium, <code>SevenWonders-v0</code>, and PettingZoo."],
-  ["Write the rules yourself", "Change the function <code>choose</code> in <code>play_agent.py</code>, then let it play the built-in bots. It can join a room here as an AI agent, but it cannot be sent to the Agents leaderboard, which takes only trained networks.", "python3 match.py ../web/play_agent.py hard easy"],
+  ["Write the rules yourself", "Change the function <code>choose</code> in <code>play_agent.py</code>, then let it play the built-in bots. It can join a room here as an AI agent, but only trained networks can be sent here as a file.", "python3 match.py ../web/play_agent.py hard easy"],
 ];
 const fairness = [
   ["The same view", "A network sees what a player in its seat sees. It never sees the hands of others or hidden cards."],
   ["The same size", "Up to two hidden layers, each up to 512 wide. It chooses from what it sees now and does not try moves ahead."],
-  ["The same games", "At least 400 games with random opponents, seats, Wonders, cards and expansions. The leaderboard says which agents started from the Expert."],
+  ["The same games", "At least 400 games with random opponents, seats, Wonders, cards and expansions. The leaderboard says which networks started from the Expert."],
 ];
 const learning = [
   ["It plays itself", "Thousands of games, with every seat played by the same network."],
@@ -56,13 +56,13 @@ function trainingSteps() {
   const send = (text, folder = true) => ["Send it to the leaderboard", `${text}${folder ? ` The file is in the folder <code>7-wonders/training</code>. <code>${showFolder[trainSystem]}</code> opens it.` : ""}`, networkForm(), "send"];
   const compiler = ["Get a compiler, once", how, choices("trainSystem", Object.fromEntries(Object.entries(systems).map(([k, [name]]) => [k, name])), trainSystem, "Your computer") + copyable(install)];
   if (trainWay === "agent")
-    return [["Give this to your agent", "Claude Code, Codex or another agent that can use the terminal on your computer. It takes about 15 minutes.", copyable(agentTask, "Copy the task")], send("It plays everyone else’s agents on this site.", false)];
+    return [["Give this to your agent", "Claude Code, Codex or another agent that can use the terminal on your computer. It takes about 15 minutes.", copyable(agentTask, "Copy the task")], send("It plays everyone else’s networks on this site.", false)];
   if (trainWay === "ready")
     return [
       [...compiler.slice(0, 1), `${compiler[1]} Or install nothing and <a target="_blank" rel="noopener" href="${notebook}">train in Google Colab ↗</a>.`, compiler[2]],
       ["Train for 10 minutes", "This downloads the game and starts training. Every few seconds a line shows how many games it has played. You can stop with Control-C, and it keeps what it learned.", copyable(`git clone ${kitAddress}\ncd 7-wonders/training\nmake train versus\n./train my.net --minutes 10`, "Copy the commands")],
       ["See how good it is", "It plays 2,000 games against the Expert bot in a few seconds.", copyable("./versus my.net ../seven_wonders/expert.bin")],
-      send("It plays everyone else’s agents on this site."),
+      send("It plays everyone else’s networks on this site."),
     ];
   return [
     [compiler[0], `${compiler[1]} You also need <a target="_blank" rel="noopener" href="https://www.python.org/downloads/">Python 3.11 or later ↗</a>.`, compiler[2]],
@@ -70,7 +70,7 @@ function trainingSteps() {
     ["Run the example", "<code>starter.py</code> is a whole training program with only the basics. It plays against itself and makes the winners’ moves more likely.", copyable("python3 starter.py my.net --minutes 5")],
     ["Now do it your way", "Change the method in <code>starter.py</code>, or write your own with PyTorch, JAX or anything else. <code>save_network</code> writes the file that this site takes.", `<a class="button" target="_blank" rel="noopener" href="${kitGuide.replace("readme", "what-a-network-sees-and-answers")}">What a network sees and answers ↗</a>`],
     ["Check it", "This tests the file like the site does, then plays the same kind of games as the leaderboard.", copyable("python3 match.py my.net expert hard medium --games 200")],
-    send("Any method is welcome. All agents are compared in the same way."),
+    send("Any method is welcome. All networks are compared in the same way."),
   ];
 }
 const tiles = (all) =>

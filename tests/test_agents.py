@@ -141,7 +141,7 @@ class Agents(Room):
         self.table(mode="random")
         self.assertEqual(self.tool("initialize", protocolVersion="2025-03-26")["protocolVersion"], "2025-03-26")
         tools = {t["name"] for t in self.tool("tools/list")["tools"]}
-        self.assertEqual(tools, {"create_game", "join_game", "game_state", "make_move", "look_up_cards", "say", "leave_game"})
+        self.assertEqual(tools, {"create_game", "join_game", "play_ranked", "game_state", "make_move", "look_up_cards", "say", "leave_game"})
         joined = self.tool("tools/call", name="join_game", arguments=dict(room=self.code, name="Codex"))
         key = json.loads(joined["content"][0]["text"])["key"]
         self.tool("tools/call", name="say", arguments=dict(key=key, message="Hello"))

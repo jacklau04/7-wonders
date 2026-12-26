@@ -14,14 +14,8 @@
   margin-right: 0.5rem;
   color: var(--accent);
 }
-.watching button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.watching button[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+.watching .seat-picker {
+  flex: 1;
 }
 .watching p {
   flex-basis: 100%;

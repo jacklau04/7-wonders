@@ -157,8 +157,11 @@
   color: var(--accent);
   font-size: var(--text-xs);
 }
-#rail .more-pages {
+#rail :is(.more-pages, .phone-chat) {
   display: none;
+}
+#rail i {
+  font-style: normal;
 }
 .more-list {
   display: grid;
@@ -172,11 +175,35 @@
   #rail .extra {
     display: none;
   }
-  #rail .more-pages {
+  #rail :is(.more-pages, .phone-chat) {
     display: block;
   }
-  .final .bar .actions {
-    flex-wrap: wrap;
+  #rail span {
+    white-space: nowrap;
+  }
+  #rail span i {
+    display: none;
+  }
+  /* Chat is in the menu here, so that it does not cover the buttons of the page. */
+  #talk {
+    display: none;
+  }
+  .final > .bar .actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .final > .bar .actions button {
+    min-width: 0;
+  }
+  .final > .bar .actions .primary {
+    grid-column: 1 / -1;
+  }
+  .seat-picker.seat-picker {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .watching .seat-picker {
+    flex-basis: 100%;
   }
   .tip {
     flex-wrap: wrap;
@@ -191,6 +218,7 @@
 @media (max-width: 660px) {
   #rail button,
   #rail button:first-child {
+    flex: 1 1 auto;
     flex-direction: column;
     gap: 0.125rem;
   }
@@ -240,5 +268,7 @@
   color: var(--text-2);
 }
 .game-options small {
+  display: block;
+  margin-top: 0.25rem;
   color: var(--text-2);
 }

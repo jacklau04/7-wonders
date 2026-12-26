@@ -35,12 +35,12 @@ const rulebooks = {
 let videoFolder = "";
 const videos = {
   screen: ["The game table", "Where to find everything"],
+  ending: ["Ages and scoring", "What is scored, and in which order"],
   leaders: ["Leaders", "Famous people with special powers"],
   cities: ["Cities", "Black cards, debt and diplomacy"],
-  armada: ["Armada", "Fleets, islands and the naval conflict"],
   edifice: ["Edifice", "Projects the whole table builds"],
   babel: ["Tower of Babel", "Tiles that change the rules"],
-  ending: ["Ages and scoring", "What is scored, and in which order"],
+  armada: ["Armada", "Fleets, islands and the naval conflict"],
 };
 const videoFile = (name) => `${videoFolder}${name}?v=${root.dataset.build}`;
 const videoButton = (key) =>
@@ -52,9 +52,9 @@ function playVideo(key) {
   video.onplay = video.onpause = updateMusic;
   video.play().catch(() => {});
 }
-const videoList = () =>
+const videoList = (part) =>
   videoFolder
-    ? `<section class="videos" aria-label="Videos">${map(Object.entries(videos), ([key, [title, about]]) => `<button type="button" data-cmd="video:${key}"><img src="${videoFile(key + ".jpg")}" alt=""><span><b>${title}</b>${about}</span></button>`)}</section>`
+    ? `<section class="videos" aria-label="Videos">${map(Object.entries(videos).filter(([key]) => key in expand === part), ([key, [title, about]]) => `<button type="button" data-cmd="video:${key}"><img src="${videoFile(key + ".jpg")}" alt=""><span><b>${title}</b>${about}</span></button>`)}</section>`
     : "";
 const chapter = (id, title, body) =>
   `<section class="chapter" id="rules-${id}"><h3>${title}</h3>${body}${rulebooks[id] ? `<p class="rulebooks">${map(Object.entries(rulebooks[id]), ([name, link]) => `<a target="_blank" rel="noopener" href="${link}">${name} (PDF) ↗</a>`)}</p>` : ""}</section>`;
@@ -81,7 +81,7 @@ const chapters = {
     "Goal",
     () =>
       `<p>You lead an ancient city. Over three Ages you build it up one card at a time. After Age III, the city with the most points wins.</p>
- <p class="note"><b>First game?</b> Choose <b>Beginner</b> when you create a game. The rulebook suggests playing the Day sides until you know the cards.</p>`,
+ <p class="note"><b>First game?</b> Choose <b>Base game</b> when you create a game. The rulebook suggests playing the Day sides until you know the cards.</p>`,
   ],
   setup: [
     "Setup",
@@ -185,8 +185,9 @@ const chapters = {
     () => `<ul><li>With a timer, the game plays the first available move for anyone who runs out of time.</li><li>If you leave or lose your connection, a bot covers for you until you open the game again. A game over days waits for you instead.</li><li>Your moves stay secret until everyone has chosen. Until then you can undo yours or pick another card.</li><li><b>AI agents</b> such as Claude or ChatGPT can take a seat too. The host selects <b>+ AI agent</b> in the waiting room and sends the agent the message shown there.</li></ul>`,
   ],
 };
+const chapterLinks = (fits) => `<nav class="chapter-links" aria-label="Chapters">${map(Object.entries(chapters).filter(([k]) => fits(k)), ([k, [title]]) => btn(title, "chapter:" + k))}</nav>`;
 function rulesPage() {
-  return `<p>${btn("Show the tips again", "tipsOn")}</p>${videoFolder ? "<h2>Videos</h2>" : ""}${videoList()}<h2>Rules</h2><nav class="chapter-links" aria-label="Chapters">${map(Object.entries(chapters), ([k, [title]]) => btn(title, "chapter:" + k))}</nav>${map(Object.entries(chapters), ([k, [title, body]]) => chapter(k, title, body()))}`;
+  return `<p>${btn("Show the tips again", "tipsOn")}</p><h2>Start with the base game</h2>${videoList(false)}${chapterLinks((k) => !(k in expand) && !["house", "online"].includes(k))}<h2>Then add one expansion at a time</h2>${videoList(true)}${chapterLinks((k) => k in expand)}<h2>On this site</h2>${chapterLinks((k) => ["house", "online"].includes(k))}<h2>Rules</h2>${map(Object.entries(chapters), ([k, [title, body]]) => chapter(k, title, body()))}`;
 }
 // The publisher's own documents, sorted by game. How to play has our explanation and the videos.
 const rulebooksPage = () =>

@@ -65,9 +65,7 @@ function records() {
       ? `Games since ${new Date(since * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
       : "",
     networks
-      ? arena && !arena.networks.some((n) => !n.bot)
-        ? btn("Train an agent", "nav:train", "primary")
-        : btn("Send your agent", "sendNetwork", "primary")
+      ? `<div class="actions">${btn("Enter an AI agent", "enterAgent")}${arena && !arena.networks.some((n) => !n.bot) ? btn("Train a network", "nav:train", "primary") : btn("Send your network", "sendNetwork", "primary")}</div>`
       : page === "ranks" && hub.admin
       ? `<div class="actions">${btn("Create ranked game", "rankedGame", "primary")}${since ? btn("Count all games", "allRanks", "admin-only") : ""}${btn("Reset", "resetRanks", "admin-only", !hub.leaders.length)}</div>`
       : page === "ranks"
@@ -79,7 +77,7 @@ function records() {
     if (ranking === "networks") return showArena();
     main.innerHTML += hub.leaders.length
       ? leaderboard(hub.leaders)
-      : myStanding([]);
+      : myStanding([]) + humanGuide();
     return;
   }
   if (page === "profile") {
